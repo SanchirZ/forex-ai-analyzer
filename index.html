@@ -172,6 +172,75 @@ details.acc[open] summary::after{transform:rotate(-135deg)}
 
 footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font-size:12px;color:var(--muted)}
 
+/* plans, codes, locked panels */
+.plan-btn{min-height:34px;border:0;border-radius:8px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#2962FF,#7B3FE4);color:#fff;white-space:nowrap}
+.plan-btn:hover{filter:brightness(1.1)}
+.plan-btn.paid{background:rgba(240,169,46,.12);color:#F7C45E;border:1px solid rgba(240,169,46,.45)}
+.plan-btn.paid.premium{background:linear-gradient(135deg,rgba(240,169,46,.22),rgba(240,169,46,.08))}
+[data-locked]{position:relative;overflow:hidden}
+[data-locked]>:not(.lock):not(.card-head){filter:blur(7px);opacity:.55;pointer-events:none;user-select:none}
+.lock{display:none}
+[data-locked]>.lock{display:flex;position:absolute;inset:44px 10px 10px;border-radius:8px;background:rgba(30,34,45,.62);flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;z-index:2}
+.lock b{font-size:14px;color:#fff}
+.lock span{font-size:12px;color:var(--text2);max-width:260px;line-height:1.5}
+.lock .btn{width:auto;min-width:160px}
+.lock-ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(41,98,255,.15);color:#7FA2FF}
+.sig-stats .btn-inline{border:0;background:none;color:#7FA2FF;font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(8,10,16,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.modal[hidden]{display:none}
+.modal-box{position:relative;width:100%;max-width:960px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+.modal-box.narrow{max-width:520px}
+.modal-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--text2);font-size:22px;line-height:1;cursor:pointer}
+.modal-x:hover{background:var(--hover);color:#fff}
+.m-title{margin:0 0 6px;font-size:22px;font-weight:800;color:#fff;letter-spacing:0;text-transform:none}
+.m-sub{margin:0 0 20px;color:var(--text2);font-size:14px}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.plan{position:relative;display:flex;flex-direction:column;gap:12px;background:var(--inner);border:1px solid var(--line);border-radius:10px;padding:20px}
+.plan.top{border-color:rgba(240,169,46,.6);box-shadow:0 0 0 1px rgba(240,169,46,.25),0 10px 40px rgba(240,169,46,.08)}
+.plan .ribbon{position:absolute;top:-11px;left:20px;font-size:11px;font-weight:700;color:#131722;background:#F0A92E;border-radius:999px;padding:3px 10px}
+.plan h3{margin:0;font-size:16px;font-weight:800;color:#fff;letter-spacing:.02em}
+.plan .pr{font:800 26px var(--mono);color:#fff;line-height:1.1}
+.plan .pr small{font:500 13px Inter,sans-serif;color:var(--muted)}
+.speed{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.speed.s0{background:rgba(8,153,129,.16);color:#2BD4A8}
+.speed.s1{background:rgba(41,98,255,.16);color:#7FA2FF}
+.speed.s2{background:rgba(120,123,134,.18);color:var(--text2)}
+.feat{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text2)}
+.feat li{display:flex;gap:8px;line-height:1.4}
+.feat li::before{content:"✓";color:var(--green);font-weight:800}
+.plan .btn{margin-top:auto}
+.m-foot{display:flex;justify-content:center;gap:16px;margin-top:18px;flex-wrap:wrap}
+.link{border:0;background:none;color:#7FA2FF;font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+.link:hover{text-decoration:underline}
+.m-note{margin:16px 0 0;font-size:11px;color:var(--muted);text-align:center;line-height:1.5}
+.steps{margin:0 0 16px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--text2);line-height:1.5}
+.steps b{color:#fff}
+.paybox{display:flex;flex-direction:column;background:var(--inner);border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin-bottom:14px}
+.paybox div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.paybox div:last-child{border-bottom:0}
+.paybox span{color:var(--muted)}
+.paybox b{font-family:var(--mono);color:#fff;text-align:right;overflow-wrap:anywhere}
+.copy{border:1px solid var(--line);background:transparent;color:var(--text2);border-radius:6px;font-size:11px;font-weight:600;padding:3px 8px;cursor:pointer;margin-left:8px}
+.copy:hover{color:#fff;background:var(--hover)}
+.qr{display:block;margin:0 auto 14px;max-width:220px;width:100%;border-radius:10px;background:#fff;padding:8px}
+.code-row{display:flex;gap:8px}
+.code-row input{flex:1;min-width:0;min-height:44px;background:var(--inner);border:1px solid var(--line);border-radius:8px;color:#fff;font:600 15px var(--mono);letter-spacing:.06em;padding:0 12px;text-transform:uppercase}
+.code-row input:focus{outline:none;border-color:var(--accent)}
+.code-row .btn{width:auto;min-height:44px}
+.m-msg{min-height:20px;margin:10px 0 0;font-size:13px}
+.m-msg.ok{color:#2BD4A8}.m-msg.err{color:#FF8A93}
+.back{border:0;background:none;color:var(--text2);font-size:13px;cursor:pointer;padding:4px 0;margin-bottom:10px}
+.back:hover{color:#fff}
+.acct{display:flex;flex-direction:column;gap:6px;background:var(--inner);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
+.acct b{font-size:18px;color:#fff}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text2)}
+.btn-ghost:hover{background:var(--hover);color:#fff}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.admin-grid .field select{min-height:38px;width:100%;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 13px Inter,sans-serif;padding:0 10px}
+.code-out{font:700 20px var(--mono);color:#fff;letter-spacing:.06em;text-align:center;background:var(--inner);border:1px dashed rgba(41,98,255,.6);border-radius:10px;padding:14px;margin:12px 0 8px;overflow-wrap:anywhere}
+@media(max-width:820px){.plans{grid-template-columns:1fr}.modal{padding:16px 10px}.modal-box{padding:22px 16px}}
+@media(max-width:640px){.plan-btn{padding:0 10px;font-size:12px}}
 @media(max-width:1100px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
@@ -181,7 +250,8 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
   .brand .name{display:none}
   .sym button{padding:2px 10px}
   .sym button small{display:none}
-  .status{padding:0 10px}
+  .status{padding:0 9px}
+  .status span{display:none}
   .wrap{padding:10px 8px 24px}
   .layout,.side{gap:10px}
   .side{display:flex;align-items:stretch}
@@ -193,8 +263,11 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
   .card.chart-card{padding:0}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.plan-btn .short{display:none}
+@media(max-width:640px){.plan-btn .full{display:none}.plan-btn .short{display:inline}}
 @media(max-width:380px){
   .topbar-in{gap:6px;padding:8px}
+  .logo{display:none}
   .sym button{padding:2px 8px}
   .status{padding:0 8px}
   .icon-btn{width:34px}
@@ -215,6 +288,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
       <button type="button" data-sym="btc" aria-pressed="false"><b>BTCUSD</b><small>Bitcoin</small></button>
     </div>
     <div class="head-right">
+      <button class="plan-btn" id="plan-btn" type="button"><span class="full">Багц авах</span><span class="short">Багц</span></button>
       <div class="status busy" id="status"><i></i><span id="status-text">Ачаалж байна</span></div>
       <button class="icon-btn" id="refresh-btn" type="button" aria-label="Шинэчлэх" title="Шинэчлэх">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
@@ -271,8 +345,14 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
   </section>
 
   <div class="side">
-    <section class="card signal-card WAIT" id="signal-card">
+    <section class="card signal-card WAIT" id="signal-card" data-locked>
       <div class="card-head"><h2>Нийт дохио</h2><span class="agree-n" id="agree-n">– / 3</span></div>
+      <div class="lock">
+        <div class="lock-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <b>BUY / SELL сигнал</b><span>Premium, Pro, Elite багцтай хэрэглэгчид харагдана.</span>
+        <button class="btn btn-primary" type="button" data-open="plans">Багц сонгох</button>
+      </div>
+
       <div class="big-signal WAIT" id="overall">
         <svg id="overall-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
         <span id="overall-text">WAIT</span>
@@ -287,8 +367,14 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
       <p class="reason" id="reason"></p>
     </section>
 
-    <section class="card plan-card">
+    <section class="card plan-card" id="plan-card" data-locked>
       <div class="card-head"><h2>Арилжааны төлөвлөгөө</h2></div>
+      <div class="lock">
+        <div class="lock-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <b>Entry, Stop loss, Take profit</b><span>Багц идэвхжүүлэхэд энд арилжааны түвшин, лот гарна.</span>
+        <button class="btn btn-primary" type="button" data-open="plans">Багц сонгох</button>
+      </div>
+
       <div id="plan-out"></div>
       <details class="acc" id="acc-box">
         <summary>Данс ба лот</summary>
@@ -340,7 +426,14 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 </main>
 </div>
 
-<footer>Forex AI Analyzer · Санхүүгийн зөвлөгөө биш</footer>
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" id="modal-box" role="dialog" aria-modal="true" aria-label="Багц">
+    <button class="modal-x" id="modal-x" type="button" aria-label="Хаах">×</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<footer>Forex AI Analyzer · Сигнал нь санхүүгийн зөвлөгөө биш, ашиг баталгаажуулахгүй. Арилжаа алдагдал авчирч болно.</footer>
 
 <script>
 "use strict";
@@ -355,6 +448,25 @@ const ANIM_MS=900;        // smooth candle movement
 const SYM={xau:{name:"XAUUSD",desc:"Алт / АНУ доллар",unit:"oz",src:"XAUS",def:100,cost:0.35},
   btc:{name:"BTCUSD",desc:"Bitcoin / АНУ доллар",unit:"BTC",src:"Coinbase",def:1,cost:25}};
 const savedSym=(()=>{try{return localStorage.getItem("fxa_symbol");}catch(_){return null;}})();
+/* ---------- Paid plans ---------- */
+// Payment details shown to buyers (bank transfer / QPay). Fill these in.
+const PAY={
+  bank:"",          // e.g. "Хаан банк"
+  account:"",       // account number
+  holder:"",        // account holder name
+  qr:"",            // QPay QR image URL (optional)
+  contact:"",       // where buyers send the receipt, e.g. "https://t.me/username"
+  contactLabel:"",  // e.g. "Telegram: @username"
+};
+const PLANS={
+  premium:{name:"Premium",price:200000,delay:0,speed:"Сигнал шууд ирнэ",cls:"s0"},
+  pro:{name:"Pro",price:100000,delay:5,speed:"Сигнал 5 минут хоцорч ирнэ",cls:"s1"},
+  elite:{name:"Elite",price:50000,delay:15,speed:"Сигнал 15 минут хоцорч ирнэ",cls:"s2"},
+};
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Entry, Stop loss, TP1, TP2 түвшин","Trend, LIT, London стратеги","Нийт дохио (5m · 15m · 1H)","Бүх timeframe: 1m – 1D","Лот ба эрсдэлийн тооцоолуур"];
+const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
+const ACCESS={code:(()=>{try{return localStorage.getItem("fxa_code")||"";}catch(_){return "";}})(),info:null,checked:false};
+const authHeaders=()=>ACCESS.info&&ACCESS.code?{"X-Access-Code":ACCESS.code}:{};
 const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:null,priceAsOf:null,overall:"WAIT",sigs:[],m5:[],plan:null,
   anim:null,lastShown:null,sigEvents:[],showSig:true,news:[],mtf:{},day:{},
   smcShow:{ob:true,fvg:true,bos:true,sess:true,news:true,vol:true,vp:true},     // chart overlays, always on
@@ -438,25 +550,8 @@ function analyzeSMC(p){
   return result;
 }
 
-/* ---------- BUY/SELL signals on every candle (same rules as the backend) ---------- */
+/* ---------- Helpers for the trade plan (signals themselves come from the server) ---------- */
 function emaArr(v,per){const a=2/(per+1);const r=[v[0]];for(let i=1;i<v.length;i++)r.push(a*v[i]+(1-a)*r[i-1]);return r;}
-function rsiArr(v,per=14){
-  const out=new Array(v.length).fill(null);
-  if(v.length<=per)return out;
-  let g=0,l=0;
-  for(let i=1;i<=per;i++){const d=v[i]-v[i-1];g+=Math.max(d,0);l+=Math.max(-d,0);}
-  g/=per;l/=per;
-  const val=()=>g===0&&l===0?50:l===0?100:100-100/(1+g/l);
-  out[per]=val();
-  for(let i=per+1;i<v.length;i++){const d=v[i]-v[i-1];g=(g*(per-1)+Math.max(d,0))/per;l=(l*(per-1)+Math.max(-d,0))/per;out[i]=val();}
-  return out;
-}
-function atrArr(p,per=14){
-  const tr=p.map((c,i)=>i?Math.max(c.h-c.l,Math.abs(c.h-p[i-1].c),Math.abs(c.l-p[i-1].c)):c.h-c.l);
-  const out=new Array(p.length).fill(null);let s=0;
-  for(let i=0;i<p.length;i++){s+=tr[i];if(i>=per)s-=tr[i-per];if(i>=per-1)out[i]=s/per;}
-  return out;
-}
 function buildHTF(h){
   if(!h||h.length<60)return null;
   const cl=h.map(c=>c.c),e20=emaArr(cl,20),e50=emaArr(cl,50);
@@ -468,12 +563,8 @@ function htfDirAt(t,H){
   while(lo<=hi){const m=(lo+hi)>>1;if(H.t[m]+3600<=t){k=m;lo=m+1;}else hi=m-1;}   // last H1 candle closed by time t
   return k<0?0:H.dir[k];
 }
-const HTF_TFS=["1m","5m","15m","30m"];
-/* Stop loss like a discretionary trader: just beyond the last swing.
-   BUY: lowest low of the last 10 candles minus 0.25 ATR; SELL: highest high plus 0.25 ATR.
-   Kept between 0.75 and 3.5 ATR from the entry so it is never absurdly tight or wide.
-   Management: at TP1 (1R) close half and move the stop to entry; close the rest at TP2 (3R).
-   Backtests on BTC/XAU: +53.7R vs +25.5R for the old ATR x 1.5 / 2R rule (5/5 sets positive). */
+/* Stop loss beyond the last swing: lowest low / highest high of the last 10 candles +-0.25 ATR,
+   kept between 0.75 and 3.5 ATR. TP1 = 1R (close half, stop to entry), TP2 = 3R. */
 function structureStop(p,i,dir,atrVal,entry=p[i].c){
   let ext=dir>0?Infinity:-Infinity;
   for(let k=Math.max(0,i-9);k<=i;k++)ext=dir>0?Math.min(ext,p[k].l):Math.max(ext,p[k].h);
@@ -482,169 +573,24 @@ function structureStop(p,i,dir,atrVal,entry=p[i].c){
   dist=Math.min(Math.max(dist,0.75*a),3.5*a);
   return entry-dir*dist;
 }
-function manageTrade(p,i,dir,entry,sl,tps){
-  // returns {result, r, exit}: SL = -1R, BE = +0.5R (half at TP1, rest at entry), TP2 = +2R (half 1R + half 3R)
-  let stop=sl,half=false;
-  for(let j=i+1;j<p.length;j++){
-    const c=p[j];
-    if(dir>0?c.l<=stop:c.h>=stop)return half?{result:"BE",r:0.5,exit:j}:{result:"SL",r:-1,exit:j};   // stop first (conservative)
-    if(!half&&(dir>0?c.h>=tps[0]:c.l<=tps[0])){half=true;stop=entry;}
-    if(half&&(dir>0?c.h>=tps[2]:c.l<=tps[2]))return {result:"TP2",r:2,exit:j};
-  }
-  return {result:half?"TP1":"open",r:null,exit:p.length};
-}
-function computeSignals(p,tf=S.tf,H=null,active=false){
-  const n=p.length;
-  const useH=H&&HTF_TFS.includes(tf),sec=TF_SEC[tf];
-  if(n<60)return [];
-  const cl=p.map(c=>c.c);
-  const e20=emaArr(cl,20),e50=emaArr(cl,50);
-  const e26=emaArr(cl,26);
-  const m=emaArr(cl,12).map((x,i)=>x-e26[i]);
-  const sg=emaArr(m,9),r=rsiArr(cl),at=atrArr(p);
-  const ev=[];let last=null,prev=null,busyUntil=-1;
-  for(let i=50;i<n-1;i++){          // closed candles only, so a signal never repaints
-    if(r[i]==null||at[i]==null){prev=null;continue;}
-    let side=null;
-    // trend (EMA20 vs EMA50) + momentum (MACD) agree, RSI not stretched
-    if(e20[i]>e50[i]&&m[i]>sg[i]&&r[i]>50&&r[i]<75)side="BUY";
-    else if(e20[i]<e50[i]&&m[i]<sg[i]&&r[i]<50&&r[i]>25)side="SELL";
-    const rising=side&&side!==prev;   // condition just switched on
-    prev=side;
-    if(!rising)continue;
-    if(!active&&side===last&&i<=busyUntil)continue;   // calm mode: same direction only after the previous trade closed
-    const dir=side==="BUY"?1:-1;
-    if(useH){const d=htfDirAt(p[i].t+sec,H);if(d!==0&&d!==dir)continue;}   // never against the H1 trend
-    last=side;
-    const entry=p[i].c,sl=structureStop(p,i,dir,at[i]),risk=Math.abs(entry-sl);
-    const tps=[1,2,3].map(k=>entry+dir*risk*k);      // TP1 = 1R (close half), TP2 = 3R (tps[2])
-    const mt=manageTrade(p,i,dir,entry,sl,tps);
-    busyUntil=mt.exit;
-    ev.push({i,side,dir,entry,sl,tps,result:mt.result,r:mt.r});
-  }
-  return ev;
-}
-/* London breakout of the Asian range (gold): range 00-07 UTC, entry on a candle close
-   beyond it between 07 and 12 UTC, SL = middle of the range, TP2 = 2R, exit at 16 UTC */
-function londonSignals(p,tf){
-  const sec=TF_SEC[tf],n=p.length,ev=[],ranges=[];
-  if(!sec||sec>3600||n<30)return {ev,ranges};
-  const hr=i=>new Date(p[i].t*1000).getUTCHours(),day=i=>Math.floor(p[i].t/86400);
-  const R={};
-  for(let i=0;i<n;i++){
-    if(p[i].t+sec>day(i)*86400+7*3600)continue;           // candle must finish before 07 UTC
-    const d=day(i),r=R[d]||(R[d]={hi:-Infinity,lo:Infinity,from:i,to:i,used:false});
-    r.hi=Math.max(r.hi,p[i].h);r.lo=Math.min(r.lo,p[i].l);r.to=i;
-  }
-  for(let i=0;i<n-1;i++){                                  // closed candles only
-    const h=hr(i),r=R[day(i)];
-    if(!r||r.used||h<7||h>=12||!(r.hi>r.lo))continue;
-    let dir=0;
-    if(p[i].c>r.hi)dir=1;else if(p[i].c<r.lo)dir=-1;
-    if(!dir)continue;
-    r.used=true;r.sig=i;
-    const entry=p[i].c,sl=(r.hi+r.lo)/2,risk=Math.abs(entry-sl);
-    if(!(risk>0))continue;
-    const tps=[1,2,3].map(k=>entry+dir*risk*k);
-    let result="open",hit=0,rr=null;
-    for(let j=i+1;j<n;j++){
-      if(day(j)!==day(i)||hr(j)>=16){rr=(p[j].o-entry)*dir/risk;result=hit>=2?"TP2":"TIME";if(hit>=2)rr=2;break;}
-      const lossHit=dir>0?p[j].l<=sl:p[j].h>=sl;
-      if(lossHit){result=hit>=2?"TP2":"SL";rr=hit>=2?2:-1;break;}
-      while(hit<3&&(dir>0?p[j].h>=tps[hit]:p[j].l<=tps[hit]))hit++;
-      if(hit>=2){result=hit===3?"TP3":"TP2";rr=2;break;}
-    }
-    ev.push({i,side:dir>0?"BUY":"SELL",dir,entry,sl,tps,result,r:rr});
-  }
-  Object.values(R).forEach(r=>ranges.push({from:r.from,to:r.sig??Math.min(n-1,r.to+Math.round(5*3600/sec)),hi:r.hi,lo:r.lo}));
-  return {ev,ranges};
-}
 
-/* LIT (Liquidity Inducement Theorem), coded version:
-   1. Swing points are fractals confirmed 3 candles later (no look-ahead).
-   2. Liquidity sweep: a candle wicks beyond a recent swing low/high (the inducement / stops)
-      by at most 1.5 ATR and closes back inside it.
-   3. Confirmation (CHoCH): within the next 8 candles one closes beyond the high/low of the
-      pullback that led into the sweep. Entry on that close.
-   4. Stop just beyond the sweep extreme (+0.1 ATR, kept 0.5-3.5 ATR); half at 1R, stop to entry, rest at 3R.
-   5. Optional H1 filter: only with the H1 trend. */
-function litSignals(p,tf=S.tf,H=null,active=false,K=3){
-  const n=p.length,ev=[],marks=[];
-  if(n<60)return {ev,marks};
-  const sec=TF_SEC[tf],useH=H&&HTF_TFS.includes(tf),at=atrArr(p);
-  const hiP=[],loP=[];                       // confirmed swing points {i,v}
-  let setup=null,busyUntil=-1,lastSide=null;
-  for(let i=2*K;i<n-1;i++){                  // closed candles only
-    const c=i-K;                             // pivot candidate confirmed at i
-    let isH=true,isL=true;
-    for(let k=c-K;k<=c+K;k++){if(k===c)continue;if(p[k].h>=p[c].h)isH=false;if(p[k].l<=p[c].l)isL=false;}
-    if(isH)hiP.push({i:c,v:p[c].h});
-    if(isL)loP.push({i:c,v:p[c].l});
-    const a=at[i];if(a==null)continue;
-    // 3. confirmation of an open setup
-    if(setup){
-      if(i-setup.at>8){setup=null;}
-      else{
-        const s=setup;
-        s.ext=s.dir>0?Math.min(s.ext,p[i].l):Math.max(s.ext,p[i].h);
-        if(s.dir>0?p[i].c>s.trig:p[i].c<s.trig){
-          setup=null;
-          const dir=s.dir,side=dir>0?"BUY":"SELL";
-          if(!active&&i<=busyUntil)continue;
-          if(useH){const d=htfDirAt(p[i].t+sec,H);if(d!==0&&d!==dir)continue;}
-          const entry=p[i].c;
-          let dist=(entry-(s.ext-dir*0.1*a))*dir;
-          dist=Math.min(Math.max(dist,0.5*a),3.5*a);
-          const sl=entry-dir*dist,tps=[1,2,3].map(k=>entry+dir*dist*k);
-          const mt=manageTrade(p,i,dir,entry,sl,tps);
-          busyUntil=mt.exit;lastSide=side;
-          ev.push({i,side,dir,entry,sl,tps,result:mt.result,r:mt.r,sweep:s.si,liq:s.lvl});
-          marks.push({from:s.li,to:s.si,price:s.lvl,dir});
-          continue;
-        }
-      }
-    }
-    // 2. new liquidity sweep on this candle
-    const recent=(arr)=>arr.filter(q=>q.i>=i-40&&q.i<i-1);
-    for(const q of recent(loP).slice(-3).reverse()){
-      if(p[i].l<q.v&&p[i].c>q.v&&q.v-p[i].l<=1.5*a&&!q.used){
-        let trig=-Infinity;for(let k=Math.max(q.i,i-6);k<=i;k++)trig=Math.max(trig,p[k].h);
-        q.used=true;setup={dir:1,at:i,si:i,li:q.i,lvl:q.v,ext:p[i].l,trig};break;
-      }
-    }
-    if(setup&&setup.at===i)continue;
-    for(const q of recent(hiP).slice(-3).reverse()){
-      if(p[i].h>q.v&&p[i].c<q.v&&p[i].h-q.v<=1.5*a&&!q.used){
-        let trig=Infinity;for(let k=Math.max(q.i,i-6);k<=i;k++)trig=Math.min(trig,p[k].l);
-        q.used=true;setup={dir:-1,at:i,si:i,li:q.i,lvl:q.v,ext:p[i].h,trig};break;
-      }
-    }
-  }
-  return {ev,marks};
-}
-
-function btStats(ev,cost=SYM[S.symbol].cost){
-  const done=ev.filter(e=>e.r!=null);
-  let cum=0,peak=0,dd=0,wins=0;
-  done.forEach(e=>{
-    const risk=Math.abs(e.entry-e.sl)||1;
-    const base=e.r!=null?e.r:-1;
-    const r=base-cost/risk;   // spread is paid on every trade
-    if(r>0)wins++;cum+=r;peak=Math.max(peak,cum);dd=Math.min(dd,cum-peak);
-  });
-  const rd=v=>Math.round(v*10)/10;
-  return {n:done.length,wins,rate:done.length?wins/done.length*100:0,total:rd(cum),dd:rd(dd),avg:done.length?cum/done.length:0};
-}
 function renderSigStats(){
-  const ev=S.sigEvents||[],el=$("sig-stats");
-  if(S.strategy==="london"&&S.symbol!=="xau"){el.textContent="London стратеги зөвхөн XAUUSD дээр ажиллана.";return;}
-  if(S.strategy==="london"&&TF_SEC[S.tf]>3600){el.textContent="London стратегийг 5m–1H дээр харна уу.";return;}
-  if(!ev.length){el.textContent="Энэ timeframe дээр сигнал гараагүй байна.";return;}
-  const st=btStats(ev),last=ev[ev.length-1];
+  const el=$("sig-stats");
+  if(!ACCESS.info){
+    el.innerHTML=`🔒 ${ACCESS.notice?`<b class="neg">${esc(ACCESS.notice)}</b>`:""}BUY/SELL сигналыг график дээр харахын тулд <button class="btn-inline" type="button" data-open="plans">багц сонгоно уу</button>.`;
+    return;
+  }
+  const ev=S.sigEvents||[],st=S.sigStats;
+  const lag=ACCESS.info.delay_min?`<b>${esc(ACCESS.info.name)}:</b> сигнал ${ACCESS.info.delay_min} минут хоцорч харагдана · `:"";
+  if(S.strategy==="london"&&S.symbol!=="xau"){el.innerHTML=lag+"London стратеги зөвхөн XAUUSD дээр ажиллана.";return;}
+  if(S.strategy==="london"&&TF_SEC[S.tf]>3600){el.innerHTML=lag+"London стратегийг 5m–1H дээр харна уу.";return;}
+  if(S.sigLoading&&!ev.length){el.innerHTML=lag+"Сигнал ачаалж байна…";return;}
+  if(!ev.length||!st){el.innerHTML=lag+"Энэ timeframe дээр сигнал гараагүй байна.";return;}
+  const last=ev[ev.length-1];
   const state=last.result==="open"?"идэвхтэй":last.result==="TP1"?"TP1 авсан":last.result;
-  el.innerHTML=(S.tf==="1m"?`<b class="WAIT">1m:</b> spread өндөр тул эрсдэлтэй · `:"")+
+  el.innerHTML=lag+(S.tf==="1m"?`<b class="WAIT">1m:</b> spread өндөр тул эрсдэлтэй · `:"")+
     `Энэ график дээр <b>${st.n}</b> сигнал · <span class="pos">${st.wins} ✓</span> · <span class="neg">${st.n-st.wins} ✗</span> · нийт <b class="${st.total>=0?"pos":"neg"}">${st.total>=0?"+":""}${st.total}R</b>`+
-    ` · Сүүлийнх: <b class="${last.side}">${last.side}</b> @ ${fmt(last.entry)} (${state})`;
+    ` · Сүүлийнх: <b class="${last.side}">${last.side}${last.strong?"+":""}</b> @ ${fmt(last.entry)} (${state})`;
 }
 
 /* ---------- Trade plan (where price is expected to go) ---------- */
@@ -923,7 +869,9 @@ function draw(){
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const c=p[e.i],xx=x(e.i),buy=e.side==="BUY",col=buy?"#089981":"#F23645";
-      const lw=36,lh=17,gap=6;
+      const txt=e.side+(e.strong?"+":"");
+      ctx.font="bold 10px Inter, Arial";
+      const lw=Math.round(ctx.measureText(txt).width)+14,lh=17,gap=6;
       const ty=buy?y(c.l)+gap:y(c.h)-gap;
       ctx.fillStyle=col;
       ctx.beginPath();
@@ -934,8 +882,9 @@ function draw(){
       ctx.beginPath();
       if(ctx.roundRect)ctx.roundRect(xx-lw/2,by,lw,lh,4);else ctx.rect(xx-lw/2,by,lw,lh);
       ctx.fill();
+      if(e.strong){ctx.strokeStyle=buy?"rgba(43,212,168,.9)":"rgba(255,138,147,.9)";ctx.lineWidth=1.2;ctx.stroke();}
       ctx.fillStyle="#fff";ctx.font="bold 10px Inter, Arial";ctx.textAlign="center";
-      ctx.fillText(e.side,xx,by+12);
+      ctx.fillText(txt,xx,by+12);
       // outcome of the past signal: ✓ reached TP2, ✗ hit SL first
       if(e.r!=null){
         const ok=e.r>0;
@@ -1150,7 +1099,7 @@ function rollCandle(price){
   if(t<=last.t)return;
   c.push({t,o:last.c,h:last.c,l:last.c,c:last.c,live:true});
   if(view.offset>0)view.offset+=1;
-  recomputeSignals();
+  clearTimeout(S.sigTimer);S.sigTimer=setTimeout(loadSignals,8000);
 }
 /* Gold: the XAUS feed updates slowly, so live ticks come from PAXG (a token backed by
    1 oz of gold, traded every second on Coinbase), shifted onto the XAUS price level. */
@@ -1287,7 +1236,7 @@ async function loadChart(){
     S.candles=fresh.concat(keep);
     if(tf==="5m")S.m5=S.candles.map(c=>({...c}));
     S.smc=analyzeSMC(S.candles);
-    recomputeSignals();
+    remapSignals();loadSignals();
     if(Number.isFinite(S.lastShown))updateLastCandle(S.lastShown);
     $("message").textContent="";
     draw();
@@ -1302,12 +1251,14 @@ async function loadData(){
   if(!S.candles.length)setStatus("busy","Ачаалж байна");
   try{
     const sym=S.symbol;
-    const reqs=[fetch(api("/price")),fetch(api("/analyze"))];
+    const paid=!!ACCESS.info;
+    const reqs=[fetch(api("/price")),paid?fetch(api("/analyze"),{headers:authHeaders()}):Promise.resolve(null)];
     if(S.tf!=="5m")reqs.push(fetch(api("/candles",{interval:"5m"})));
     const [pr,ar,cr]=await Promise.all(reqs);
-    if(!pr.ok||!ar.ok)throw new Error("API response error");
+    if(ar&&ar.status===401){onAccessLost();return;}
+    if(!pr.ok||(ar&&!ar.ok))throw new Error("API response error");
     const priceData=await pr.json();
-    const data=await ar.json();
+    const data=ar?await ar.json():{overall_signal:"WAIT",timeframes:{},reason:""};
     if(sym!==S.symbol)return;
     if(priceData.symbol&&priceData.symbol!==SYM[sym].name)
       throw new Error(`Backend ${SYM[sym].name}-г дэмжихгүй байна (хуучин хувилбар). Render дээр шинэ commit-оо deploy хийнэ үү`);
@@ -1334,15 +1285,39 @@ async function loadData(){
   }
 }
 
-function recomputeSignals(){
-  S.ranges=[];S.litMarks=[];
-  if(S.strategy==="london"){
-    if(S.symbol==="xau"){const L=londonSignals(S.candles,S.tf);S.sigEvents=L.ev;S.ranges=L.ranges;}
-    else S.sigEvents=[];
+/* BUY/SELL signals are computed on the server and sent only to active plans
+   (Premium at once, Pro 5 minutes later, Elite 15 minutes later). */
+function idxAtOrAfter(t){
+  const c=S.candles;let lo=0,hi=c.length-1,k=c.length-1;
+  while(lo<=hi){const m=(lo+hi)>>1;if(c[m].t>=t){k=m;hi=m-1;}else lo=m+1;}
+  return Math.max(0,k);
+}
+function remapSignals(){
+  const raw=S.sigRaw;
+  if(!raw){S.sigEvents=[];S.litMarks=[];S.ranges=[];return;}
+  const idx=new Map(S.candles.map((c,i)=>[c.t,i]));
+  S.sigEvents=raw.events.map(e=>({...e,i:idx.get(e.t)})).filter(e=>e.i!=null);
+  S.litMarks=raw.marks.map(m=>({...m,from:idxAtOrAfter(m.from),to:idx.get(m.to)??idxAtOrAfter(m.to)}));
+  S.ranges=raw.ranges.map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
+  S.sigStats=raw.stats;
+}
+async function loadSignals(){
+  const req=S.sigReq=(S.sigReq||0)+1;
+  if(!ACCESS.info){S.sigRaw=null;S.sigStats=null;remapSignals();renderSigStats();draw();return;}
+  const sym=S.symbol,tf=S.tf,strat=S.strategy;
+  S.sigLoading=true;renderSigStats();
+  try{
+    const r=await fetch(api("/signals",{interval:tf,strategy:strat,limit:200}),{headers:authHeaders()});
+    if(r.status===401){onAccessLost();return;}
+    if(!r.ok)throw new Error("Signals API "+r.status);
+    const d=await r.json();
+    if(req!==S.sigReq||sym!==S.symbol||tf!==S.tf||strat!==S.strategy)return;
+    S.sigRaw=d;remapSignals();
+  }catch(err){
+    if(req===S.sigReq)$("message").textContent="Сигнал ачаалсангүй: "+err.message;
+  }finally{
+    if(req===S.sigReq){S.sigLoading=false;renderSigStats();draw();}
   }
-  else if(S.strategy==="lit"){const L=litSignals(S.candles,S.tf,S.htfOn?S.htf:null,S.active);S.sigEvents=L.ev;S.litMarks=L.marks;}
-  else S.sigEvents=computeSignals(S.candles,S.tf,S.htfOn?S.htf:null,S.active);
-  renderSigStats();
 }
 
 async function loadHTF(force=false){
@@ -1355,7 +1330,7 @@ async function loadHTF(force=false){
     if(sym!==S.symbol)return;
     S.h1=clean(d.points||[]).slice(0,-1);    // closed H1 candles only
     S.htf=buildHTF(S.h1);S.h1At=Date.now();
-    recomputeSignals();refreshPlan();
+    refreshPlan();
   }catch(_){}
 }
 
@@ -1454,7 +1429,8 @@ $("jr-pills").addEventListener("click",e=>{
 setJrUI();
 
 function refreshPlan(){
-  S.plan=buildPlan();
+  if(!ACCESS.info)S.planBlock=null;
+  S.plan=ACCESS.info?buildPlan():null;
   renderPlan();
   draw();
 }
@@ -1505,10 +1481,175 @@ function initAccountUI(){
   ["in-risk","in-contract"].forEach(id=>$(id).addEventListener("change",()=>{read();saveAcc();renderPlan();renderJournal();}));
 }
 
+/* ---------- Access: plan codes ---------- */
+function renderAccess(){
+  const b=$("plan-btn"),i=ACCESS.info;
+  if(i){
+    b.className="plan-btn paid "+i.plan;
+    b.innerHTML=`<span class="full">${esc(i.name.toUpperCase())} · ${i.days_left} хоног</span><span class="short">${esc(i.name.toUpperCase())}</span>`;
+    b.title=`${i.name} багц · ${i.expires} хүртэл`;
+  }else{
+    b.className="plan-btn";
+    b.innerHTML=`<span class="full">Багц авах</span><span class="short">Багц</span>`;
+    b.title="Premium, Pro, Elite багц";
+  }
+  ["signal-card","plan-card"].forEach(id=>{if(i)$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
+}
+async function checkAccess(code=ACCESS.code){
+  code=String(code||"").trim().toUpperCase();
+  if(!code){ACCESS.info=null;ACCESS.checked=true;renderAccess();return {ok:false,msg:""};}
+  try{
+    const r=await fetch(`${API}/license`,{headers:{"X-Access-Code":code}});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){
+      ACCESS.code=code;ACCESS.info=d;ACCESS.checked=true;ACCESS.notice="";
+      try{localStorage.setItem("fxa_code",code);}catch(_){}
+      renderAccess();return {ok:true,info:d};
+    }
+    if(r.status===401&&code===ACCESS.code){                 // saved code expired or revoked
+      ACCESS.info=null;ACCESS.code="";try{localStorage.removeItem("fxa_code");}catch(_){}
+      ACCESS.notice="Таны багцын хугацаа дууссан эсвэл код хүчингүй болсон байна. ";
+    }
+    ACCESS.checked=true;renderAccess();
+    return {ok:false,msg:d.detail||("Алдаа "+r.status)};
+  }catch(_){
+    return {ok:false,msg:"Сервертэй холбогдсонгүй. Render сервер сэрэхэд 30–60 секунд болж магадгүй, дахин оролдоно уу."};
+  }
+}
+let lostAt=0;
+function onAccessLost(){                                   // the server refused the saved code
+  if(Date.now()-lostAt<60000)return;lostAt=Date.now();
+  checkAccess().then(applyAccess);
+}
+/* On page load the server may be asleep (Render free plan): keep retrying the saved code
+   until the server answers, so a paying user is not shown the free view for long. */
+async function initAccess(tries=0){
+  if(!ACCESS.code)return;
+  const r=await checkAccess();
+  if(r.ok||!ACCESS.code)return;                             // valid, or rejected and removed
+  if(tries<10)await new Promise(res=>setTimeout(res,12000)).then(()=>initAccess(tries+1));
+}
+function applyAccess(){                                     // after the plan changes
+  renderAccess();renderSigStats();
+  if(!ACCESS.info){S.overall="WAIT";S.sigs=[];setOverall("WAIT",[]);S.plan=null;}
+  loadSignals();loadData();refreshPlan();
+}
+
+/* ---------- Plans window ---------- */
+function openModal(view,arg){
+  const box=$("modal-box"),body=$("modal-body");
+  box.classList.toggle("narrow",view!=="plans");
+  body.innerHTML=VIEWS[view](arg);
+  $("modal").hidden=false;document.body.style.overflow="hidden";
+  const first=body.querySelector("input");if(first&&view!=="admin")setTimeout(()=>first.focus(),50);
+}
+function closeModal(){$("modal").hidden=true;document.body.style.overflow="";if(location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search);}
+const codeForm=()=>`<div class="code-row"><input id="code-in" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" aria-label="Багцын код"><button class="btn btn-primary" type="button" data-act="redeem">Идэвхжүүлэх</button></div><p class="m-msg" id="code-msg" role="status"></p>`;
+const VIEWS={
+  plans:()=>`<h2 class="m-title">Багц сонгох</h2>
+    <p class="m-sub">Бүх багцад ижил боломж байгаа. Ялгаа нь BUY/SELL сигнал танд хэр хурдан ирэх.</p>
+    <div class="plans">${Object.entries(PLANS).map(([k,v])=>`
+      <div class="plan${k==="premium"?" top":""}">
+        ${k==="premium"?'<span class="ribbon">Хамгийн хурдан</span>':""}
+        <h3>${v.name.toUpperCase()}</h3>
+        <div class="pr">${mnt(v.price)} <small>/ сар</small></div>
+        <span class="speed ${v.cls}">${v.delay?"⏱":"⚡"} ${v.speed}</span>
+        <ul class="feat">${FEATURES.map(f=>`<li>${f}</li>`).join("")}</ul>
+        <button class="btn btn-primary" type="button" data-pay="${k}">${v.name} сонгох</button>
+      </div>`).join("")}
+    </div>
+    <div class="m-foot"><button class="link" type="button" data-open="code">Надад код байгаа</button>${ACCESS.info?'<button class="link" type="button" data-open="account">Миний багц</button>':""}</div>
+    <p class="m-note">Сигнал нь техник шинжилгээнд үндэслэсэн бөгөөд ашиг баталгаажуулахгүй. Өмнөх үр дүн ирээдүйн үр дүнг баталгаажуулахгүй. Stop loss-оо заавал тавина уу.</p>`,
+  pay:k=>{const v=PLANS[k];const has=PAY.account&&PAY.holder;
+    return `<button class="back" type="button" data-open="plans">← Багцууд</button>
+    <h2 class="m-title">${v.name} · ${mnt(v.price)} / сар</h2>
+    <p class="m-sub">${v.speed}. Код 30 хоног хүчинтэй.</p>
+    <ol class="steps">
+      <li>Доорх данс руу <b>${mnt(v.price)}</b> шилжүүлнэ. Гүйлгээний утга: <b>утасны дугаар + ${v.name.toUpperCase()}</b></li>
+      <li>Төлбөрийн баримтаа ${PAY.contact?`<a href="${esc(PAY.contact)}" target="_blank" rel="noopener" style="color:#7FA2FF">${esc(PAY.contactLabel||PAY.contact)}</a>`:"бидэнд"} илгээнэ.</li>
+      <li>Бид танд багцын код илгээнэ. Кодоо доор оруулахад багц шууд нээгдэнэ.</li>
+    </ol>
+    ${has?`<div class="paybox">
+      ${PAY.bank?`<div><span>Банк</span><b>${esc(PAY.bank)}</b></div>`:""}
+      <div><span>Дансны дугаар</span><b>${esc(PAY.account)}<button class="copy" type="button" data-copy="${esc(PAY.account)}">Хуулах</button></b></div>
+      <div><span>Хүлээн авагч</span><b>${esc(PAY.holder)}</b></div>
+      <div><span>Дүн</span><b>${mnt(v.price)}<button class="copy" type="button" data-copy="${v.price}">Хуулах</button></b></div>
+      <div><span>Гүйлгээний утга</span><b>Утас + ${v.name.toUpperCase()}</b></div>
+    </div>${PAY.qr?`<img class="qr" src="${esc(PAY.qr)}" alt="QPay QR код">`:""}`
+    :`<div class="warn" style="margin-bottom:14px">Төлбөрийн дансны мэдээлэл удахгүй нэмэгдэнэ.</div>`}
+    ${codeForm()}`;},
+  code:()=>`<button class="back" type="button" data-open="plans">← Багцууд</button>
+    <h2 class="m-title">Багцын код оруулах</h2>
+    <p class="m-sub">Төлбөр төлсний дараа авсан кодоо оруулна уу.</p>${codeForm()}`,
+  account:()=>{const i=ACCESS.info;if(!i)return VIEWS.code();
+    return `<h2 class="m-title">Миний багц</h2>
+    <div class="acct"><b>${esc(i.name.toUpperCase())}</b><span>${i.expires} хүртэл · ${i.days_left} хоног үлдсэн</span><span>${PLANS[i.plan]?PLANS[i.plan].speed:""}</span></div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-open="plans">Сунгах / солих</button><button class="btn btn-ghost" type="button" data-open="code">Шинэ код оруулах</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div>`;},
+  admin:()=>`<h2 class="m-title">Код үүсгэх (админ)</h2>
+    <p class="m-sub">Төлбөр баталгаажсаны дараа хэрэглэгчид код үүсгэж илгээнэ.</p>
+    <div class="admin-grid">
+      <div class="field" style="grid-column:1/-1"><label for="adm-key">Админ нууц үг (Render дээрх ADMIN_KEY)</label><input id="adm-key" type="password" autocomplete="off"></div>
+      <div class="field"><label for="adm-plan">Багц</label><select id="adm-plan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}">${v.name} · ${mnt(v.price)}</option>`).join("")}</select></div>
+      <div class="field"><label for="adm-days">Хоног</label><input id="adm-days" type="number" min="1" max="3660" value="30"></div>
+    </div>
+    <button class="btn btn-primary" type="button" data-act="mint">Код үүсгэх</button>
+    <p class="m-msg" id="adm-msg" role="status"></p><div id="adm-out"></div>`,
+};
+async function redeem(){
+  const inp=$("code-in"),msg=$("code-msg"),code=inp.value.trim();
+  if(code.replace(/[^A-Za-z0-9]/g,"").length!==20){msg.className="m-msg err";msg.textContent="Код 20 тэмдэгттэй (XXXXX-XXXXX-XXXXX-XXXXX).";return;}
+  msg.className="m-msg";msg.textContent="Шалгаж байна…";
+  const prev=ACCESS.code;ACCESS.code="";                   // a wrong new code must not drop the saved one
+  const res=await checkAccess(code);
+  if(res.ok){msg.className="m-msg ok";msg.textContent=`${res.info.name} багц идэвхжлээ (${res.info.expires} хүртэл).`;applyAccess();setTimeout(closeModal,1400);}
+  else{ACCESS.code=ACCESS.code||prev;msg.className="m-msg err";msg.textContent=res.msg||"Код буруу байна.";}
+}
+async function mint(){
+  const key=$("adm-key").value,msg=$("adm-msg"),out=$("adm-out");
+  if(!key){msg.className="m-msg err";msg.textContent="Админ нууц үгээ оруулна уу.";return;}
+  try{sessionStorage.setItem("fxa_admin",key);}catch(_){}
+  msg.className="m-msg";msg.textContent="Үүсгэж байна…";out.innerHTML="";
+  try{
+    const r=await fetch(`${API}/admin/codes`,{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Key":key},body:JSON.stringify({plan:$("adm-plan").value,days:Number($("adm-days").value)||30})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
+    const name=PLANS[d.plan].name.toUpperCase();
+    const text=`Таны ${name} багцын код: ${d.code}\n${d.expires} хүртэл хүчинтэй.\nСайт: ${location.origin+location.pathname} → "Багц авах" → "Надад код байгаа" → кодоо оруулна.`;
+    msg.className="m-msg ok";msg.textContent=`${name} · ${d.expires} хүртэл`;
+    out.innerHTML=`<div class="code-out">${esc(d.code)}</div><div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-copy="${esc(d.code)}">Код хуулах</button><button class="btn btn-ghost" type="button" data-copy="${esc(text)}">Мессеж хуулах</button></div>`;
+  }catch(err){msg.className="m-msg err";msg.textContent=err.message;}
+}
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t);}catch(_){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(__){}ta.remove();}
+  if(btn){const o=btn.textContent;btn.textContent="Хууллаа ✓";setTimeout(()=>{btn.textContent=o;},1200);}
+}
+document.addEventListener("click",e=>{
+  const o=e.target.closest("[data-open]");if(o){e.preventDefault();openModal(o.dataset.open);return;}
+  const pay=e.target.closest("[data-pay]");if(pay){openModal("pay",pay.dataset.pay);return;}
+  const cp=e.target.closest("[data-copy]");if(cp){copyText(cp.dataset.copy,cp);return;}
+  const act=e.target.closest("[data-act]");if(!act)return;
+  if(act.dataset.act==="redeem")redeem();
+  else if(act.dataset.act==="mint")mint();
+  else if(act.dataset.act==="logout"){ACCESS.code="";ACCESS.info=null;try{localStorage.removeItem("fxa_code");}catch(_){}closeModal();applyAccess();}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("modal").hidden)closeModal();
+  if(e.key==="Enter"&&e.target.id==="code-in")redeem();
+});
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+$("modal-x").addEventListener("click",closeModal);
+$("plan-btn").addEventListener("click",()=>openModal(ACCESS.info?"account":"plans"));
+function openAdminFromHash(){
+  if(location.hash!=="#admin")return;
+  openModal("admin");
+  try{const k=sessionStorage.getItem("fxa_admin");if(k)$("adm-key").value=k;}catch(_){}
+}
+window.addEventListener("hashchange",openAdminFromHash);
+
 /* ---------- Wiring ---------- */
 $("tf-pills").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tf]");if(!b)return;
-  S.tf=b.dataset.tf;S.candles=[];S.anim=null;
+  S.tf=b.dataset.tf;S.candles=[];S.anim=null;S.sigRaw=null;remapSignals();
   [...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
   view.count=90;view.offset=0;draw();loadChart();
 });
@@ -1525,7 +1666,7 @@ $("sym-switch").addEventListener("click",e=>{
   const b=e.target.closest("button[data-sym]");if(!b||b.dataset.sym===S.symbol)return;
   S.symbol=b.dataset.sym;
   try{localStorage.setItem("fxa_symbol",S.symbol);}catch(_){}
-  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],smc:null,overall:"WAIT",sigs:[],h1:[],htf:null,h1At:0,planBlock:null,day:{}});
+  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],smc:null,overall:"WAIT",sigs:[],h1:[],htf:null,h1At:0,planBlock:null,day:{}});
   view.count=90;view.offset=0;
   $("price").textContent="—";$("price").className="price";
   applySymbolUI();renderDay();renderPlan();draw();loadData();
@@ -1539,20 +1680,30 @@ $("strat-pills").addEventListener("click",e=>{
   const b=e.target.closest("button[data-strat]");if(!b)return;
   S.strategy=b.dataset.strat;
   try{localStorage.setItem("fxa_strategy",S.strategy);}catch(_){}
-  setStratUI();recomputeSignals();draw();
+  setStratUI();S.sigRaw=null;remapSignals();draw();loadSignals();
 });
 setStratUI();
-$("sig-toggle").addEventListener("click",e=>{S.showSig=!S.showSig;e.currentTarget.setAttribute("aria-pressed",String(S.showSig));draw();});
+$("sig-toggle").addEventListener("click",e=>{
+  if(!ACCESS.info){openModal("plans");return;}
+  S.showSig=!S.showSig;e.currentTarget.setAttribute("aria-pressed",String(S.showSig));draw();
+});
 window.addEventListener("resize",requestDraw);
 if(window.ResizeObserver)new ResizeObserver(requestDraw).observe(document.querySelector(".chart-wrap"));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Number.isFinite(S.price)){S.anim=null;startAnim(S.price,200);}});
 
 initAccountUI();
 applySymbolUI();
+renderAccess();renderSigStats();
 renderMTF();renderPlan();
 draw();
 if(S.symbol==="btc"||goldMarketOpen())wsStart();
+openAdminFromHash();
 loadData();
+if(ACCESS.code){
+  $("plan-btn").innerHTML=`<span class="full">Багц шалгаж байна…</span><span class="short">…</span>`;
+  initAccess().then(()=>{renderAccess();if(ACCESS.info)applyAccess();});
+}
+setInterval(()=>{if(ACCESS.code)checkAccess().then(r=>{if(!r.ok&&!ACCESS.info)applyAccess();});},10*60000);   // plan expiry
 setInterval(loadData,30000);
 setInterval(tick,TICK_MS);
 loadNews();setInterval(loadNews,30*60000);

@@ -14,11 +14,16 @@ same rules as the website chart in "active" mode:
 Every signal is written to a journal (forward test) and its result is
 followed until TP2 (+2R in total), breakeven after TP1 (+0.5R), SL (-1R) or
 48 hours. Spread is subtracted.
-The journal lives on the `data` branch so it never redeploys the site.
+
+Signals are sold as paid plans, so live (open) signals must not be public:
+  STATE    private file with every signal, kept in the GitHub Actions cache
+  JOURNAL  public journal on the `data` branch: closed signals only
+Without STATE (local runs) everything is written to JOURNAL as before.
 
 Environment:
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   (optional; without them only the journal runs)
-  JOURNAL        path of journal.json   (default data/journal.json)
+  JOURNAL        path of the public journal.json (default data/journal.json)
+  STATE          path of the private state file (optional)
   ALERT_DRY_RUN  "1" to print messages instead of sending
 """
 import json
@@ -39,6 +44,7 @@ ALERT_MAX_AGE = 30 * 60                      # do not alert signals older than t
 EXPIRE = 48 * 3600
 SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
 JOURNAL = os.getenv("JOURNAL", "data/journal.json")
+STATE = os.getenv("STATE", "")
 NEWS_FILE = os.path.join(os.path.dirname(JOURNAL) or ".", "news.json")
 
 
@@ -284,23 +290,39 @@ def send(text):
 
 
 # ---------------------------------------------------------------- journal
-def load_journal():
+def _read(path):
     try:
-        with open(JOURNAL, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, dict) and isinstance(data.get("signals"), list):
                 return data
     except (OSError, ValueError):
         pass
-    return {"started": int(time.time()), "signals": []}
+    return None
+
+
+def load_journal():
+    # private state first; the public journal is the fallback (first run / lost cache)
+    return (STATE and _read(STATE)) or _read(JOURNAL) or {"started": int(time.time()), "signals": []}
+
+
+def _write(path, data):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
 
 
 def save_journal(data):
-    os.makedirs(os.path.dirname(JOURNAL) or ".", exist_ok=True)
     data["updated"] = int(time.time())
     data["signals"] = data["signals"][-500:]
-    with open(JOURNAL, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
+    if not STATE:
+        _write(JOURNAL, data)
+        return
+    _write(STATE, data)
+    public = {k: v for k, v in data.items() if k != "signals"}
+    public["signals"] = [{k: v for k, v in s.items() if k != "alerted"}
+                         for s in data["signals"] if s.get("status") != "open"]
+    _write(JOURNAL, public)
 
 
 def run():
@@ -351,13 +373,13 @@ def run():
             journal["signals"].append(entry)
             known[sid] = entry
             added += 1
-            print(f"{sid}: {s['side']} recorded{' + alert' if entry['alerted'] else ''}")
 
     journal["signals"].sort(key=lambda s: s["close_t"])
     save_journal(journal)
     done = [s for s in journal["signals"] if s["status"] != "open"]
     total = sum(s["r"] or 0 for s in done)
-    print(f"done: {added} new, {alerted} alerted, {len(done)} closed, total {total:+.1f}R")
+    # the Actions log is public: counts only, never a live signal
+    print(f"done: {len(done)} closed, total {total:+.1f}R")
 
 
 if __name__ == "__main__":

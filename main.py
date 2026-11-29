@@ -7,7 +7,11 @@ import json
 import math
 import time
 import threading
+import hmac
 from datetime import datetime, timezone
+
+import engine
+import licensing
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -43,7 +47,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.11.23-stable"
+APP_VERSION = "2026.11.29-plans"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -461,13 +465,20 @@ def candles(interval: str = "5m", symbol: str = "xau", limit: int = 200):
 
 
 @app.get("/analyze")
-def analyze(symbol: str = "xau"):
+def analyze(request: Request, symbol: str = "xau"):
+    plan = require_plan(request)
     symbol = check_symbol(symbol)
     results = {}
 
     for interval in ANALYZE_TFS:
         try:
-            results[interval] = analyze_timeframe(interval, symbol=symbol)
+            points = get_candles(interval, symbol)
+            if plan["delay"]:
+                # slower plans see the market as it was `delay` seconds ago (closed candles only)
+                cutoff = time.time() - plan["delay"]
+                sec = engine.TF_SEC[interval]
+                points = [p for p in points if int(p["t"]) + sec <= cutoff]
+            results[interval] = analyze_timeframe(interval, points=points, symbol=symbol)
         except Exception:
             results[interval] = {
                 "signal": "UNAVAILABLE",
@@ -502,7 +513,9 @@ def analyze(symbol: str = "xau"):
         "timeframes": results,
         "reason": reason,
         "data_source": SYMBOLS[symbol]["source"],
-        "confidence": None
+        "confidence": None,
+        "plan": plan["plan"],
+        "delay_min": plan["delay_min"]
     }
 def get_atr(points, period=14):
     if len(points) < period + 1:
@@ -528,14 +541,16 @@ AI_MAX_PER_HOUR = 40
 
 
 def client_ip(request):
+    # the proxy appends the address it saw; earlier entries can be set by the client
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded:
-        return forwarded.split(",")[0].strip()
+        return forwarded.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
 
 
 @app.get("/ai-analyze")
 def ai_analyze(request: Request, symbol: str = "xau"):
+    require_plan(request)
     symbol = check_symbol(symbol)
     now = time.time()
     ip = client_ip(request)
@@ -759,3 +774,119 @@ Never promise profit.
             status_code=502,
             detail="Зах зээлийн өгөгдөл эсвэл AI хариунд алдаа гарлаа."
         )
+
+
+# ---------------------------------------------------------------- paid plans
+# Premium: signals at once, Pro: 5 minutes later, Elite: 15 minutes later.
+# Free visitors get the chart and prices only. See licensing.py.
+LICENSE_FAILS = licensing.Limiter(20, 600)     # wrong codes per IP per 10 minutes
+ADMIN_FAILS = licensing.Limiter(5, 900)        # wrong admin passwords per IP per 15 minutes
+STRATEGIES = ("trend", "lit", "london")
+SIGNAL_CACHE = {}
+SIGNAL_CACHE_LOCK = threading.Lock()
+
+
+def access(request):
+    """Plan of the caller from the X-Access-Code header, or None."""
+    code = request.headers.get("x-access-code", "").strip()
+    if not code:
+        return None
+    ip = client_ip(request)
+    if LICENSE_FAILS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон буруу код. 10 минутын дараа дахин оролдоно уу.")
+    info = licensing.verify(code)
+    if not info:
+        LICENSE_FAILS.fail(ip)
+    return info
+
+
+def require_plan(request):
+    info = access(request)
+    if not info:
+        raise HTTPException(status_code=401, detail="BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана.")
+    return info
+
+
+@app.get("/plans")
+def plans():
+    return {"configured": licensing.configured(),
+            "plans": [{"plan": k, "name": v["name"], "price": v["price"], "delay_min": v["delay"] // 60}
+                      for k, v in licensing.PLANS.items()]}
+
+
+@app.get("/license")
+def license_check(request: Request):
+    if not licensing.configured():
+        raise HTTPException(status_code=503, detail="Багцын систем хараахан тохируулагдаагүй байна.")
+    info = access(request)
+    if not info:
+        raise HTTPException(status_code=401, detail="Код буруу эсвэл хугацаа нь дууссан байна.")
+    return info
+
+
+@app.post("/admin/codes")
+async def admin_codes(request: Request):
+    ip = client_ip(request)
+    if ADMIN_FAILS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 15 минутын дараа дахин оролдоно уу.")
+    key = licensing.admin_key()
+    if len(key) < 8 or not licensing.configured():
+        raise HTTPException(status_code=503, detail="Render дээр ADMIN_KEY (8+ тэмдэгт), LICENSE_SECRET (16+ тэмдэгт) тохируулна уу.")
+    if not hmac.compare_digest(request.headers.get("x-admin-key", "").encode(), key.encode()):
+        ADMIN_FAILS.fail(ip)
+        raise HTTPException(status_code=401, detail="Админ нууц үг буруу.")
+    try:
+        body = await request.json()
+        made = licensing.create(str(body.get("plan", "")), int(body.get("days", 30)))
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise HTTPException(status_code=400, detail=f"Буруу утга: {exc}")
+    print(f"admin: code created plan={made['plan']} expires={made['expires']}")
+    return made
+
+
+def _clean_points(points):
+    out = []
+    for p in points:
+        try:
+            c = {"t": int(p["t"]), "o": float(p["o"]), "h": float(p["h"]), "l": float(p["l"]), "c": float(p["c"])}
+        except (KeyError, TypeError, ValueError):
+            continue
+        if all(math.isfinite(c[k]) for k in ("o", "h", "l", "c")):
+            out.append(c)
+    return out
+
+
+@app.get("/signals")
+def signals(request: Request, symbol: str = "xau", interval: str = "5m", strategy: str = "trend", limit: int = 200):
+    plan = require_plan(request)
+    symbol = check_symbol(symbol)
+    if interval not in INTERVALS:
+        raise HTTPException(status_code=400, detail="Use 1m, 5m, 15m, 30m, 1h, 4h or 1d")
+    if strategy not in STRATEGIES:
+        raise HTTPException(status_code=400, detail="Use strategy=trend, lit or london")
+    limit = max(60, min(int(limit), 1500))
+    try:
+        points = _clean_points(get_candles(interval, symbol, pages_needed(interval, limit))[-limit:])
+        h1 = None
+        if interval in engine.HTF_TFS and strategy != "london":
+            h1 = _clean_points(get_candles("1h", symbol, pages_needed("1h", 500))[-500:])[:-1]   # closed H1 candles
+    except Exception as exc:
+        print(f"signals {symbol} {interval} failed: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=502, detail=f"Candle data unavailable ({type(exc).__name__})")
+
+    key = (symbol, interval, strategy, limit, plan["delay"],
+           points[-1]["t"] if points else 0, points[-1]["c"] if points else 0, h1[-1]["t"] if h1 else 0)
+    now = time.time()
+    with SIGNAL_CACHE_LOCK:
+        hit = SIGNAL_CACHE.get(key)
+    if hit and now - hit[0] < 10:
+        result = hit[1]
+    else:
+        result = engine.compute(points, interval, symbol, strategy, h1=h1, delay=plan["delay"], now=now)
+        with SIGNAL_CACHE_LOCK:
+            if len(SIGNAL_CACHE) > 200:
+                SIGNAL_CACHE.clear()
+            SIGNAL_CACHE[key] = (now, result)
+    return {"symbol": SYMBOLS[symbol]["name"], "interval": interval, "strategy": strategy,
+            "plan": plan["plan"], "delay_min": plan["delay_min"], **result}
+

@@ -50,12 +50,29 @@ jobs:
             git commit -qm "Start signal journal"
           fi
 
+      # Live (open) signals are for paying users only, so the full state is kept
+      # in the Actions cache (not public); the data branch gets closed signals only.
+      - name: Restore private signal state
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: signal-state-${{ github.run_id }}
+          restore-keys: signal-state-
+
       - name: Check signals, update journal, notify
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           JOURNAL: data/journal.json
+          STATE: state/journal_state.json
         run: python alerts/notify.py ${{ github.event.inputs.mode || 'run' }}
+
+      - name: Save private signal state
+        if: always() && hashFiles('state/journal_state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: signal-state-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save the journal
         if: always()

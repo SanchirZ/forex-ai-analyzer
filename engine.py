@@ -1,0 +1,416 @@
+"""
+BUY/SELL signal engines, computed on the server so that only paying users
+receive them. These are line-by-line ports of the functions that used to run
+in the browser (index.html), and must give the same results:
+
+  trend   EMA20/EMA50 + MACD(12,26,9) + RSI(14) agree on a closed candle,
+          never against the H1 EMA20/EMA50 trend (1m-30m charts)
+  lit     liquidity sweep of a recent swing, then a close beyond the pullback
+          extreme within 8 candles (CHoCH)
+  london  breakout of the Asian range (00-07 UTC) between 07 and 12 UTC, gold
+
+Stops and targets (trend, lit): stop beyond the last swing, half closed at
+TP1 = 1R with the stop moved to entry, the rest closed at TP2 = 3R.
+Only closed candles are used, so a signal never repaints.
+"""
+import math
+import time
+
+TF_SEC = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
+HTF_TFS = ("1m", "5m", "15m", "30m")
+COST = {"xau": 0.35, "btc": 25.0}        # spread paid on every trade, in price units
+STRONG_ADX = 25                           # "+" signals: trend strength ADX(14) at the signal candle
+
+
+# ------------------------------------------------------------------ indicators
+def ema(values, period):
+    a = 2 / (period + 1)
+    out = [values[0]]
+    for v in values[1:]:
+        out.append(a * v + (1 - a) * out[-1])
+    return out
+
+
+def rsi(values, period=14):
+    out = [None] * len(values)
+    if len(values) <= period:
+        return out
+    g = l = 0.0
+    for i in range(1, period + 1):
+        d = values[i] - values[i - 1]
+        g += max(d, 0)
+        l += max(-d, 0)
+    g /= period
+    l /= period
+
+    def val():
+        if g == 0 and l == 0:
+            return 50.0
+        if l == 0:
+            return 100.0
+        return 100 - 100 / (1 + g / l)
+
+    out[period] = val()
+    for i in range(period + 1, len(values)):
+        d = values[i] - values[i - 1]
+        g = (g * (period - 1) + max(d, 0)) / period
+        l = (l * (period - 1) + max(-d, 0)) / period
+        out[i] = val()
+    return out
+
+
+def atr(p, period=14):
+    tr = [
+        (max(c["h"] - c["l"], abs(c["h"] - p[i - 1]["c"]), abs(c["l"] - p[i - 1]["c"])) if i else c["h"] - c["l"])
+        for i, c in enumerate(p)
+    ]
+    out = [None] * len(p)
+    s = 0.0
+    for i in range(len(p)):
+        s += tr[i]
+        if i >= period:
+            s -= tr[i - period]
+        if i >= period - 1:
+            out[i] = s / period
+    return out
+
+
+def adx(p, period=14):
+    """Wilder's ADX; None until enough candles."""
+    n = len(p)
+    out = [None] * n
+    if n < 2 * period + 1:
+        return out
+    tr, pdm, mdm = [0.0] * n, [0.0] * n, [0.0] * n
+    for i in range(1, n):
+        up = p[i]["h"] - p[i - 1]["h"]
+        dn = p[i - 1]["l"] - p[i]["l"]
+        pdm[i] = up if up > dn and up > 0 else 0.0
+        mdm[i] = dn if dn > up and dn > 0 else 0.0
+        tr[i] = max(p[i]["h"] - p[i]["l"], abs(p[i]["h"] - p[i - 1]["c"]), abs(p[i]["l"] - p[i - 1]["c"]))
+    atr_s = sum(tr[1:period + 1])
+    p_s = sum(pdm[1:period + 1])
+    m_s = sum(mdm[1:period + 1])
+    dx = []
+    for i in range(period, n):
+        if i > period:
+            atr_s = atr_s - atr_s / period + tr[i]
+            p_s = p_s - p_s / period + pdm[i]
+            m_s = m_s - m_s / period + mdm[i]
+        pdi = 100 * p_s / atr_s if atr_s else 0.0
+        mdi = 100 * m_s / atr_s if atr_s else 0.0
+        dx.append(100 * abs(pdi - mdi) / (pdi + mdi) if pdi + mdi else 0.0)
+        k = len(dx)
+        if k == period:
+            out[i] = sum(dx) / period
+        elif k > period:
+            out[i] = (out[i - 1] * (period - 1) + dx[-1]) / period
+    return out
+
+
+def js_round(v, d=1):
+    """Math.round(v*10^d)/10^d like the browser (halves round up)."""
+    f = 10 ** d
+    return math.floor(v * f + 0.5) / f
+
+
+# ------------------------------------------------------------------ H1 filter
+def build_htf(h):
+    if not h or len(h) < 60:
+        return None
+    cl = [c["c"] for c in h]
+    e20, e50 = ema(cl, 20), ema(cl, 50)
+    return {"t": [c["t"] for c in h],
+            "dir": [0 if i < 50 else (1 if e20[i] > e50[i] else -1) for i in range(len(h))]}
+
+
+def htf_dir_at(t, H):
+    if not H:
+        return 0
+    lo, hi, k = 0, len(H["t"]) - 1, -1
+    while lo <= hi:                         # last H1 candle closed by time t
+        m = (lo + hi) >> 1
+        if H["t"][m] + 3600 <= t:
+            k = m
+            lo = m + 1
+        else:
+            hi = m - 1
+    return 0 if k < 0 else H["dir"][k]
+
+
+# ------------------------------------------------------------------ stops and trade management
+def structure_stop(p, i, d, atr_val, entry=None):
+    if entry is None:
+        entry = p[i]["c"]
+    ext = math.inf if d > 0 else -math.inf
+    for k in range(max(0, i - 9), i + 1):
+        ext = min(ext, p[k]["l"]) if d > 0 else max(ext, p[k]["h"])
+    a = atr_val or abs(p[i]["h"] - p[i]["l"]) or 1
+    dist = (entry - (ext - d * 0.25 * a)) * d
+    dist = min(max(dist, 0.75 * a), 3.5 * a)
+    return entry - d * dist
+
+
+def manage_trade(p, i, d, entry, sl, tps):
+    """SL = -1R, BE = +0.5R (half at TP1, rest at entry), TP2 = +2R (half 1R + half 3R)."""
+    stop, half = sl, False
+    for j in range(i + 1, len(p)):
+        c = p[j]
+        if (c["l"] <= stop) if d > 0 else (c["h"] >= stop):        # stop first (conservative)
+            return {"result": "BE", "r": 0.5, "exit": j} if half else {"result": "SL", "r": -1, "exit": j}
+        if not half and ((c["h"] >= tps[0]) if d > 0 else (c["l"] <= tps[0])):
+            half = True
+            stop = entry
+        if half and ((c["h"] >= tps[2]) if d > 0 else (c["l"] <= tps[2])):
+            return {"result": "TP2", "r": 2, "exit": j}
+    return {"result": "TP1" if half else "open", "r": None, "exit": len(p)}
+
+
+# ------------------------------------------------------------------ strategies
+def trend_signals(p, tf, H=None, active=True):
+    n = len(p)
+    use_h = H is not None and tf in HTF_TFS
+    sec = TF_SEC[tf]
+    if n < 60:
+        return []
+    cl = [c["c"] for c in p]
+    e20, e50, e26 = ema(cl, 20), ema(cl, 50), ema(cl, 26)
+    m = [x - y for x, y in zip(ema(cl, 12), e26)]
+    sg = ema(m, 9)
+    r = rsi(cl)
+    at = atr(p)
+    ev = []
+    last = prev = None
+    busy_until = -1
+    for i in range(50, n - 1):                      # closed candles only
+        if r[i] is None or at[i] is None:
+            prev = None
+            continue
+        side = None
+        if e20[i] > e50[i] and m[i] > sg[i] and 50 < r[i] < 75:
+            side = "BUY"
+        elif e20[i] < e50[i] and m[i] < sg[i] and 25 < r[i] < 50:
+            side = "SELL"
+        rising = side is not None and side != prev
+        prev = side
+        if not rising:
+            continue
+        if not active and side == last and i <= busy_until:
+            continue
+        d = 1 if side == "BUY" else -1
+        if use_h:
+            hd = htf_dir_at(p[i]["t"] + sec, H)
+            if hd != 0 and hd != d:
+                continue
+        last = side
+        entry = p[i]["c"]
+        sl = structure_stop(p, i, d, at[i])
+        risk = abs(entry - sl)
+        tps = [entry + d * risk * k for k in (1, 2, 3)]
+        mt = manage_trade(p, i, d, entry, sl, tps)
+        busy_until = mt["exit"]
+        ev.append({"i": i, "side": side, "dir": d, "entry": entry, "sl": sl, "tps": tps,
+                   "result": mt["result"], "r": mt["r"]})
+    return ev
+
+
+def _utc_hour(t):
+    return int(t // 3600) % 24
+
+
+def london_signals(p, tf):
+    sec, n = TF_SEC.get(tf), len(p)
+    ev, ranges = [], []
+    if not sec or sec > 3600 or n < 30:
+        return ev, ranges
+    day = lambda i: int(p[i]["t"] // 86400)           # noqa: E731
+    R = {}
+    for i in range(n):
+        if p[i]["t"] + sec > day(i) * 86400 + 7 * 3600:  # candle must finish before 07 UTC
+            continue
+        d = day(i)
+        rr = R.get(d)
+        if rr is None:
+            rr = R[d] = {"hi": -math.inf, "lo": math.inf, "from": i, "to": i, "used": False, "sig": None}
+        rr["hi"] = max(rr["hi"], p[i]["h"])
+        rr["lo"] = min(rr["lo"], p[i]["l"])
+        rr["to"] = i
+    for i in range(n - 1):                              # closed candles only
+        h = _utc_hour(p[i]["t"])
+        rg = R.get(day(i))
+        if not rg or rg["used"] or h < 7 or h >= 12 or not (rg["hi"] > rg["lo"]):
+            continue
+        d = 1 if p[i]["c"] > rg["hi"] else (-1 if p[i]["c"] < rg["lo"] else 0)
+        if not d:
+            continue
+        rg["used"] = True
+        rg["sig"] = i
+        entry = p[i]["c"]
+        sl = (rg["hi"] + rg["lo"]) / 2
+        risk = abs(entry - sl)
+        if not risk > 0:
+            continue
+        tps = [entry + d * risk * k for k in (1, 2, 3)]
+        result, hit, r = "open", 0, None
+        for j in range(i + 1, n):
+            if day(j) != day(i) or _utc_hour(p[j]["t"]) >= 16:
+                r = (p[j]["o"] - entry) * d / risk
+                result = "TP2" if hit >= 2 else "TIME"
+                if hit >= 2:
+                    r = 2
+                break
+            loss_hit = p[j]["l"] <= sl if d > 0 else p[j]["h"] >= sl
+            if loss_hit:
+                result = "TP2" if hit >= 2 else "SL"
+                r = 2 if hit >= 2 else -1
+                break
+            while hit < 3 and (p[j]["h"] >= tps[hit] if d > 0 else p[j]["l"] <= tps[hit]):
+                hit += 1
+            if hit >= 2:
+                result = "TP3" if hit == 3 else "TP2"
+                r = 2
+                break
+        ev.append({"i": i, "side": "BUY" if d > 0 else "SELL", "dir": d, "entry": entry, "sl": sl,
+                   "tps": tps, "result": result, "r": r})
+    for rg in R.values():
+        free_to = int(min(n - 1, rg["to"] + js_round(5 * 3600 / sec, 0)))
+        to = rg["sig"] if rg["sig"] is not None else free_to
+        ranges.append({"from": rg["from"], "to": int(to), "hi": rg["hi"], "lo": rg["lo"],
+                       "sig": rg["sig"], "free_to": free_to})
+    return ev, ranges
+
+
+def lit_signals(p, tf, H=None, active=True, K=3):
+    n = len(p)
+    ev, marks = [], []
+    if n < 60:
+        return ev, marks
+    sec = TF_SEC[tf]
+    use_h = H is not None and tf in HTF_TFS
+    at = atr(p)
+    hi_p, lo_p = [], []                                 # confirmed swing points
+    setup = None
+    busy_until = -1
+    for i in range(2 * K, n - 1):                       # closed candles only
+        c = i - K                                       # pivot candidate confirmed at i
+        is_h = is_l = True
+        for k in range(c - K, c + K + 1):
+            if k == c:
+                continue
+            if p[k]["h"] >= p[c]["h"]:
+                is_h = False
+            if p[k]["l"] <= p[c]["l"]:
+                is_l = False
+        if is_h:
+            hi_p.append({"i": c, "v": p[c]["h"], "used": False})
+        if is_l:
+            lo_p.append({"i": c, "v": p[c]["l"], "used": False})
+        a = at[i]
+        if a is None:
+            continue
+        # confirmation of an open setup
+        if setup:
+            if i - setup["at"] > 8:
+                setup = None
+            else:
+                s = setup
+                s["ext"] = min(s["ext"], p[i]["l"]) if s["dir"] > 0 else max(s["ext"], p[i]["h"])
+                if (p[i]["c"] > s["trig"]) if s["dir"] > 0 else (p[i]["c"] < s["trig"]):
+                    setup = None
+                    d = s["dir"]
+                    side = "BUY" if d > 0 else "SELL"
+                    if not active and i <= busy_until:
+                        continue
+                    if use_h:
+                        hd = htf_dir_at(p[i]["t"] + sec, H)
+                        if hd != 0 and hd != d:
+                            continue
+                    entry = p[i]["c"]
+                    dist = (entry - (s["ext"] - d * 0.1 * a)) * d
+                    dist = min(max(dist, 0.5 * a), 3.5 * a)
+                    sl = entry - d * dist
+                    tps = [entry + d * dist * k for k in (1, 2, 3)]
+                    mt = manage_trade(p, i, d, entry, sl, tps)
+                    busy_until = mt["exit"]
+                    ev.append({"i": i, "side": side, "dir": d, "entry": entry, "sl": sl, "tps": tps,
+                               "result": mt["result"], "r": mt["r"]})
+                    marks.append({"from": s["li"], "to": s["si"], "price": s["lvl"], "dir": d})
+                    continue
+        # new liquidity sweep on this candle
+        recent_lo = [q for q in lo_p if i - 40 <= q["i"] < i - 1][-3:][::-1]
+        for q in recent_lo:
+            if p[i]["l"] < q["v"] and p[i]["c"] > q["v"] and q["v"] - p[i]["l"] <= 1.5 * a and not q["used"]:
+                trig = -math.inf
+                for k in range(max(q["i"], i - 6), i + 1):
+                    trig = max(trig, p[k]["h"])
+                q["used"] = True
+                setup = {"dir": 1, "at": i, "si": i, "li": q["i"], "lvl": q["v"], "ext": p[i]["l"], "trig": trig}
+                break
+        if setup and setup["at"] == i:
+            continue
+        recent_hi = [q for q in hi_p if i - 40 <= q["i"] < i - 1][-3:][::-1]
+        for q in recent_hi:
+            if p[i]["h"] > q["v"] and p[i]["c"] < q["v"] and p[i]["h"] - q["v"] <= 1.5 * a and not q["used"]:
+                trig = math.inf
+                for k in range(max(q["i"], i - 6), i + 1):
+                    trig = min(trig, p[k]["l"])
+                q["used"] = True
+                setup = {"dir": -1, "at": i, "si": i, "li": q["i"], "lvl": q["v"], "ext": p[i]["h"], "trig": trig}
+                break
+    return ev, marks
+
+
+def stats(ev, cost):
+    done = [e for e in ev if e["r"] is not None]
+    cum = peak = dd = 0.0
+    wins = 0
+    for e in done:
+        risk = abs(e["entry"] - e["sl"]) or 1
+        r = e["r"] - cost / risk                      # spread is paid on every trade
+        if r > 0:
+            wins += 1
+        cum += r
+        peak = max(peak, cum)
+        dd = min(dd, cum - peak)
+    return {"n": len(done), "wins": wins, "rate": (wins / len(done) * 100) if done else 0,
+            "total": js_round(cum), "dd": js_round(dd)}
+
+
+# ------------------------------------------------------------------ public entry point
+def compute(points, tf, symbol, strategy, h1=None, delay=0, now=None):
+    """Signals for one chart. `delay` (seconds) hides signals whose candle closed
+    less than `delay` ago (slower plans). Indices are converted to candle times."""
+    now = time.time() if now is None else now
+    sec = TF_SEC[tf]
+    H = build_htf(h1) if h1 else None
+    marks, ranges = [], []
+    if strategy == "london":
+        ev, ranges = london_signals(points, tf) if symbol == "xau" else ([], [])
+    elif strategy == "lit":
+        ev, marks = lit_signals(points, tf, H, True)
+    else:
+        ev = trend_signals(points, tf, H, True)
+    cutoff = now - delay
+    strength = adx(points)
+    t = lambda i: points[i]["t"]                       # noqa: E731
+    out, keep_marks = [], []
+    for k, e in enumerate(ev):
+        if t(e["i"]) + sec > cutoff:                   # closed too recently for this plan
+            continue
+        a = strength[e["i"]]
+        out.append({"t": t(e["i"]), "side": e["side"], "dir": e["dir"],
+                    "entry": e["entry"], "sl": e["sl"], "tps": e["tps"],
+                    "result": e["result"], "r": e["r"],
+                    "strong": bool(a is not None and a >= STRONG_ADX),
+                    "adx": None if a is None else round(a, 1)})
+        if marks:                                      # LIT: one swept level per signal
+            m = marks[k]
+            keep_marks.append({"from": t(m["from"]), "to": t(m["to"]), "price": m["price"], "dir": m["dir"]})
+    rng = []
+    for rg in ranges:                                  # a range ends at its breakout candle: hide that too
+        to = rg["to"]
+        if rg["sig"] is not None and t(rg["sig"]) + sec > cutoff:
+            to = rg["free_to"]
+        rng.append({"from": t(rg["from"]), "to": t(to), "hi": rg["hi"], "lo": rg["lo"]})
+    return {"events": out, "marks": keep_marks, "ranges": rng,
+            "stats": stats(out, COST.get(symbol, 0))}
