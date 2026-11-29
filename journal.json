@@ -1,5 +1,6 @@
 {
  "started": 1795291635,
+ "updated": 1795956909,
  "signals": [
   {
    "id": "btc-5m-1795308600",
@@ -19,7 +20,6 @@
    "status": "TP2",
    "r": 1.75,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795314000
   },
@@ -41,7 +41,6 @@
    "status": "SL",
    "r": -1.16,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795335300
   },
@@ -63,7 +62,6 @@
    "status": "TP2",
    "r": 1.86,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795364700
   },
@@ -85,7 +83,6 @@
    "status": "SL",
    "r": -1.17,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795385100
   },
@@ -107,7 +104,6 @@
    "status": "TP2",
    "r": 1.9,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795394700
   },
@@ -129,7 +125,6 @@
    "status": "SL",
    "r": -1.11,
    "news": null,
-   "alerted": false,
    "closed_t": 1795394400,
    "tp1_hit": false
   },
@@ -151,7 +146,6 @@
    "status": "SL",
    "r": -1.08,
    "news": null,
-   "alerted": false,
    "closed_t": 1795428000,
    "tp1_hit": false
   },
@@ -173,7 +167,6 @@
    "status": "BE",
    "r": 0.47,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795478700
   },
@@ -195,7 +188,6 @@
    "status": "BE",
    "r": 0.49,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795574100
   },
@@ -217,7 +209,6 @@
    "status": "SL",
    "r": -1.05,
    "news": null,
-   "alerted": false,
    "closed_t": 1795540500,
    "tp1_hit": false
   },
@@ -239,7 +230,6 @@
    "status": "TP2",
    "r": 1.92,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795592400
   },
@@ -261,7 +251,6 @@
    "status": "BE",
    "r": 0.46,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795577400
   },
@@ -283,7 +272,6 @@
    "status": "BE",
    "r": 0.43,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795577100
   },
@@ -305,7 +293,6 @@
    "status": "SL",
    "r": -1.1,
    "news": null,
-   "alerted": false,
    "closed_t": 1795569600,
    "tp1_hit": false
   },
@@ -327,7 +314,6 @@
    "status": "SL",
    "r": -1.02,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795572900
   },
@@ -349,7 +335,6 @@
    "status": "BE",
    "r": 0.43,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795576500
   },
@@ -371,7 +356,6 @@
    "status": "TP2",
    "r": 1.94,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795617300
   },
@@ -393,7 +377,6 @@
    "status": "TP2",
    "r": 1.9,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795614300
   },
@@ -415,7 +398,6 @@
    "status": "SL",
    "r": -1.11,
    "news": null,
-   "alerted": false,
    "closed_t": 1795689600,
    "tp1_hit": false
   },
@@ -437,7 +419,6 @@
    "status": "BE",
    "r": 0.42,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795730700
   },
@@ -459,7 +440,6 @@
    "status": "TP2",
    "r": 1.93,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795746600
   },
@@ -481,7 +461,6 @@
    "status": "BE",
    "r": 0.46,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795789800
   },
@@ -503,7 +482,6 @@
    "status": "SL",
    "r": -1.03,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795790100
   },
@@ -525,7 +503,6 @@
    "status": "SL",
    "r": -1.03,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795790700
   },
@@ -547,7 +524,6 @@
    "status": "TP2",
    "r": 1.94,
    "news": null,
-   "alerted": false,
    "tp1_hit": true,
    "closed_t": 1795941000
   },
@@ -569,30 +545,8 @@
    "status": "SL",
    "r": -1.07,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795881000
-  },
-  {
-   "id": "btc-15m-1795892400",
-   "sym": "btc",
-   "name": "BTCUSD",
-   "tf": "15m",
-   "side": "SELL",
-   "t": 1795892400,
-   "close_t": 1795893300,
-   "entry": 59255.83,
-   "sl": 59698.24,
-   "tps": [
-    58813.42,
-    58371.0,
-    57928.59
-   ],
-   "status": "open",
-   "r": null,
-   "news": null,
-   "alerted": false,
-   "tp1_hit": true
   },
   {
    "id": "btc-5m-1795893300",
@@ -612,7 +566,6 @@
    "status": "SL",
    "r": -1.11,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795929900
   },
@@ -634,7 +587,6 @@
    "status": "SL",
    "r": -1.15,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795921500
   },
@@ -656,7 +608,6 @@
    "status": "SL",
    "r": -1.09,
    "news": null,
-   "alerted": false,
    "tp1_hit": false,
    "closed_t": 1795930200
   },
@@ -678,30 +629,8 @@
    "status": "TP2",
    "r": 1.89,
    "news": null,
-   "alerted": false,
    "closed_t": 1795940700,
    "tp1_hit": true
-  },
-  {
-   "id": "btc-15m-1795940100",
-   "sym": "btc",
-   "name": "BTCUSD",
-   "tf": "15m",
-   "side": "SELL",
-   "t": 1795940100,
-   "close_t": 1795941000,
-   "entry": 58769.3,
-   "sl": 59379.71,
-   "tps": [
-    58158.89,
-    57548.48,
-    56938.06
-   ],
-   "status": "open",
-   "r": null,
-   "news": null,
-   "alerted": false,
-   "tp1_hit": false
   },
   {
    "id": "btc-5m-1795943400",
@@ -718,33 +647,11 @@
     58294.02,
     58085.56
    ],
-   "status": "open",
-   "r": null,
+   "status": "BE",
+   "r": 0.38,
    "news": null,
-   "alerted": false,
-   "tp1_hit": false
-  },
-  {
-   "id": "btc-15m-1795942800",
-   "sym": "btc",
-   "name": "BTCUSD",
-   "tf": "15m",
-   "side": "SELL",
-   "t": 1795942800,
-   "close_t": 1795943700,
-   "entry": 58710.93,
-   "sl": 59365.94,
-   "tps": [
-    58055.92,
-    57400.92,
-    56745.91
-   ],
-   "status": "open",
-   "r": null,
-   "news": null,
-   "alerted": false,
-   "tp1_hit": false
+   "tp1_hit": true,
+   "closed_t": 1795950300
   }
- ],
- "updated": 1795944068
+ ]
 }
