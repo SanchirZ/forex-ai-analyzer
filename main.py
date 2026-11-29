@@ -472,13 +472,7 @@ def analyze(request: Request, symbol: str = "xau"):
 
     for interval in ANALYZE_TFS:
         try:
-            points = get_candles(interval, symbol)
-            if plan["delay"]:
-                # slower plans see the market as it was `delay` seconds ago (closed candles only)
-                cutoff = time.time() - plan["delay"]
-                sec = engine.TF_SEC[interval]
-                points = [p for p in points if int(p["t"]) + sec <= cutoff]
-            results[interval] = analyze_timeframe(interval, points=points, symbol=symbol)
+            results[interval] = analyze_timeframe(interval, symbol=symbol)
         except Exception:
             results[interval] = {
                 "signal": "UNAVAILABLE",
@@ -514,8 +508,7 @@ def analyze(request: Request, symbol: str = "xau"):
         "reason": reason,
         "data_source": SYMBOLS[symbol]["source"],
         "confidence": None,
-        "plan": plan["plan"],
-        "delay_min": plan["delay_min"]
+        "plan": plan["plan"]
     }
 def get_atr(points, period=14):
     if len(points) < period + 1:
@@ -777,8 +770,9 @@ Never promise profit.
 
 
 # ---------------------------------------------------------------- paid plans
-# Premium: signals at once, Pro: 5 minutes later, Elite: 15 minutes later.
-# Free visitors get the chart and prices only. See licensing.py.
+# Every plan gets BUY/SELL signals in real time on every timeframe; Premium sees all
+# of them, Pro about 70%, Elite about 40%. Free visitors get the chart and prices only.
+# See licensing.py and engine.visible.
 LICENSE_FAILS = licensing.Limiter(20, 600)     # wrong codes per IP per 10 minutes
 ADMIN_FAILS = licensing.Limiter(5, 900)        # wrong admin passwords per IP per 15 minutes
 STRATEGIES = ("trend", "lit", "london")
@@ -810,7 +804,7 @@ def require_plan(request):
 @app.get("/plans")
 def plans():
     return {"configured": licensing.configured(),
-            "plans": [{"plan": k, "name": v["name"], "price": v["price"], "delay_min": v["delay"] // 60}
+            "plans": [{"plan": k, "name": v["name"], "price": v["price"], "share_pct": round(v["share"] * 100)}
                       for k, v in licensing.PLANS.items()]}
 
 
@@ -874,7 +868,7 @@ def signals(request: Request, symbol: str = "xau", interval: str = "5m", strateg
         print(f"signals {symbol} {interval} failed: {type(exc).__name__}: {exc}")
         raise HTTPException(status_code=502, detail=f"Candle data unavailable ({type(exc).__name__})")
 
-    key = (symbol, interval, strategy, limit, plan["delay"],
+    key = (symbol, interval, strategy, limit, plan["share"],
            points[-1]["t"] if points else 0, points[-1]["c"] if points else 0, h1[-1]["t"] if h1 else 0)
     now = time.time()
     with SIGNAL_CACHE_LOCK:
@@ -882,11 +876,11 @@ def signals(request: Request, symbol: str = "xau", interval: str = "5m", strateg
     if hit and now - hit[0] < 10:
         result = hit[1]
     else:
-        result = engine.compute(points, interval, symbol, strategy, h1=h1, delay=plan["delay"], now=now)
+        result = engine.compute(points, interval, symbol, strategy, h1=h1, share=plan["share"])
         with SIGNAL_CACHE_LOCK:
             if len(SIGNAL_CACHE) > 200:
                 SIGNAL_CACHE.clear()
             SIGNAL_CACHE[key] = (now, result)
     return {"symbol": SYMBOLS[symbol]["name"], "interval": interval, "strategy": strategy,
-            "plan": plan["plan"], "delay_min": plan["delay_min"], **result}
+            "plan": plan["plan"], "share_pct": round(plan["share"] * 100), **result}
 

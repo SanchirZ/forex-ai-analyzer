@@ -458,12 +458,12 @@ const PAY={
   contact:"",       // where buyers send the receipt, e.g. "https://t.me/username"
   contactLabel:"",  // e.g. "Telegram: @username"
 };
-const PLANS={
-  premium:{name:"Premium",price:200000,delay:0,speed:"Сигнал шууд ирнэ",cls:"s0"},
-  pro:{name:"Pro",price:100000,delay:5,speed:"Сигнал 5 минут хоцорч ирнэ",cls:"s1"},
-  elite:{name:"Elite",price:50000,delay:15,speed:"Сигнал 15 минут хоцорч ирнэ",cls:"s2"},
+const PLANS={   // all plans: real time, every timeframe; the number of signals differs
+  premium:{name:"Premium",price:200000,share:100,speed:"Бүх сигнал (100%)",cls:"s0"},
+  pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
+  elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Entry, Stop loss, TP1, TP2 түвшин","Trend, LIT, London стратеги","Нийт дохио (5m · 15m · 1H)","Бүх timeframe: 1m – 1D","Лот ба эрсдэлийн тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Сигнал шууд, хоцролтгүй ирнэ","Бүх timeframe: 1m – 1D","Entry, Stop loss, TP1, TP2 түвшин","Trend, LIT, London стратеги","Нийт дохио ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const ACCESS={code:(()=>{try{return localStorage.getItem("fxa_code")||"";}catch(_){return "";}})(),info:null,checked:false};
 const authHeaders=()=>ACCESS.info&&ACCESS.code?{"X-Access-Code":ACCESS.code}:{};
@@ -581,7 +581,7 @@ function renderSigStats(){
     return;
   }
   const ev=S.sigEvents||[],st=S.sigStats;
-  const lag=ACCESS.info.delay_min?`<b>${esc(ACCESS.info.name)}:</b> сигнал ${ACCESS.info.delay_min} минут хоцорч харагдана · `:"";
+  const lag=ACCESS.info.share_pct<100?`<b>${esc(ACCESS.info.name)}:</b> сигналын ~${ACCESS.info.share_pct}% харагдана · `:"";
   if(S.strategy==="london"&&S.symbol!=="xau"){el.innerHTML=lag+"London стратеги зөвхөн XAUUSD дээр ажиллана.";return;}
   if(S.strategy==="london"&&TF_SEC[S.tf]>3600){el.innerHTML=lag+"London стратегийг 5m–1H дээр харна уу.";return;}
   if(S.sigLoading&&!ev.length){el.innerHTML=lag+"Сигнал ачаалж байна…";return;}
@@ -1547,13 +1547,13 @@ function closeModal(){$("modal").hidden=true;document.body.style.overflow="";if(
 const codeForm=()=>`<div class="code-row"><input id="code-in" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" aria-label="Багцын код"><button class="btn btn-primary" type="button" data-act="redeem">Идэвхжүүлэх</button></div><p class="m-msg" id="code-msg" role="status"></p>`;
 const VIEWS={
   plans:()=>`<h2 class="m-title">Багц сонгох</h2>
-    <p class="m-sub">Бүх багцад ижил боломж байгаа. Ялгаа нь BUY/SELL сигнал танд хэр хурдан ирэх.</p>
+    <p class="m-sub">Бүх багцад сигнал шууд, бүх timeframe дээр ирнэ. Ялгаа нь BUY/SELL сигналын тоо.</p>
     <div class="plans">${Object.entries(PLANS).map(([k,v])=>`
       <div class="plan${k==="premium"?" top":""}">
-        ${k==="premium"?'<span class="ribbon">Хамгийн хурдан</span>':""}
+        ${k==="premium"?'<span class="ribbon">Хамгийн олон сигнал</span>':""}
         <h3>${v.name.toUpperCase()}</h3>
         <div class="pr">${mnt(v.price)} <small>/ сар</small></div>
-        <span class="speed ${v.cls}">${v.delay?"⏱":"⚡"} ${v.speed}</span>
+        <span class="speed ${v.cls}">${v.share===100?"⚡ ":""}${v.speed}</span>
         <ul class="feat">${FEATURES.map(f=>`<li>${f}</li>`).join("")}</ul>
         <button class="btn btn-primary" type="button" data-pay="${k}">${v.name} сонгох</button>
       </div>`).join("")}

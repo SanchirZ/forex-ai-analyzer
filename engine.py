@@ -13,8 +13,8 @@ Stops and targets (trend, lit): stop beyond the last swing, half closed at
 TP1 = 1R with the stop moved to entry, the rest closed at TP2 = 3R.
 Only closed candles are used, so a signal never repaints.
 """
+import hashlib
 import math
-import time
 
 TF_SEC = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
 HTF_TFS = ("1m", "5m", "15m", "30m")
@@ -377,11 +377,20 @@ def stats(ev, cost):
 
 
 # ------------------------------------------------------------------ public entry point
-def compute(points, tf, symbol, strategy, h1=None, delay=0, now=None):
-    """Signals for one chart. `delay` (seconds) hides signals whose candle closed
-    less than `delay` ago (slower plans). Indices are converted to candle times."""
-    now = time.time() if now is None else now
-    sec = TF_SEC[tf]
+def visible(symbol, tf, strategy, t, share):
+    """Whether a plan that sees `share` of all signals sees this one.
+    The choice is a hash of the signal, so it never changes between refreshes,
+    does not depend on how good the signal is, and a cheaper plan's signals are
+    always a subset of a dearer plan's."""
+    if share >= 1:
+        return True
+    h = hashlib.sha256(f"{symbol}|{tf}|{strategy}|{int(t)}".encode()).digest()
+    return int.from_bytes(h[:4], "big") / 2 ** 32 < share
+
+
+def compute(points, tf, symbol, strategy, h1=None, share=1.0):
+    """Signals for one chart, in real time; cheaper plans (`share` < 1) see only part
+    of them. Candle indices are converted to candle times."""
     H = build_htf(h1) if h1 else None
     marks, ranges = [], []
     if strategy == "london":
@@ -390,12 +399,12 @@ def compute(points, tf, symbol, strategy, h1=None, delay=0, now=None):
         ev, marks = lit_signals(points, tf, H, True)
     else:
         ev = trend_signals(points, tf, H, True)
-    cutoff = now - delay
     strength = adx(points)
     t = lambda i: points[i]["t"]                       # noqa: E731
-    out, keep_marks = [], []
+    out, keep_marks, hidden = [], [], set()
     for k, e in enumerate(ev):
-        if t(e["i"]) + sec > cutoff:                   # closed too recently for this plan
+        if not visible(symbol, tf, strategy, t(e["i"]), share):
+            hidden.add(e["i"])
             continue
         a = strength[e["i"]]
         out.append({"t": t(e["i"]), "side": e["side"], "dir": e["dir"],
@@ -409,7 +418,7 @@ def compute(points, tf, symbol, strategy, h1=None, delay=0, now=None):
     rng = []
     for rg in ranges:                                  # a range ends at its breakout candle: hide that too
         to = rg["to"]
-        if rg["sig"] is not None and t(rg["sig"]) + sec > cutoff:
+        if rg["sig"] is not None and rg["sig"] in hidden:
             to = rg["free_to"]
         rng.append({"from": t(rg["from"]), "to": t(to), "hi": rg["hi"], "lo": rg["lo"]})
     return {"events": out, "marks": keep_marks, "ranges": rng,

@@ -25,10 +25,11 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 PLANS = {
-    # delay = how long after the signal candle closes the plan can see the signal
-    "premium": {"id": 1, "name": "Premium", "delay": 0, "price": 200000},
-    "pro": {"id": 2, "name": "Pro", "delay": 5 * 60, "price": 100000},
-    "elite": {"id": 3, "name": "Elite", "delay": 15 * 60, "price": 50000},
+    # every plan gets signals in real time on every timeframe; cheaper plans get fewer
+    # of them: `share` = part of all signals the plan sees (see engine.visible)
+    "premium": {"id": 1, "name": "Premium", "share": 1.0, "price": 200000},
+    "pro": {"id": 2, "name": "Pro", "share": 0.7, "price": 100000},
+    "elite": {"id": 3, "name": "Elite", "share": 0.4, "price": 50000},
 }
 PLAN_BY_ID = {v["id"]: k for k, v in PLANS.items()}
 VERSION = 1
@@ -123,7 +124,7 @@ def verify(code):
     if payload[3:6] in revoked():
         return None
     info = PLANS[plan]
-    return {"plan": plan, "name": info["name"], "delay": info["delay"], "delay_min": info["delay"] // 60,
+    return {"plan": plan, "name": info["name"], "share": info["share"], "share_pct": round(info["share"] * 100),
             "expires": expires.isoformat(), "days_left": (expires - today()).days}
 
 
