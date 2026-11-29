@@ -1,0 +1,31 @@
+name: Research data
+
+# Manual only: downloads candle history for backtests into the `bt-data` branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Download candles
+        run: python research/fetch_data.py out
+      - name: Publish to the bt-data branch
+        run: |
+          git config --global user.name "research-bot"
+          git config --global user.email "research-bot@users.noreply.github.com"
+          mkdir pub && cd pub
+          git init -q -b bt-data
+          cp ../out/*.json .
+          echo "Candle history for backtests (research/fetch_data.py)" > README.md
+          git add -A && git commit -qm "Candle history $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bt-data
