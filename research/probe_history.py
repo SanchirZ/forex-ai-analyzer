@@ -91,17 +91,30 @@ for sym in ("xau", "eur", "btc"):
     except Exception as exc:
         check(f"start {sym} 1d", False, f"{type(exc).__name__}: {exc}")
 
-# where Yahoo meets the token: the daily close should not jump
+# where Yahoo meets the proxy: the daily close should not jump
 for sym in ("xau", "eur"):
     try:
         k = history.basis(sym, live(sym))
         y = history.yahoo_daily(sym)
-        tok = history._bn_rows(history.TOKEN[sym]["pair"], "1d", (history.TOKEN[sym]["first"] + 10 * 86400) * 1000, 10)
-        tok = [r for r in tok if history.in_session(r[0], 86400, 18)]
+        first = history.proxy_first(sym)
+        tok = [r for r in history.TOKEN[sym]["rows"]("1d", first + 10 * 86400, 10) if history.in_session(r[0], 86400, 18)]
         jump = abs(tok[0][4] - y[-1][4]) / y[-1][4]
-        check(f"yahoo seam {sym}", jump < 0.03, f"{len(y)} daily from {D(y[0][0])}; last yahoo {D(y[-1][0])} {y[-1][4] * k:.4f}, "
-              f"first token {D(tok[0][0])} {tok[0][4] * k:.4f}, jump {jump:.2%}")
+        check(f"yahoo seam {sym}", jump < 0.03, f"proxy from {D(first)}; {len(y)} yahoo daily from {D(y[0][0])}; "
+              f"last yahoo {D(y[-1][0])} {y[-1][4] * k:.4f}, first proxy {D(tok[0][0])} {tok[0][4] * k:.4f}, jump {jump:.2%}")
     except Exception as exc:
         check(f"yahoo seam {sym}", False, f"{type(exc).__name__}: {exc}")
+
+# the chart's first load when the live source has too few candles (XAUS 1m right after the weekend open)
+class Req:
+    headers, client = {}, type("C", (), {"host": "1.1.1.1"})()
+
+
+for sym in ("xau", "eur"):
+    try:
+        r = main.candles(Req(), interval="1m", symbol=sym, limit=1000)
+        pts = r["points"]
+        check(f"first load {sym} 1m", len(pts) >= 50, f"{len(pts)} candles, last {D(pts[-1]['t'])}, source {r.get('source', 'live')}")
+    except Exception as exc:
+        check(f"first load {sym} 1m", False, f"{type(exc).__name__}: {getattr(exc, 'detail', exc)}")
 
 print("\nFAILED: " + ", ".join(fails) if fails else "\nALL OK", flush=True)

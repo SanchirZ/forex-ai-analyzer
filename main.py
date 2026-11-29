@@ -514,6 +514,16 @@ def candles(request: Request, interval: str = "5m", symbol: str = "xau", limit: 
         }
     except Exception as exc:
         print(f"candles {symbol} {interval} failed: {type(exc).__name__}: {exc}")
+        if symbol in history.TOKEN:                 # XAUS / Kraken short or down: the token's newest candles
+            try:
+                sec = engine.TF_SEC[interval]
+                page = history.page(symbol, interval, (int(time.time()) // sec + 1) * sec, min(limit, history.PAGE_MAX),
+                                    live=lambda tf: get_candles(tf, symbol, pages_needed(tf, 1000)), cache=False)
+                if len(page["points"]) >= 50:
+                    return {"symbol": SYMBOLS[symbol]["name"], "timeframe": interval, "points": page["points"],
+                            "source": page["source"]}
+            except Exception as exc2:
+                print(f"candles {symbol} {interval} token fallback failed: {type(exc2).__name__}: {exc2}")
         raise HTTPException(
             status_code=502,
             detail=f"Candle data unavailable ({type(exc).__name__})"

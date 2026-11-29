@@ -6,10 +6,10 @@ to the start of its data:
   XAU  what XAUS still has, then Binance PAXG/USDT (a token backed by 1 oz of gold,
        from Aug 2020) scaled onto the XAUS price, then for daily candles Yahoo gold
        futures (GC=F, from 2000) scaled onto that
-  EUR  what Kraken still has, then Binance EUR/USDT (from Jan 2020) scaled onto the
-       Kraken price, then for daily candles Yahoo EURUSD=X (from 2003)
+  EUR  what Kraken still has, then Bitstamp EUR/USD (tracks interbank within ~0.05%)
+       scaled onto the Kraken price, then for daily candles Yahoo EURUSD=X (from 2003)
 
-The tokens trade around the clock; their candles from the hours when gold and
+PAXG and Bitstamp trade around the clock; their candles from the hours when gold and
 forex are closed (Friday 17:00 to Sunday 17:00/18:00 New York time) are left out.
 A page is the `limit` newest candles that opened before `before`. Closed candles
 never change, so finished pages are cached.
@@ -171,34 +171,67 @@ def coinbase_page(product, interval, before, limit):
     return _as_points(candles, 2), done, (candles[0][0] if candles else edge)
 
 
-# ------------------------------------------------------------------ Binance tokens (XAU, EUR)
+# ------------------------------------------------------------------ proxies: PAXG (XAU), Bitstamp (EUR)
 BN_URL = "https://data-api.binance.vision/api/v3/klines"      # public market data, no key
-TOKEN = {"xau": {"pair": "PAXGUSDT", "first": _ts(2020, 8, 28), "reopen": 18, "dp": 2, "yahoo": "GC=F"},
-         "eur": {"pair": "EURUSDT", "first": _ts(2020, 1, 3), "reopen": 17, "dp": 5, "yahoo": "EURUSD=X"}}
-BN_MAX_REQ = 6
+BS_URL = "https://www.bitstamp.net/api/v2/ohlc/{}/"
+PROXY_MAX_REQ = 6
 
 
-def _bn_rows(pair, interval, end_ms, limit=1000):
-    rows = _get(BN_URL, {"symbol": pair, "interval": interval, "endTime": end_ms, "limit": limit})
+def binance_rows(pair, interval, end, limit=1000):
+    """Candles that opened before `end`, oldest first."""
+    rows = _get(BN_URL, {"symbol": pair, "interval": interval, "endTime": end * 1000 - 1, "limit": limit})
     # row: [open time ms, open, high, low, close, volume, ...]
     return [(int(r[0]) // 1000, float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5])) for r in rows]
 
 
+def bitstamp_rows(pair, interval, end, limit=1000):
+    """Candles that opened before `end`, oldest first (steps without trades left out)."""
+    js = _get(BS_URL.format(pair), {"step": TF_SEC[interval], "limit": limit, "end": end - 1})
+    rows = (js.get("data") or {}).get("ohlc") or []
+    out = [(int(x["timestamp"]), float(x["open"]), float(x["high"]), float(x["low"]), float(x["close"]),
+            float(x["volume"])) for x in rows]
+    return sorted(r for r in out if r[0] < end and r[5] > 0)
+
+
+def binance_first(pair):
+    rows = _get(BN_URL, {"symbol": pair, "interval": "1d", "startTime": 0, "limit": 1})
+    return int(rows[0][0]) // 1000
+
+
+def bitstamp_first(pair):
+    js = _get(BS_URL.format(pair), {"step": 86400, "limit": 1, "start": 0})
+    return int(js["data"]["ohlc"][0]["timestamp"])
+
+
+TOKEN = {"xau": {"pair": "PAXGUSDT", "rows": lambda tf, end, n=1000: binance_rows("PAXGUSDT", tf, end, n),
+                 "first": lambda: binance_first("PAXGUSDT"), "reopen": 18, "dp": 2, "yahoo": "GC=F"},
+         "eur": {"pair": "Bitstamp EURUSD", "rows": lambda tf, end, n=1000: bitstamp_rows("eurusd", tf, end, n),
+                 "first": lambda: bitstamp_first("eurusd"), "reopen": 17, "dp": 5, "yahoo": "EURUSD=X"}}
+_first = {}
+
+
+def proxy_first(symbol):
+    """Open time of the proxy's oldest daily candle (asked once)."""
+    if symbol not in _first:
+        _first[symbol] = TOKEN[symbol]["first"]()
+    return _first[symbol]
+
+
 def token_page(symbol, interval, before, limit):
-    """Token candles before `before`, market hours only (unscaled)."""
+    """Proxy candles before `before`, market hours only (unscaled)."""
     tok, sec = TOKEN[symbol], TF_SEC[interval]
-    end_ms = before // sec * sec * 1000 - 1
+    end = before // sec * sec
     out, used, done, edge = [], 0, False, before
-    while len(out) < limit and used < BN_MAX_REQ:
-        rows = _bn_rows(tok["pair"], interval, end_ms)
+    while len(out) < limit and used < PROXY_MAX_REQ:
+        rows = tok["rows"](interval, end)
         used += 1
         if rows:
             edge = rows[0][0]
             out = [r for r in rows if r[0] < before and in_session(r[0], sec, tok["reopen"])] + out
-        if len(rows) < 1000 or edge <= tok["first"]:
-            done = True                              # reached the token's first candle
+        if not rows or edge <= proxy_first(symbol):
+            done = True                              # reached the proxy's first candle
             break
-        end_ms = edge * 1000 - 1
+        end = edge
     done = done and len(out) <= limit
     out = out[-limit:]
     return out, done, (out[0][0] if out else edge)
@@ -212,7 +245,7 @@ def basis(symbol, live):
     hourly = live("1h") if live else []
     if not hourly:
         return 1.0
-    rows = _bn_rows(TOKEN[symbol]["pair"], "1h", (hourly[-1]["t"] + 1) * 1000)
+    rows = TOKEN[symbol]["rows"]("1h", hourly[-1]["t"] + 1)
     tok = {r[0]: r[4] for r in rows}
     ratios = [p["c"] / tok[p["t"]] for p in hourly if tok.get(p["t"])]
     if len(ratios) < 24:
@@ -222,18 +255,19 @@ def basis(symbol, live):
     return k
 
 
-# ------------------------------------------------------------------ Yahoo daily (older than the tokens)
+# ------------------------------------------------------------------ Yahoo daily (older than the proxies)
 YH_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{}"
 
 
 def yahoo_daily(symbol):
-    """Daily candles before the token's start, scaled onto the token's first months."""
+    """Yahoo daily candles from before the proxy's first candle, scaled onto the proxy's first
+    200 days so the two meet without a jump."""
     hit = _daily.get(symbol)
     if hit is not None:
         return hit
     tok = TOKEN[symbol]
-    js = _get(YH_URL.format(tok["yahoo"]), {"period1": _ts(1999), "period2": tok["first"] + 200 * 86400,
-                                            "interval": "1d"})
+    edge = proxy_first(symbol)
+    js = _get(YH_URL.format(tok["yahoo"]), {"period1": _ts(1999), "period2": edge + 200 * 86400, "interval": "1d"})
     res = js["chart"]["result"][0]
     q = res["indicators"]["quote"][0]
     days = {}
@@ -244,24 +278,23 @@ def yahoo_daily(symbol):
             continue
         days[d] = (d, o, max(h, o, c), min(l, o, c), c, float(q["volume"][i] or 0))
     rows = sorted(days.values())
-    # scale onto the token where both exist (its first 200 days)
-    tok_rows = _bn_rows(tok["pair"], "1d", (tok["first"] + 200 * 86400) * 1000, 200)
-    tclose = {r[0]: r[4] for r in tok_rows}
-    ratios = [tclose[r[0]] / r[4] for r in rows if tclose.get(r[0]) and r[4]]
+    proxy = {r[0] // 86400 * 86400: r[4] for r in tok["rows"]("1d", edge + 200 * 86400, 200)}
+    ratios = [proxy[r[0]] / r[4] for r in rows if proxy.get(r[0]) and r[4]]
     k = _median(ratios) if len(ratios) >= 20 else 1.0
-    out = [(t, o * k, h * k, l * k, c * k, v) for t, o, h, l, c, v in rows if t < tok["first"]]
+    out = [(t, o * k, h * k, l * k, c * k, v) for t, o, h, l, c, v in rows if t < edge]
     _daily.put(symbol, out)
     return out
 
 
 # ------------------------------------------------------------------ pages
-def page(symbol, interval, before, limit, live=None):
+def page(symbol, interval, before, limit, live=None, cache=True):
     """Up to `limit` candles that opened before `before`, oldest first.
-    live(tf): the live source's candles (XAUS, Kraken); history continues behind them."""
+    live(tf): the live source's candles (XAUS, Kraken); history continues behind them.
+    cache=False for pages that hold a candle still forming."""
     limit = max(1, min(int(limit), PAGE_MAX))
     before = int(before)
     key = (symbol, interval, before, limit)
-    hit = _pages.get(key)
+    hit = _pages.get(key) if cache else None
     if hit is not None:
         return hit
     if not _busy.acquire(timeout=25):
@@ -273,7 +306,8 @@ def page(symbol, interval, before, limit, live=None):
         else:
             pts, done, nxt, source = _token_history(symbol, interval, before, limit, live)
         result = {"points": pts, "done": bool(done), "next_before": int(nxt), "source": source}
-        _pages.put(key, result)
+        if cache:
+            _pages.put(key, result)
         return result
     finally:
         _busy.release()
