@@ -250,6 +250,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
   .brand .name{display:none}
   .sym button{padding:2px 10px}
   .sym button small{display:none}
+  .sym button .q{display:none}            /* phone: XAU, BTC, EUR */
   .status{padding:0 9px}
   .status span{display:none}
   .wrap{padding:10px 8px 24px}
@@ -284,8 +285,9 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
       <span class="name">Forex <em>AI</em> Analyzer</span>
     </div>
     <div class="sym" role="group" aria-label="Хэрэгсэл" id="sym-switch">
-      <button type="button" data-sym="xau" aria-pressed="true"><b>XAUUSD</b><small>Алт</small></button>
-      <button type="button" data-sym="btc" aria-pressed="false"><b>BTCUSD</b><small>Bitcoin</small></button>
+      <button type="button" data-sym="xau" aria-pressed="true"><b>XAU<span class="q">USD</span></b><small>Алт</small></button>
+      <button type="button" data-sym="btc" aria-pressed="false"><b>BTC<span class="q">USD</span></b><small>Bitcoin</small></button>
+      <button type="button" data-sym="eur" aria-pressed="false"><b>EUR<span class="q">USD</span></b><small>Евро</small></button>
     </div>
     <div class="head-right">
       <button class="plan-btn" id="plan-btn" type="button"><span class="full">Багц авах</span><span class="short">Багц</span></button>
@@ -446,8 +448,9 @@ const FUTURE=16;          // empty bars on the right for the forecast
 const TICK_MS=3000;       // live price poll
 const ANIM_MS=900;        // smooth candle movement
 
-const SYM={xau:{name:"XAUUSD",desc:"Алт / АНУ доллар",unit:"oz",src:"XAUS",def:100,cost:0.35},
-  btc:{name:"BTCUSD",desc:"Bitcoin / АНУ доллар",unit:"BTC",src:"Coinbase",def:1,cost:25}};
+const SYM={xau:{name:"XAUUSD",desc:"Алт / АНУ доллар",unit:"oz",src:"XAUS",def:100,cost:0.35,dp:2},
+  btc:{name:"BTCUSD",desc:"Bitcoin / АНУ доллар",unit:"BTC",src:"Coinbase",def:1,cost:25,dp:2},
+  eur:{name:"EURUSD",desc:"Евро / АНУ доллар",unit:"EUR",src:"Kraken",def:100000,cost:0.0001,dp:5}};
 const savedSym=(()=>{try{return localStorage.getItem("fxa_symbol");}catch(_){return null;}})();
 /* ---------- Paid plans ---------- */
 // Payment details shown to buyers (bank transfer / QPay). Fill these in.
@@ -464,7 +467,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Сигнал шууд, хоцролтгүй ирнэ","Бүх timeframe: 1m – 1D","Entry, Stop loss, TP1, TP2 түвшин","Trend, LIT, London стратеги","Нийт дохио ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD, EURUSD график дээр BUY / SELL","Сигнал шууд, хоцролтгүй ирнэ","Бүх timeframe: 1m – 1D","Entry, Stop loss, TP1, TP2 түвшин","Trend, LIT, London стратеги","Нийт дохио ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const ACCESS={code:(()=>{try{return localStorage.getItem("fxa_code")||"";}catch(_){return "";}})(),info:null,checked:false};
 const authHeaders=()=>ACCESS.info&&ACCESS.code?{"X-Access-Code":ACCESS.code}:{};
@@ -487,9 +490,9 @@ let layout=null;
 
 const $=id=>document.getElementById(id);
 const api=(path,params={})=>`${API}${path}?${new URLSearchParams({symbol:S.symbol,...params})}`;
-const fmt=(v,d=2)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
-const money=v=>(v<0?"-$":"$")+fmt(Math.abs(v));
-const sgnMoney=v=>(v>=0?"+$":"-$")+fmt(Math.abs(v));
+const fmt=(v,d=(SYM[S.symbol]||{}).dp??2)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const money=v=>(v<0?"-$":"$")+fmt(Math.abs(v),2);
+const sgnMoney=v=>(v>=0?"+$":"-$")+fmt(Math.abs(v),2);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null;};
@@ -640,11 +643,11 @@ function renderPlan(){
     <div><span>TP2</span><b class="pos">${fmt(p.tp)}</b></div>`;
   if(ACC.balance>0){
     const L=lotFor(p),half=Math.max(0.01,Math.floor(L.lot/2*100)/100);
-    html+=`<div><span>Лот</span><b>${fmt(L.lot)}</b></div>
+    html+=`<div><span>Лот</span><b>${fmt(L.lot,2)}</b></div>
     <div><span>SL хүрвэл</span><b class="neg">${money(-L.realRisk)}</b></div>
     <div><span>Хоёр TP хүрвэл</span><b class="pos">+${money(L.profit)}</b></div>
   </div>
-  <div class="tip">TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(half)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.</div>`;
+  <div class="tip">TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(half,2)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.</div>`;
     if(L.tooSmall)html+=`<div class="warn">${fmt(ACC.riskPct,1)}% эрсдэл 0.01 лотоос бага гарч байна. 0.01 лотоор бодит эрсдэл ${money(L.realRisk)} (${fmt(L.realRisk/ACC.balance*100,1)}%) болно.</div>`;
   }else{
     html+=`</div><div class="tip">TP1-д хагасыг хааж SL-ийг entry рүү зөө. Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
@@ -1062,11 +1065,11 @@ function draw(){
   put(`${SYM[S.symbol].name} · ${S.tf.toUpperCase()}`,"#D1D4DC");
   ctx.font="12px Inter, Arial";
   if(narrow){                                             // phone: close and change only
-    put(fmt(c.c),col);put(`${chg>=0?"+":""}${fmt(prev?chg/prev*100:0)}%`,col);
+    put(fmt(c.c),col);put(`${chg>=0?"+":""}${fmt(prev?chg/prev*100:0,2)}%`,col);
   }else{
     [["O",c.o],["H",c.h],["L",c.l],["C",c.c]].forEach(([k,v])=>{put(k,C.axis);lx-=4;put(fmt(v),col);});
-    put(`${chg>=0?"+":""}${fmt(chg)} (${chg>=0?"+":""}${fmt(prev?chg/prev*100:0)}%)`,col);
-    if(c.v)put(`Vol ${c.v>=1000?fmt(c.v/1000)+"K":fmt(c.v)}`,C.axis);
+    put(`${chg>=0?"+":""}${fmt(chg)} (${chg>=0?"+":""}${fmt(prev?chg/prev*100:0,2)}%)`,col);
+    if(c.v)put(`Vol ${c.v>=1000?fmt(c.v/1000,2)+"K":fmt(c.v,2)}`,C.axis);
   }
 }
 
@@ -1207,7 +1210,7 @@ function renderDay(v=S.lastShown??S.price){
   if(Number.isFinite(v)&&Number.isFinite(d.open)){
     d.high=Math.max(d.high,v);d.low=Math.min(d.low,v);
     const chg=v-d.open,pct=chg/d.open*100;
-    ch.textContent=`${chg>=0?"+":""}${fmt(chg)} (${chg>=0?"+":""}${fmt(pct)}%)`;
+    ch.textContent=`${chg>=0?"+":""}${fmt(chg)} (${chg>=0?"+":""}${fmt(pct,2)}%)`;
     ch.className="chg "+(chg>=0?"up":"down");
   }else{ch.textContent="";ch.className="chg";}
   $("day-high").textContent=Number.isFinite(d.high)?fmt(d.high):"—";
@@ -1220,9 +1223,11 @@ function wsStart(){
   wsStop();
   const sym=S.symbol;
   if(sym==="xau"&&!goldMarketOpen())return;
-  // BTC: Coinbase trades. Gold: PAXG best bid/ask from Binance (several updates a second),
+  // EUR: Kraken EUR/USD best bid/ask (the same market as its candles). BTC: Coinbase trades. Gold: PAXG best bid/ask from Binance (several updates a second),
   // Kraken as the backup feed.
   const feeds={
+    eur:[{url:"wss://ws.kraken.com/v2",sub:{method:"subscribe",params:{channel:"ticker",symbol:["EUR/USD"],event_trigger:"bbo"}},
+          parse:m=>m.channel==="ticker"&&m.data&&m.data[0]?{p:(Number(m.data[0].bid)+Number(m.data[0].ask))/2}:null}],
     btc:[{url:"wss://ws-feed.exchange.coinbase.com",sub:{type:"subscribe",product_ids:["BTC-USD"],channels:["ticker"]},
           parse:m=>m.type==="ticker"?{p:Number(m.price),t:m.time,q:Number(m.last_size)||0}:null}],
     xau:[{url:"wss://stream.binance.com:9443/ws/paxgusdt@bookTicker",sub:null,
@@ -1279,7 +1284,7 @@ async function tick(){
     if(!WS.sock&&goldMarketOpen())wsStart();
     if(WS.alive&&tickN%5!==0)return;          // live ticks run; refresh the XAUS level every ~15 s
   }
-  if(S.symbol==="btc"&&WS.alive)return;      // live feed is running
+  if(S.symbol!=="xau"&&WS.alive)return;      // live feed is running
   try{
     const r=await fetch(api("/price"));
     if(!r.ok)return;
@@ -1529,6 +1534,7 @@ function loadAcc(){
 let ACC=loadAcc();
 function saveAcc(){try{localStorage.setItem(ACC_KEY,JSON.stringify(ACC));}catch(_){}}
 if(!ACC.contracts)ACC.contracts={xau:ACC.type==="micro"?1:100,btc:1};
+if(!ACC.contracts.eur)ACC.contracts.eur=ACC.type==="micro"?1000:100000;
 const curContract=()=>Number(ACC.contracts[S.symbol])||SYM[S.symbol].def;
 
 function lotFor(plan){
@@ -1756,7 +1762,7 @@ $("sym-switch").addEventListener("click",e=>{
   $("price").textContent="—";$("price").className="price";
   applySymbolUI();renderDay();renderPlan();draw();loadData();
   S.basis=NaN;WS.raw=NaN;
-  if(S.symbol==="btc"||goldMarketOpen())wsStart();else wsStop();
+  if(S.symbol!=="xau"||goldMarketOpen())wsStart();else wsStop();
   S.mtf={};renderMTF();loadMTF();
 });
 $("refresh-btn").addEventListener("click",()=>{loadData();loadMTF();loadNews();loadJournal();});
@@ -1782,7 +1788,7 @@ applySymbolUI();
 renderAccess();renderSigStats();
 renderMTF();renderPlan();
 draw();
-if(S.symbol==="btc"||goldMarketOpen())wsStart();
+if(S.symbol!=="xau"||goldMarketOpen())wsStart();
 openAdminFromHash();
 loadData();
 if(ACCESS.code){

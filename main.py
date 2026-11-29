@@ -23,6 +23,7 @@ app.add_middleware(
 CHART_URL = "https://xaus.com/api/v1/chart"
 PRICE_URL = "https://xaus.com/api/v1/spot?compact=1"
 COINBASE_URL = "https://api.exchange.coinbase.com/products/BTC-USD"
+KRAKEN_URL = "https://api.kraken.com/0/public"
 HTTP_HEADERS = {"User-Agent": "forex-ai-analyzer/1.0", "Accept": "application/json"}
 # XAUS sometimes refuses unknown clients; fall back to a browser-like and a plain request
 XAUS_HEADER_SETS = [
@@ -37,7 +38,7 @@ _candle_cache = {}
 _price_cache = {}
 _backoff = {}          # symbol -> time until which we do not call the source
 _cache_lock = threading.Lock()
-PRICE_TTL = {"xau": 5, "btc": 2}
+PRICE_TTL = {"xau": 5, "btc": 2, "eur": 3}
 _key_locks = {}
 
 
@@ -47,13 +48,14 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.11.29-rules2"
+APP_VERSION = "2026.11.30-eurusd"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
 SYMBOLS = {
     "xau": {"name": "XAUUSD", "source": "XAUS"},
     "btc": {"name": "BTCUSD", "source": "Coinbase"},
+    "eur": {"name": "EURUSD", "source": "Kraken"},
 }
 
 
@@ -66,7 +68,7 @@ def pages_needed(interval, limit):
 def check_symbol(symbol):
     symbol = (symbol or "xau").lower()
     if symbol not in SYMBOLS:
-        raise HTTPException(status_code=400, detail="Use symbol=xau or symbol=btc")
+        raise HTTPException(status_code=400, detail="Use symbol=xau, btc or eur")
     return symbol
 
 
@@ -172,10 +174,29 @@ def get_btc_candles(interval, pages=1):
     return points
 
 
+def get_eur_candles(interval):
+    """EUR/USD from Kraken (public, no key): the newest 720 candles of any timeframe."""
+    minutes = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1d": 1440}[interval]
+    response = requests.get(f"{KRAKEN_URL}/OHLC", params={"pair": "EURUSD", "interval": minutes},
+                            headers=HTTP_HEADERS, timeout=15)
+    if response.status_code == 429:
+        raise requests.HTTPError("429 Too Many Requests")
+    response.raise_for_status()
+    data = response.json()
+    if data.get("error"):
+        raise ValueError(f"Kraken: {data['error']}")
+    rows = next(v for k, v in data["result"].items() if k != "last")
+    # each row: [time, open, high, low, close, vwap, volume, count], oldest first
+    return [{"t": int(r[0]), "o": float(r[1]), "h": float(r[2]), "l": float(r[3]),
+             "c": float(r[4]), "v": float(r[6])} for r in rows]
+
+
 def get_candles(interval="5m", symbol="xau", pages=1):
     if interval not in INTERVALS:
         raise ValueError("Unsupported timeframe")
 
+    if symbol != "btc":
+        pages = 1                                    # only Coinbase pages back; others ignore it
     # short cache: many visitors and the alert job ask for the same candles
     key = (symbol, interval, pages)
     now = time.time()
@@ -213,7 +234,12 @@ def get_candles(interval="5m", symbol="xau", pages=1):
 
 
 def _fetch_candles(interval, symbol, pages):
-    points = get_btc_candles(interval, pages) if symbol == "btc" else get_xau_candles(interval)
+    if symbol == "btc":
+        points = get_btc_candles(interval, pages)
+    elif symbol == "eur":
+        points = get_eur_candles(interval)
+    else:
+        points = get_xau_candles(interval)
 
     if len(points) < 50:
         raise ValueError("Not enough candle data")
@@ -249,6 +275,16 @@ def get_price(symbol="xau"):
 
 
 def _fetch_price(symbol):
+    if symbol == "eur":
+        response = requests.get(f"{KRAKEN_URL}/Ticker", params={"pair": "EURUSD"}, headers=HTTP_HEADERS, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        if data.get("error"):
+            raise ValueError(f"Kraken: {data['error']}")
+        t = next(iter(data["result"].values()))
+        bid, ask = float(t["b"][0]), float(t["a"][0])
+        return {"price": round((bid + ask) / 2, 6),
+                "price_as_of": datetime.now(timezone.utc).isoformat()}
     if symbol == "btc":
         response = requests.get(f"{COINBASE_URL}/ticker", headers=HTTP_HEADERS, timeout=10)
         response.raise_for_status()
@@ -307,6 +343,7 @@ def analyze_timeframe(interval, points=None, symbol="xau"):
     if points is None:
         points = get_candles(interval, symbol)
     closes = [float(p["c"]) for p in points]
+    dp = 5 if symbol == "eur" else 2               # price decimals
 
     ema20 = ema(closes, 20)
     ema50 = ema(closes, 50)
@@ -344,14 +381,14 @@ def analyze_timeframe(interval, points=None, symbol="xau"):
 
     return {
         "timeframe": interval,
-        "price": round(closes[-1], 2),
+        "price": round(closes[-1], dp),
         "signal": signal,
         "indicators": {
             "RSI": round(current_rsi, 2),
-            "EMA20": round(ema20[-1], 2),
-            "EMA50": round(ema50[-1], 2),
-            "MACD": round(current_macd, 4),
-            "MACD_signal": round(current_signal, 4)
+            "EMA20": round(ema20[-1], dp),
+            "EMA50": round(ema50[-1], dp),
+            "MACD": round(current_macd, dp + 2),
+            "MACD_signal": round(current_signal, dp + 2)
         }
     }
 
@@ -521,7 +558,7 @@ def get_atr(points, period=14):
         prev = float(points[i - 1]["c"])
         ranges.append(max(high - low, abs(high - prev), abs(low - prev)))
 
-    return round(sum(ranges[-period:]) / period, 4)
+    return round(sum(ranges[-period:]) / period, 6)
 
 
 AI_LOCK = threading.Lock()
@@ -593,7 +630,7 @@ def run_ai_analysis(symbol):
             points = get_candles(interval, symbol)
 
             market[interval] = {
-                "analysis": analyze_timeframe(interval, points),
+                "analysis": analyze_timeframe(interval, points, symbol),
                 "atr14": get_atr(points),
                 "recent_candles": [
                     {

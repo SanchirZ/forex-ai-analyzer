@@ -25,7 +25,7 @@ TF_SEC = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400,
 HTF_TFS = ("1m", "5m", "15m", "30m")
 H4_TFS = ("1m", "5m", "15m", "30m", "1h")       # charts that must also follow the H4 trend
 CHASE_ATR = 1.25                                  # max distance of the entry from EMA20, in ATR
-COST = {"xau": 0.35, "btc": 25.0}        # spread paid on every trade, in price units
+COST = {"xau": 0.35, "btc": 25.0, "eur": 0.0001}        # spread paid on every trade, in price units
 STRONG_ADX = 25                           # "+" signals: trend strength ADX(14) at the signal candle
 
 
