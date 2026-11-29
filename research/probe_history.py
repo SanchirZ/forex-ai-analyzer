@@ -36,8 +36,15 @@ def series_ok(pts, sec):
 
 # ---------------------------------------------------------------- 1. raw Dukascopy files, field order
 def raw_file(inst, path):
-    r = requests.get(history.DK_URL.format(inst, path), headers=history.HEADERS, timeout=20)
-    return r.status_code, r.content
+    for attempt in range(3):
+        t0 = time.time()
+        try:
+            r = requests.get(history.DK_URL.format(inst, path), headers=history.HEADERS, timeout=(10, 40))
+            print(f"     {path}: HTTP {r.status_code}, {len(r.content)} bytes, {time.time() - t0:.1f}s", flush=True)
+            return r.status_code, r.content
+        except Exception as exc:
+            print(f"     {path}: {type(exc).__name__} after {time.time() - t0:.1f}s", flush=True)
+    return 0, b""
 
 
 for inst, factor in (("XAUUSD", 1000.0), ("EURUSD", 100000.0)):
@@ -62,6 +69,21 @@ for inst, factor in (("XAUUSD", 1000.0), ("EURUSD", 100000.0)):
         check(f"dukascopy {inst} {kind} {path}", offs_ok and traded and oclh == len(traded),
               f"{len(recs)} records, {len(traded)} traded, OCLH-consistent {oclh}, OHLC-consistent {ohlc}, "
               f"last {D(start + last[0]) if last else '-'} close {last[2] / factor if last else '-'}")
+
+# hour by hour on one day: XAUS vs Dukascopy minutes bucketed into hours
+try:
+    live = {p["t"]: p for p in main.get_xau_candles("1h")}
+    day = NOW - 9 * 86400
+    while datetime.fromtimestamp(day, timezone.utc).weekday() >= 5:
+        day -= 86400
+    start, end, path = history._period("min", day)
+    rows = history.decode_bi5(raw_file("XAUUSD", path)[1], start, 1000.0)
+    for b in history._bucket(rows, 3600)[::3]:
+        q = live.get(b[0])
+        print(f"     {D(b[0])}  dukascopy o {b[1]:.2f} h {b[2]:.2f} l {b[3]:.2f} c {b[4]:.2f}   "
+              f"xaus {'o %.2f h %.2f l %.2f c %.2f' % (q['o'], q['h'], q['l'], q['c']) if q else '-'}", flush=True)
+except Exception as exc:
+    check("hourly comparison", False, f"{type(exc).__name__}: {exc}")
 
 # ---------------------------------------------------------------- 2. Dukascopy pages per timeframe
 for sym in ("xau", "eur"):

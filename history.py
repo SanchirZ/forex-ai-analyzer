@@ -153,8 +153,13 @@ def _dk_file(inst, path, period_end):
     data = _files.get(url)
     if data is not None:
         return data
+    r = None
     for attempt in range(4):
-        r = requests.get(url, headers=HEADERS, timeout=20)
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=(10, 30))
+        except (requests.ConnectionError, requests.Timeout):
+            time.sleep(1.0 * (attempt + 1))         # the feed is slow at times: try again
+            continue
         if r.status_code == 404:                     # no file for this period (not published, or no data)
             data = b""
             break
@@ -165,7 +170,7 @@ def _dk_file(inst, path, period_end):
         data = r.content
         break
     else:
-        raise requests.HTTPError(f"Dukascopy {r.status_code}")
+        raise requests.HTTPError(f"Dukascopy {r.status_code if r is not None else 'timeout'}")
     if period_end < time.time() - 2 * 86400:         # finished period: keep it
         _files.put(url, data)
     return data
