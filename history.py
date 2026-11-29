@@ -3,9 +3,10 @@ Older candles for the chart's scroll-back, so every timeframe can be paged back
 to the start of its data:
 
   BTC  Coinbase Exchange BTC-USD, 300 candles per request (from 2015)
-  XAU  what XAUS still has, then Binance PAXG/USDT (a token backed by 1 oz of gold,
-       from Aug 2020) scaled onto the XAUS price, then for daily candles Yahoo gold
-       futures (GC=F, from 2000) scaled onto that
+  XAU  what XAUS still has, then PAXG (a token backed by 1 oz of gold) scaled onto the
+       XAUS price: Coinbase PAXG-USD (from May 2025), older Binance PAXG/USDT (from
+       Aug 2020, where Binance answers), then for daily candles Yahoo gold futures
+       (GC=F, from 2000) scaled onto that
   EUR  what Kraken still has, then Bitstamp EUR/USD (tracks interbank within ~0.05%)
        scaled onto the Kraken price, then for daily candles Yahoo EURUSD=X (from 2003)
 
@@ -131,7 +132,7 @@ def in_session(t, sec, reopen):
 # ------------------------------------------------------------------ Coinbase (BTC)
 CB_URL = "https://api.exchange.coinbase.com/products/{}/candles"
 CB_BASE = {"1m": 60, "5m": 300, "15m": 900, "30m": 900, "1h": 3600, "4h": 3600, "1d": 86400}
-CB_FIRST = {"BTC-USD": _ts(2015)}    # nothing older exists
+CB_FIRST = {"BTC-USD": _ts(2015), "PAXG-USD": _ts(2025, 5, 8)}    # nothing older exists
 CB_MAX_REQ = 15                      # requests per page (4h needs 4000 hourly candles)
 
 
@@ -204,9 +205,30 @@ def bitstamp_rows(pair, interval, end, limit=1000):
     return sorted(r for r in out if r[0] < end and r[5] > 0)
 
 
-def binance_first(pair):
-    rows = _get(BN_URL, {"symbol": pair, "interval": "1d", "startTime": 0, "limit": 1})
-    return int(rows[0][0]) // 1000
+def coinbase_rows(product, interval, end, limit=1000):
+    pts, _, _ = coinbase_page(product, interval, end, limit)
+    return [(p["t"], p["o"], p["h"], p["l"], p["c"], p["v"]) for p in pts]
+
+
+def paxg_rows(interval, end, limit=1000):
+    """PAXG candles before `end`: Coinbase PAXG-USD (the site's live gold feed) as far as it goes,
+    then Binance PAXG/USDT, which some servers cannot reach."""
+    if end > CB_FIRST["PAXG-USD"]:
+        rows = coinbase_rows("PAXG-USD", interval, end, limit)
+        if rows:
+            return rows
+        end = CB_FIRST["PAXG-USD"]
+    if time.time() < _bn_down[0]:
+        return []
+    try:
+        return binance_rows("PAXGUSDT", interval, end, limit)
+    except Exception as exc:
+        print(f"history xau: Binance unavailable for 30 min: {type(exc).__name__}: {exc}")
+        _bn_down[0] = time.time() + 1800
+        return []
+
+
+_bn_down = [0.0]                     # Binance refused this server: skip it until then
 
 
 def bitstamp_first(pair):
@@ -223,18 +245,31 @@ def bitstamp_first(pair):
     return end
 
 
-TOKEN = {"xau": {"pair": "PAXGUSDT", "rows": lambda tf, end, n=1000: binance_rows("PAXGUSDT", tf, end, n),
-                 "first": lambda: binance_first("PAXGUSDT"), "reopen": 18, "dp": 2, "yahoo": "GC=F"},
+TOKEN = {"xau": {"pair": "PAXG", "rows": paxg_rows, "reopen": 18, "dp": 2, "yahoo": "GC=F",
+                 "starts": lambda: [_ts(2020, 8, 28), CB_FIRST["PAXG-USD"]]},
          "eur": {"pair": "Bitstamp EURUSD", "rows": lambda tf, end, n=1000: bitstamp_rows("eurusd", tf, end, n),
-                 "first": lambda: bitstamp_first("eurusd"), "reopen": 17, "dp": 5, "yahoo": "EURUSD=X"}}
-_first = {}
+                 "reopen": 17, "dp": 5, "yahoo": "EURUSD=X", "starts": lambda: [bitstamp_first("eurusd")]}}
+_start = {}                          # symbol -> (oldest proxy day we can reach, its first 200 daily candles)
 
 
-def proxy_first(symbol):
-    """Open time of the proxy's oldest daily candle (asked once)."""
-    if symbol not in _first:
-        _first[symbol] = TOKEN[symbol]["first"]()
-    return _first[symbol]
+def proxy_start(symbol):
+    """Open time of the oldest proxy daily candle this server can reach (looked up once)."""
+    if symbol in _start:
+        return _start[symbol][0]
+    try:
+        starts = TOKEN[symbol]["starts"]()
+    except Exception as exc:
+        print(f"history {symbol}: start lookup failed: {type(exc).__name__}: {exc}")
+        starts = []
+    for first in starts:                             # oldest candidate first
+        try:
+            rows = TOKEN[symbol]["rows"]("1d", first + 200 * 86400, 200)
+        except Exception:
+            rows = []
+        if rows:
+            _start[symbol] = (rows[0][0], rows)
+            return rows[0][0]
+    return int(time.time())                          # nothing reachable now: ask again next time
 
 
 def token_page(symbol, interval, before, limit):
@@ -248,7 +283,7 @@ def token_page(symbol, interval, before, limit):
         if rows:
             edge = rows[0][0]
             out = [r for r in rows if r[0] < before and in_session(r[0], sec, tok["reopen"])] + out
-        if not rows or edge <= proxy_first(symbol):
+        if not rows or edge <= proxy_start(symbol):
             done = True                              # reached the proxy's first candle
             break
         end = edge
@@ -286,7 +321,9 @@ def yahoo_daily(symbol):
     if hit is not None:
         return hit
     tok = TOKEN[symbol]
-    edge = proxy_first(symbol)
+    edge = proxy_start(symbol)
+    if symbol not in _start:
+        return []
     js = _get(YH_URL.format(tok["yahoo"]), {"period1": _ts(1999), "period2": edge + 200 * 86400, "interval": "1d"})
     res = js["chart"]["result"][0]
     q = res["indicators"]["quote"][0]
@@ -298,7 +335,7 @@ def yahoo_daily(symbol):
             continue
         days[d] = (d, o, max(h, o, c), min(l, o, c), c, float(q["volume"][i] or 0))
     rows = sorted(days.values())
-    proxy = {r[0] // 86400 * 86400: r[4] for r in tok["rows"]("1d", edge + 200 * 86400, 200)}
+    proxy = {r[0] // 86400 * 86400: r[4] for r in _start[symbol][1]}
     ratios = [proxy[r[0]] / r[4] for r in rows if proxy.get(r[0]) and r[4]]
     k = _median(ratios) if len(ratios) >= 20 else 1.0
     out = [(t, o * k, h * k, l * k, c * k, v) for t, o, h, l, c, v in rows if t < edge]
