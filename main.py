@@ -500,7 +500,7 @@ def candles(request: Request, interval: str = "5m", symbol: str = "xau", limit: 
         HISTORY_HITS.fail(ip)
         try:
             page = history.page(symbol, interval, before, min(limit, history.PAGE_MAX),
-                                recent=lambda: get_candles(interval, symbol, pages_needed(interval, 1000)))
+                                live=lambda tf: get_candles(tf, symbol, pages_needed(tf, 1000)))
         except Exception as exc:
             print(f"history {symbol} {interval} before {before} failed: {type(exc).__name__}: {exc}")
             raise HTTPException(status_code=502, detail=f"History unavailable ({type(exc).__name__})")

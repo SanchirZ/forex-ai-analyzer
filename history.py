@@ -1,28 +1,31 @@
 """
 Older candles for the chart's scroll-back, so every timeframe can be paged back
-to the start of its data ("all time"):
+to the start of its data:
 
-  BTC  Coinbase Exchange BTC-USD, 300 candles per request (data from 2015)
-  XAU  what XAUS still has, then Dukascopy XAU/USD bid candles (from 2003)
-  EUR  what Kraken still has, then Dukascopy EUR/USD bid candles (from 2003)
+  BTC  Coinbase Exchange BTC-USD, 300 candles per request (from 2015)
+  XAU  what XAUS still has, then Binance PAXG/USDT (a token backed by 1 oz of gold,
+       from Aug 2020) scaled onto the XAUS price, then for daily candles Yahoo gold
+       futures (GC=F, from 2000) scaled onto that
+  EUR  what Kraken still has, then Binance EUR/USDT (from Jan 2020) scaled onto the
+       Kraken price, then for daily candles Yahoo EURUSD=X (from 2003)
 
+The tokens trade around the clock; their candles from the hours when gold and
+forex are closed (Friday 17:00 to Sunday 17:00/18:00 New York time) are left out.
 A page is the `limit` newest candles that opened before `before`. Closed candles
-never change, so source files and finished pages are cached.
+never change, so finished pages are cached.
 """
-import lzma
-import struct
 import threading
 import time
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import requests
 
 TF_SEC = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
-HEADERS = {"User-Agent": "forex-ai-analyzer/1.0 (chart history)", "Accept": "*/*"}
-PAGE_MAX = 1000                      # candles per page
-_pool = ThreadPoolExecutor(max_workers=6)
+HEADERS = {"User-Agent": "forex-ai-analyzer/1.0 (chart history)", "Accept": "application/json"}
+PAGE_MAX = 1000                        # candles per page
+_pool = ThreadPoolExecutor(max_workers=4)
 _busy = threading.BoundedSemaphore(3)  # pages built at the same time (protects the sources and this server)
 
 
@@ -55,8 +58,26 @@ class LRU:
                 self.data.popitem(last=False)
 
 
-_pages = LRU(120, 3600)              # finished pages
-_files = LRU(900, 12 * 3600)         # raw Dukascopy files (compressed, ~5-40 KB each)
+_pages = LRU(150, 3600)              # finished pages
+_basis = LRU(10, 3600)               # price ratio live source / token, per symbol
+_daily = LRU(10, 12 * 3600)          # Yahoo daily history, per symbol
+
+
+def _get(url, params, attempts=3):
+    for attempt in range(attempts):
+        try:
+            r = requests.get(url, params=params, headers=HEADERS, timeout=(5, 15))
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.5 * (attempt + 1))
+            continue
+        if r.status_code in (418, 429, 500, 502, 503, 504) and attempt < attempts - 1:
+            time.sleep(0.7 * (attempt + 1))
+            continue
+        r.raise_for_status()
+        return r.json()
+    raise requests.HTTPError(f"{url} kept failing")
 
 
 def _bucket(rows, sec):
@@ -72,9 +93,39 @@ def _bucket(rows, sec):
     return out
 
 
-def _as_points(rows, dp):
-    return [{"t": int(t), "o": round(o, dp), "h": round(h, dp), "l": round(l, dp), "c": round(c, dp),
-             "v": round(v, 4)} for t, o, h, l, c, v in rows]
+def _as_points(rows, dp, k=1.0):
+    return [{"t": int(t), "o": round(o * k, dp), "h": round(h * k, dp), "l": round(l * k, dp),
+             "c": round(c * k, dp), "v": round(v, 4)} for t, o, h, l, c, v in rows]
+
+
+def _median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return (xs[n // 2] + xs[(n - 1) // 2]) / 2
+
+
+# ------------------------------------------------------------------ market hours
+def _ny_offset(t):
+    """Hours from UTC to New York time (DST: 2nd Sunday of March to 1st Sunday of November)."""
+    d = datetime.fromtimestamp(t, timezone.utc)
+    mar = datetime(d.year, 3, 1, 7, tzinfo=timezone.utc)
+    nov = datetime(d.year, 11, 1, 6, tzinfo=timezone.utc)
+    start = mar + timedelta(days=(6 - mar.weekday()) % 7 + 7)
+    end = nov + timedelta(days=(6 - nov.weekday()) % 7)
+    return -4 if start <= d < end else -5
+
+
+def _closed(t, reopen):
+    d = datetime.fromtimestamp(t + _ny_offset(t) * 3600, timezone.utc)   # New York wall clock
+    wd, h = d.weekday(), d.hour
+    return (wd == 4 and h >= 17) or wd == 5 or (wd == 6 and h < reopen)
+
+
+def in_session(t, sec, reopen):
+    """Gold and forex are closed from Friday 17:00 to Sunday 17:00 (forex) / 18:00 (gold) in New York."""
+    if sec >= 86400:
+        return datetime.fromtimestamp(t, timezone.utc).weekday() < 5
+    return not (_closed(t, reopen) and _closed(t + sec - 60, reopen))
 
 
 # ------------------------------------------------------------------ Coinbase (BTC)
@@ -89,16 +140,9 @@ def _iso(t):
 
 
 def _cb_window(product, gran, start, end):
-    params = {"granularity": gran, "start": _iso(start), "end": _iso(end)}
-    for attempt in range(4):
-        r = requests.get(CB_URL.format(product), params=params, headers=HEADERS, timeout=15)
-        if r.status_code == 429:                     # public limit: a few requests per second
-            time.sleep(0.5 * (attempt + 1))
-            continue
-        r.raise_for_status()
-        # row: [time, low, high, open, close, volume]
-        return [(int(x[0]), float(x[3]), float(x[2]), float(x[1]), float(x[4]), float(x[5])) for x in r.json()]
-    raise requests.HTTPError("Coinbase is rate-limiting")
+    rows = _get(CB_URL.format(product), {"granularity": gran, "start": _iso(start), "end": _iso(end)}, attempts=4)
+    # row: [time, low, high, open, close, volume]
+    return [(int(x[0]), float(x[3]), float(x[2]), float(x[1]), float(x[4]), float(x[5])) for x in rows]
 
 
 def coinbase_page(product, interval, before, limit):
@@ -127,101 +171,93 @@ def coinbase_page(product, interval, before, limit):
     return _as_points(candles, 2), done, (candles[0][0] if candles else edge)
 
 
-# ------------------------------------------------------------------ Dukascopy (XAU, EUR)
-DK_URL = "https://datafeed.dukascopy.com/datafeed/{}/{}"
-DK = {"xau": ("XAUUSD", 1000.0, 3), "eur": ("EURUSD", 100000.0, 5)}    # instrument, price factor, decimals
-DK_FIRST = _ts(2003, 5, 5)           # start of the Dukascopy history for both
-DK_MAX_FILES = 48                    # files per page (30m needs about a month of minute files)
+# ------------------------------------------------------------------ Binance tokens (XAU, EUR)
+BN_URL = "https://data-api.binance.vision/api/v3/klines"      # public market data, no key
+TOKEN = {"xau": {"pair": "PAXGUSDT", "first": _ts(2020, 8, 28), "reopen": 18, "dp": 2, "yahoo": "GC=F"},
+         "eur": {"pair": "EURUSDT", "first": _ts(2020, 1, 3), "reopen": 17, "dp": 5, "yahoo": "EURUSD=X"}}
+BN_MAX_REQ = 6
 
 
-def _period(kind, t):
-    """The file period that holds time t: (start, end, path suffix)."""
-    d = datetime.fromtimestamp(t, timezone.utc)
-    if kind == "min":
-        start = _ts(d.year, d.month, d.day)
-        return start, start + 86400, f"{d.year}/{d.month - 1:02d}/{d.day:02d}/BID_candles_min_1.bi5"
-    if kind == "hour":
-        start = _ts(d.year, d.month)
-        end = _ts(d.year + (d.month == 12), d.month % 12 + 1)
-        return start, end, f"{d.year}/{d.month - 1:02d}/BID_candles_hour_1.bi5"
-    start = _ts(d.year)
-    return start, _ts(d.year + 1), f"{d.year}/BID_candles_day_1.bi5"
+def _bn_rows(pair, interval, end_ms, limit=1000):
+    rows = _get(BN_URL, {"symbol": pair, "interval": interval, "endTime": end_ms, "limit": limit})
+    # row: [open time ms, open, high, low, close, volume, ...]
+    return [(int(r[0]) // 1000, float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5])) for r in rows]
 
 
-def _dk_file(inst, path, period_end):
-    url = DK_URL.format(inst, path)
-    data = _files.get(url)
-    if data is not None:
-        return data
-    r = None
-    for attempt in range(4):
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=(10, 30))
-        except (requests.ConnectionError, requests.Timeout):
-            time.sleep(1.0 * (attempt + 1))         # the feed is slow at times: try again
-            continue
-        if r.status_code == 404:                     # no file for this period (not published, or no data)
-            data = b""
+def token_page(symbol, interval, before, limit):
+    """Token candles before `before`, market hours only (unscaled)."""
+    tok, sec = TOKEN[symbol], TF_SEC[interval]
+    end_ms = before // sec * sec * 1000 - 1
+    out, used, done, edge = [], 0, False, before
+    while len(out) < limit and used < BN_MAX_REQ:
+        rows = _bn_rows(tok["pair"], interval, end_ms)
+        used += 1
+        if rows:
+            edge = rows[0][0]
+            out = [r for r in rows if r[0] < before and in_session(r[0], sec, tok["reopen"])] + out
+        if len(rows) < 1000 or edge <= tok["first"]:
+            done = True                              # reached the token's first candle
             break
-        if r.status_code in (429, 500, 502, 503, 504):
-            time.sleep(0.6 * (attempt + 1))
+        end_ms = edge * 1000 - 1
+    done = done and len(out) <= limit
+    out = out[-limit:]
+    return out, done, (out[0][0] if out else edge)
+
+
+def basis(symbol, live):
+    """Live source price / token price, from the hourly candles both have (median)."""
+    k = _basis.get(symbol)
+    if k is not None:
+        return k
+    hourly = live("1h") if live else []
+    if not hourly:
+        return 1.0
+    rows = _bn_rows(TOKEN[symbol]["pair"], "1h", (hourly[-1]["t"] + 1) * 1000)
+    tok = {r[0]: r[4] for r in rows}
+    ratios = [p["c"] / tok[p["t"]] for p in hourly if tok.get(p["t"])]
+    if len(ratios) < 24:
+        return 1.0
+    k = _median(ratios)
+    _basis.put(symbol, k)
+    return k
+
+
+# ------------------------------------------------------------------ Yahoo daily (older than the tokens)
+YH_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{}"
+
+
+def yahoo_daily(symbol):
+    """Daily candles before the token's start, scaled onto the token's first months."""
+    hit = _daily.get(symbol)
+    if hit is not None:
+        return hit
+    tok = TOKEN[symbol]
+    js = _get(YH_URL.format(tok["yahoo"]), {"period1": _ts(1999), "period2": tok["first"] + 200 * 86400,
+                                            "interval": "1d"})
+    res = js["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    days = {}
+    for i, t in enumerate(res.get("timestamp") or []):
+        o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
+        d = (t + 43200) // 86400 * 86400              # the trading date (stamps fall near midnight)
+        if None in (o, h, l, c) or datetime.fromtimestamp(d, timezone.utc).weekday() >= 5:
             continue
-        r.raise_for_status()
-        data = r.content
-        break
-    else:
-        raise requests.HTTPError(f"Dukascopy {r.status_code if r is not None else 'timeout'}")
-    if period_end < time.time() - 2 * 86400:         # finished period: keep it
-        _files.put(url, data)
-    return data
-
-
-def decode_bi5(raw, base, factor):
-    """Dukascopy candle file: LZMA, then 24-byte records: second offset, open, close, low, high (int32,
-    big-endian, price x factor) and volume (float32). Periods without trades (weekends, the daily
-    break) are left out."""
-    if not raw:
-        return []
-    try:
-        data = lzma.decompress(raw)
-    except lzma.LZMAError:
-        return []
-    out = []
-    for off, o, c, l, h, v in struct.iter_unpack(">5if", data[:len(data) // 24 * 24]):
-        if v > 0:
-            out.append((base + off, o / factor, h / factor, l / factor, c / factor, v))
+        days[d] = (d, o, max(h, o, c), min(l, o, c), c, float(q["volume"][i] or 0))
+    rows = sorted(days.values())
+    # scale onto the token where both exist (its first 200 days)
+    tok_rows = _bn_rows(tok["pair"], "1d", (tok["first"] + 200 * 86400) * 1000, 200)
+    tclose = {r[0]: r[4] for r in tok_rows}
+    ratios = [tclose[r[0]] / r[4] for r in rows if tclose.get(r[0]) and r[4]]
+    k = _median(ratios) if len(ratios) >= 20 else 1.0
+    out = [(t, o * k, h * k, l * k, c * k, v) for t, o, h, l, c, v in rows if t < tok["first"]]
+    _daily.put(symbol, out)
     return out
 
 
-def dukascopy_page(symbol, interval, before, limit):
-    inst, factor, dp = DK[symbol]
-    sec = TF_SEC[interval]
-    kind = "min" if sec < 3600 else "hour" if sec < 86400 else "day"
-    base_sec = {"min": 60, "hour": 3600, "day": 86400}[kind]
-    want = limit * sec // base_sec
-    rows, files, edge = [], 0, min(before, int(time.time()))
-    per_file = {"min": 1300, "hour": 480, "day": 250}[kind]          # traded candles in a typical file
-    while len(rows) < want and edge > DK_FIRST and files < DK_MAX_FILES:
-        batch, size = [], min(6, -(-(want - len(rows)) // per_file) + 1)
-        while len(batch) < size and edge > DK_FIRST and files + len(batch) < DK_MAX_FILES:
-            start, end, path = _period(kind, edge - 1)
-            batch.append((start, end, path))
-            edge = start
-        files += len(batch)
-        raws = list(_pool.map(lambda p: _dk_file(inst, p[2], p[1]), batch))
-        for (start, end, path), raw in zip(batch, raws):
-            rows.extend(r for r in decode_bi5(raw, start, factor) if r[0] < before)
-    rows.sort()
-    candles = _bucket(rows, sec) if sec != base_sec else rows
-    done = edge <= DK_FIRST and len(candles) <= limit
-    candles = candles[-limit:]
-    return _as_points(candles, dp), done, (candles[0][0] if candles else edge)
-
-
 # ------------------------------------------------------------------ pages
-def page(symbol, interval, before, limit, recent=None):
+def page(symbol, interval, before, limit, live=None):
     """Up to `limit` candles that opened before `before`, oldest first.
-    recent(): the live source's candles (XAUS, Kraken); history continues behind them."""
+    live(tf): the live source's candles (XAUS, Kraken); history continues behind them."""
     limit = max(1, min(int(limit), PAGE_MAX))
     before = int(before)
     key = (symbol, interval, before, limit)
@@ -235,21 +271,42 @@ def page(symbol, interval, before, limit, recent=None):
             pts, done, nxt = coinbase_page("BTC-USD", interval, before, limit)
             source = "Coinbase"
         else:
-            try:
-                live = recent() if recent else []
-            except Exception as exc:                 # live source down: history alone still works
-                print(f"history {symbol} {interval}: live source failed: {type(exc).__name__}: {exc}")
-                live = []
-            pts = [p for p in live if p["t"] < before][-limit:]
-            done, nxt, source = False, (pts[0]["t"] if pts else before), "Dukascopy"
-            if len(pts) < limit:
-                edge = min([before] + [p["t"] for p in live[:1]])
-                older, done, nxt = dukascopy_page(symbol, interval, edge, limit - len(pts))
-                pts = older + pts
-                if pts:
-                    nxt = pts[0]["t"]
+            pts, done, nxt, source = _token_history(symbol, interval, before, limit, live)
         result = {"points": pts, "done": bool(done), "next_before": int(nxt), "source": source}
         _pages.put(key, result)
         return result
     finally:
         _busy.release()
+
+
+def _token_history(symbol, interval, before, limit, live):
+    tok = TOKEN[symbol]
+    try:
+        recent = live(interval) if live else []
+    except Exception as exc:                         # live source down: history alone still works
+        print(f"history {symbol} {interval}: live source failed: {type(exc).__name__}: {exc}")
+        recent = []
+    pts = [p for p in recent if p["t"] < before][-limit:]
+    sources = ["live"] if pts else []
+    edge = min([before] + [p["t"] for p in recent[:1]])
+    done = False
+    if len(pts) < limit:
+        try:
+            k = basis(symbol, live)
+        except Exception as exc:
+            print(f"history {symbol}: basis failed: {type(exc).__name__}: {exc}")
+            k = 1.0
+        rows, done, edge = token_page(symbol, interval, edge, limit - len(pts))
+        if rows:
+            sources.append(tok["pair"])
+        pts = _as_points(rows, tok["dp"], k) + pts
+        if done and interval == "1d" and len(pts) < limit:
+            older = [r for r in yahoo_daily(symbol) if r[0] < edge]
+            take = older[-(limit - len(pts)):]
+            if take:
+                sources.append(tok["yahoo"])
+            pts = _as_points(take, tok["dp"], k) + pts
+            done = len(older) <= len(take)
+            edge = take[0][0] if take else edge
+    nxt = pts[0]["t"] if pts else edge
+    return pts, done, nxt, " + ".join(sources) or tok["pair"]
