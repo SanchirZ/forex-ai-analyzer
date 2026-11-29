@@ -64,10 +64,10 @@ _basis = LRU(10, 3600)               # price ratio live source / token, per symb
 _daily = LRU(10, 12 * 3600)          # Yahoo daily history, per symbol
 
 
-def _get(url, params, attempts=3):
+def _get(url, params, attempts=3, timeout=(5, 15)):
     for attempt in range(attempts):
         try:
-            r = requests.get(url, params=params, headers=HEADERS, timeout=(5, 15))
+            r = requests.get(url, params=params, headers=HEADERS, timeout=timeout)
         except (requests.ConnectionError, requests.Timeout):
             if attempt == attempts - 1:
                 raise
@@ -189,9 +189,10 @@ BS_URL = "https://www.bitstamp.net/api/v2/ohlc/{}/"
 PROXY_MAX_REQ = 6
 
 
-def binance_rows(pair, interval, end, limit=1000):
-    """Candles that opened before `end`, oldest first."""
-    rows = _get(BN_URL, {"symbol": pair, "interval": interval, "endTime": end * 1000 - 1, "limit": limit})
+def binance_rows(pair, interval, end, limit=1000, quick=False):
+    """Candles that opened before `end`, oldest first. quick: one short try (a source that may refuse us)."""
+    rows = _get(BN_URL, {"symbol": pair, "interval": interval, "endTime": end * 1000 - 1, "limit": limit},
+                **({"attempts": 1, "timeout": (3, 8)} if quick else {}))
     # row: [open time ms, open, high, low, close, volume, ...]
     return [(int(r[0]) // 1000, float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5])) for r in rows]
 
@@ -221,10 +222,10 @@ def paxg_rows(interval, end, limit=1000):
     if time.time() < _bn_down[0]:
         return []
     try:
-        return binance_rows("PAXGUSDT", interval, end, limit)
+        return binance_rows("PAXGUSDT", interval, end, limit, quick=True)
     except Exception as exc:
-        print(f"history xau: Binance unavailable for 30 min: {type(exc).__name__}: {exc}")
-        _bn_down[0] = time.time() + 1800
+        print(f"history xau: Binance unavailable, skipped for 6 h: {type(exc).__name__}: {exc}")
+        _bn_down[0] = time.time() + 6 * 3600
         return []
 
 
@@ -324,7 +325,8 @@ def yahoo_daily(symbol):
     edge = proxy_start(symbol)
     if symbol not in _start:
         return []
-    js = _get(YH_URL.format(tok["yahoo"]), {"period1": _ts(1999), "period2": edge + 200 * 86400, "interval": "1d"})
+    js = _get(YH_URL.format(tok["yahoo"]), {"period1": _ts(1999), "period2": edge + 200 * 86400, "interval": "1d"},
+              attempts=2, timeout=(4, 12))
     res = js["chart"]["result"][0]
     q = res["indicators"]["quote"][0]
     days = {}
@@ -392,7 +394,11 @@ def _token_history(symbol, interval, before, limit, live):
             sources.append(tok["pair"])
         pts = _as_points(rows, tok["dp"], k) + pts
         if done and interval == "1d" and len(pts) < limit:
-            older = [r for r in yahoo_daily(symbol) if r[0] < edge]
+            try:
+                older = [r for r in yahoo_daily(symbol) if r[0] < edge]
+            except Exception as exc:                 # Yahoo unreachable: daily history ends with the proxy
+                print(f"history {symbol}: Yahoo daily failed: {type(exc).__name__}: {exc}")
+                older = []
             take = older[-(limit - len(pts)):]
             if take:
                 sources.append(tok["yahoo"])
