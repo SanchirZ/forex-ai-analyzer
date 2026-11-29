@@ -1,0 +1,70 @@
+{
+ "fetched": 1795959150,
+ "sets": {
+  "btc_1m": {
+   "n": 6000,
+   "days": 4.2,
+   "note": ""
+  },
+  "btc_5m": {
+   "n": 12000,
+   "days": 41.7,
+   "note": ""
+  },
+  "btc_15m": {
+   "n": 12000,
+   "days": 125.0,
+   "note": ""
+  },
+  "btc_1h": {
+   "n": 8995,
+   "days": 375.0,
+   "note": ""
+  },
+  "btc_4h": {
+   "n": 2251,
+   "days": 375.0,
+   "note": "(from 1h)"
+  },
+  "xau_1m": {
+   "n": 211,
+   "days": 0.1,
+   "note": "(range 1mo)"
+  },
+  "xau_5m": {
+   "n": 869,
+   "days": 4.5,
+   "note": "(range 3mo)"
+  },
+  "xau_15m": {
+   "n": 291,
+   "days": 4.5,
+   "note": "(range 6mo)"
+  },
+  "xau_1h": {
+   "n": 1437,
+   "days": 88.8,
+   "note": "(range 2y)"
+  },
+  "xau_4h": {
+   "n": 387,
+   "days": 88.8,
+   "note": "(from 1h)"
+  },
+  "paxg_5m": {
+   "n": 9000,
+   "days": 31.2,
+   "note": "(Binance.US PAXGUSDT)"
+  },
+  "paxg_15m": {
+   "n": 9000,
+   "days": 94.1,
+   "note": "(Binance.US PAXGUSDT)"
+  },
+  "paxg_1h": {
+   "n": 6000,
+   "days": 250.3,
+   "note": "(Binance.US PAXGUSDT)"
+  }
+ }
+}
