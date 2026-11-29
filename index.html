@@ -334,6 +334,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
           <button type="button" data-strat="lit" aria-pressed="false" title="Liquidity sweep → CHoCH баталгаа · H1 ба H4 чиглэл · EMA20-оос хэт холдсон үед орохгүй">LIT</button>
         </div>
         <span class="vsep" aria-hidden="true"></span>
+        <button type="button" class="tog" id="smc-toggle" aria-pressed="true" title="Order block, BOS / CHoCH, liquidity">SMC</button>
         <button type="button" class="tog" id="sig-toggle" aria-pressed="true" title="BUY/SELL сигналыг график дээр харуулах">BUY/SELL</button>
       </div>
     </div>
@@ -473,7 +474,8 @@ const ACCESS={code:(()=>{try{return localStorage.getItem("fxa_code")||"";}catch(
 const authHeaders=()=>ACCESS.info&&ACCESS.code?{"X-Access-Code":ACCESS.code}:{};
 const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:null,priceAsOf:null,overall:"WAIT",sigs:[],m5:[],plan:null,
   anim:null,lastShown:null,sigEvents:[],showSig:true,news:[],mtf:{},day:{},
-  smcShow:{ob:false,fvg:false,bos:false,sess:false,news:true,vol:true,vp:false},  // clean chart: candles, volume, news
+  smcShow:{sess:false,news:true,vol:false,vp:false},  // clean chart: candles, news (no volume)
+  smcOn:(()=>{try{return localStorage.getItem("fxa_smc")!=="0";}catch(_){return true;}})(),
   active:true,strategy:(()=>{try{return (v=>["london","lit"].includes(v)?v:"trend")(localStorage.getItem("fxa_strategy"));}catch(_){return "trend";}})(),
   ranges:[],htfOn:true,h1:[],htf:null,h1At:0,planBlock:null};
 const view={count:90,offset:0,yAuto:true,yZoom:1,yShift:0};
@@ -525,41 +527,83 @@ function atr(p,period=14){
   return s/period;
 }
 
-function analyzeSMC(p){
-  const n=p.length;
-  const result={obs:[],fvgs:[],liquidity:[],structure:[]};
-  if(n<8)return result;
-  const a=p.slice(-14).reduce((s,x)=>s+(x.h-x.l),0)/Math.min(14,n);
-  const tolerance=Math.max(a*.18,.01);
-  const highs=[],lows=[];
-  for(let i=2;i<n-2;i++){
-    if(p[i].h>p[i-1].h&&p[i].h>p[i-2].h&&p[i].h>=p[i+1].h&&p[i].h>=p[i+2].h)highs.push({i,v:p[i].h});
-    if(p[i].l<p[i-1].l&&p[i].l<p[i-2].l&&p[i].l<=p[i+1].l&&p[i].l<=p[i+2].l)lows.push({i,v:p[i].l});
+/* Smart Money Concepts, on closed candles only (the live last candle is left out, so nothing repaints).
+   Swings: pivot high/low with L candles on each side, confirmed L candles later.
+   Structure: a close beyond the latest unbroken swing high/low. CHoCH when it turns the trend,
+   BOS when it continues it.
+   Order block: at each break, the candle with the lowest low (bullish break) or highest high (bearish
+   break) between the broken swing and the break candle, i.e. where the move started. It stays
+   until a candle closes beyond its far side; touched = price came back into it.
+   Liquidity: the latest swing high (BSL) and low (SSL) that price has not traded through, and equal
+   highs/lows (two swings within 0.1 ATR). A sweep: a wick through a swing level that closes back. */
+function atrArr(p,per=14){
+  const r=[],tr=[];let s=0;
+  for(let i=0;i<p.length;i++){
+    tr[i]=i?Math.max(p[i].h-p[i].l,Math.abs(p[i].h-p[i-1].c),Math.abs(p[i].l-p[i-1].c)):p[i].h-p[i].l;
+    s+=tr[i];if(i>=per)s-=tr[i-per];
+    r[i]=s/Math.min(i+1,per);
   }
-  for(let x=0;x<highs.length;x++)for(let y=x+1;y<highs.length;y++)
-    if(highs[y].i-highs[x].i>=2&&Math.abs(highs[x].v-highs[y].v)<=tolerance)
-      result.liquidity.push({kind:"BSL · Equal Highs",price:(highs[x].v+highs[y].v)/2,i:highs[y].i});
-  for(let x=0;x<lows.length;x++)for(let y=x+1;y<lows.length;y++)
-    if(lows[y].i-lows[x].i>=2&&Math.abs(lows[x].v-lows[y].v)<=tolerance)
-      result.liquidity.push({kind:"SSL · Equal Lows",price:(lows[x].v+lows[y].v)/2,i:lows[y].i});
-  for(let i=2;i<n;i++){
-    if(p[i].l>p[i-2].h)result.fvgs.push({kind:"Bullish FVG",low:p[i-2].h,high:p[i].l,from:i-2,to:i});
-    if(p[i].h<p[i-2].l)result.fvgs.push({kind:"Bearish FVG",low:p[i].h,high:p[i-2].l,from:i-2,to:i});
-  }
-  for(let i=3;i<n;i++){
-    if(Math.abs(p[i].c-p[i].o)<Math.max(a*1.15,.01))continue;
-    const bullish=p[i].c>p[i].o;
-    for(let j=i-1;j>=Math.max(0,i-4);j--){
-      const opposite=bullish?p[j].c<p[j].o:p[j].c>p[j].o;
-      if(opposite){result.obs.push({kind:bullish?"Bullish OB":"Bearish OB",low:p[j].l,high:p[j].h,from:j,to:i});break;}
+  return r;
+}
+function analyzeSMC(p,L=5){
+  const n=p.length-1;                                   // closed candles: 0 .. n-1
+  const R={obs:[],structure:[],liq:[],sweeps:[],trend:0};
+  if(n<2*L+10)return R;
+  const at=atrArr(p);
+  const H=[],Lo=[];
+  let trend=0,lastH=null,lastL=null;
+  for(let i=2*L;i<n;i++){
+    const c=i-L;
+    let isH=true,isL=true;
+    for(let k=c-L;k<=c+L;k++){if(k===c)continue;if(p[k].h>=p[c].h)isH=false;if(p[k].l<=p[c].l)isL=false;}
+    if(isH){
+      const s={i:c,v:p[c].h,taken:null};
+      const tol=0.1*at[c];
+      const eq=H.slice(-3).reverse().find(q=>q.taken===null&&c-q.i>=3&&Math.abs(q.v-s.v)<=tol);
+      if(eq)R.liq.push({kind:"EQH",dir:1,from:eq.i,to:c,price:Math.max(eq.v,s.v),taken:null});
+      H.push(s);lastH=s;
+    }
+    if(isL){
+      const s={i:c,v:p[c].l,taken:null};
+      const tol=0.1*at[c];
+      const eq=Lo.slice(-3).reverse().find(q=>q.taken===null&&c-q.i>=3&&Math.abs(q.v-s.v)<=tol);
+      if(eq)R.liq.push({kind:"EQL",dir:-1,from:eq.i,to:c,price:Math.min(eq.v,s.v),taken:null});
+      Lo.push(s);lastL=s;
+    }
+    const c0=p[i];
+    // liquidity taken: price traded through a swing; a sweep if it closed back
+    H.forEach(q=>{if(q.taken===null&&q.i<i&&c0.h>q.v){q.taken=i;if(c0.c<q.v)R.sweeps.push({dir:1,from:q.i,to:i,price:q.v});}});
+    Lo.forEach(q=>{if(q.taken===null&&q.i<i&&c0.l<q.v){q.taken=i;if(c0.c>q.v)R.sweeps.push({dir:-1,from:q.i,to:i,price:q.v});}});
+    R.liq.forEach(z=>{if(z.taken===null&&z.to<i&&(z.dir>0?c0.h>z.price:c0.l<z.price))z.taken=i;});
+    // order blocks: touched / broken
+    R.obs.forEach(o=>{
+      if(o.broken!==null||i<=o.brk)return;
+      if(o.dir>0?c0.c<o.low:c0.c>o.high)o.broken=i;
+      else if(o.dir>0?c0.l<=o.high:c0.h>=o.low)o.touched=o.touched??i;
+    });
+    // structure breaks (close beyond the swing)
+    if(lastH&&!lastH.broken&&c0.c>lastH.v){
+      lastH.broken=true;
+      R.structure.push({kind:trend<0?"CHoCH":"BOS",dir:1,from:lastH.i,to:i,price:lastH.v});
+      trend=1;
+      let j=lastH.i;for(let k=lastH.i;k<i;k++)if(p[k].l<p[j].l)j=k;
+      R.obs.push({dir:1,from:j,brk:i,high:p[j].h,low:p[j].l,broken:null,touched:null});
+    }
+    if(lastL&&!lastL.broken&&c0.c<lastL.v){
+      lastL.broken=true;
+      R.structure.push({kind:trend>0?"CHoCH":"BOS",dir:-1,from:lastL.i,to:i,price:lastL.v});
+      trend=-1;
+      let j=lastL.i;for(let k=lastL.i;k<i;k++)if(p[k].h>p[j].h)j=k;
+      R.obs.push({dir:-1,from:j,brk:i,high:p[j].h,low:p[j].l,broken:null,touched:null});
     }
   }
-  const last=p[n-1];
-  const ph=highs.filter(x=>x.i<n-2).slice(-1)[0];
-  const pl=lows.filter(x=>x.i<n-2).slice(-1)[0];
-  if(ph&&last.c>ph.v)result.structure.push({label:"Bullish BOS / CHoCH candidate",price:ph.v});
-  if(pl&&last.c<pl.v)result.structure.push({label:"Bearish BOS / CHoCH candidate",price:pl.v});
-  return result;
+  R.trend=trend;
+  // BSL / SSL: the latest swing high / low that is still untouched
+  const bsl=H.filter(q=>q.taken===null).pop(),ssl=Lo.filter(q=>q.taken===null).pop();
+  if(bsl)R.liq.push({kind:"BSL",dir:1,from:bsl.i,to:bsl.i,price:bsl.v,taken:null});
+  if(ssl)R.liq.push({kind:"SSL",dir:-1,from:ssl.i,to:ssl.i,price:ssl.v,taken:null});
+  R.key=n+"|"+p[n-1].t;
+  return R;
 }
 
 /* ---------- Helpers for the trade plan (signals themselves come from the server) ---------- */
@@ -799,34 +843,53 @@ function draw(){
     ctx.fillText(`Volume ${p[li].v?fmtVol(p[li].v):"—"} · MA20 ${ma[li]?fmtVol(ma[li]):"—"}`,left+4,vb-vh-4);
   }
 
-  // SMC zones (extend from origin candle to the latest candle)
-  const smc=S.smc||{obs:[],fvgs:[],liquidity:[],structure:[]};
-  ctx.font="600 10px Inter, Arial";
-  const alive=z=>{                                        // zone still valid: no close beyond its far edge since
-    const bull=z.kind.includes("Bullish");
-    for(let k=z.to+1;k<n;k++)if(bull?p[k].c<z.low:p[k].c>z.high)return false;
-    return true;
-  };
-  const keep=narrow?1:2;
-  ctx.font="600 9px Inter, Arial";ctx.textAlign="right";
-  [...(S.smcShow.ob?smc.obs.filter(alive).slice(-keep):[]),...(S.smcShow.fvg?smc.fvgs.filter(alive).slice(-keep):[])].forEach(z=>{
-    const xx=Math.max(left,x(z.from)-barW/2),xe=x(n-1)+barW/2;
-    if(xe<=left)return;
-    const yy=y(z.high),hh=Math.max(2,y(z.low)-yy);
-    const isOB=z.kind.includes("OB"),bull=z.kind.includes("Bullish");
-    const col=isOB?(bull?C.bull:C.bear):C.fvg;
-    ctx.fillStyle=isOB?(bull?"rgba(8,153,129,.07)":"rgba(242,54,69,.07)"):"rgba(91,141,239,.07)";
-    ctx.fillRect(xx,yy,xe-xx,hh);
-    ctx.strokeStyle=col;ctx.globalAlpha=.3;ctx.strokeRect(xx,yy,xe-xx,hh);ctx.globalAlpha=.8;
-    ctx.fillStyle=col;ctx.fillText(isOB?"OB":"FVG",xe-3,yy+Math.min(hh,11)-2);ctx.globalAlpha=1;
-  });
-  ctx.textAlign="left";ctx.font="600 10px Inter, Arial";
-  (S.smcShow.bos?smc.structure.slice(-1):[]).forEach(s=>{
-    const yy=y(s.price),xs=Math.max(left,x(n-1)-plotW*.35);
-    ctx.setLineDash([3,3]);ctx.strokeStyle="rgba(179,157,219,.5)";ctx.beginPath();ctx.moveTo(xs,yy);ctx.lineTo(x(n-1),yy);ctx.stroke();ctx.setLineDash([]);
-    ctx.font="600 9px Inter, Arial";ctx.fillStyle=C.struct;ctx.fillText(s.label.includes("Bullish")?"BOS ↑":"BOS ↓",xs+2,yy-4);
-    ctx.font="600 10px Inter, Arial";
-  });
+  // Smart Money Concepts: order blocks, BOS / CHoCH, liquidity (recomputed when a candle closes)
+  if(S.smcOn){
+    if(!S.smc||S.smc.key!==(n-1)+"|"+(p[n-2]&&p[n-2].t))S.smc=analyzeSMC(p);
+    const smc=S.smc,xr=x(n-1)+barW/2;
+    const tag=(t,xx,yy,col,align)=>{ctx.font="600 9px Inter, Arial";ctx.textAlign=align;ctx.fillStyle=col;ctx.fillText(t,xx,yy);};
+    // order blocks still valid (no close beyond the far side); the nearest few on each side
+    const k=narrow?2:3,shown=[];
+    [1,-1].forEach(d=>{                                  // newest first; skip boxes overlapping a newer one
+      let c=0;
+      for(const o of smc.obs.filter(o=>o.broken===null&&o.dir===d).reverse()){
+        if(c>=k)break;
+        if(shown.some(s=>s.dir===d&&o.low<s.high&&o.high>s.low))continue;
+        shown.push(o);c++;
+      }
+    });
+    shown.forEach(o=>{
+      const xa=Math.max(left,x(o.from)-barW/2);if(xr<=left)return;
+      const ya=y(o.high),hh=Math.max(2,y(o.low)-ya),bull=o.dir>0;
+      ctx.globalAlpha=o.touched!==null?.6:1;              // price already came back into it: fainter
+      ctx.fillStyle=bull?"rgba(8,153,129,.16)":"rgba(242,54,69,.16)";ctx.fillRect(xa,ya,xr-xa,hh);
+      ctx.strokeStyle=bull?"rgba(8,153,129,.7)":"rgba(242,54,69,.7)";ctx.lineWidth=1;ctx.strokeRect(xa+.5,ya+.5,xr-xa-1,hh-1);
+      tag(bull?"Bull OB":"Bear OB",xr-3,ya+Math.min(hh-2,10),bull?C.bull:C.bear,"right");
+      ctx.globalAlpha=1;
+    });
+    // BOS / CHoCH: line from the broken swing to the break candle, label in the middle
+    smc.structure.filter(s=>s.to>=i0).slice(narrow?-4:-6).forEach(s=>{
+      const xa=x(s.from),xb=x(s.to),yy=Math.round(y(s.price))+.5,col=s.dir>0?C.bull:C.bear;
+      ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(s.kind==="CHoCH"?[4,3]:[]);
+      ctx.beginPath();ctx.moveTo(xa,yy);ctx.lineTo(xb,yy);ctx.stroke();ctx.setLineDash([]);
+      tag(s.kind,(xa+xb)/2,s.dir>0?yy-3:yy+10,col,"center");
+    });
+    // liquidity still resting: BSL / SSL (latest untouched swing) and equal highs / lows
+    smc.liq.filter(z=>z.taken===null).forEach(z=>{
+      const xa=Math.max(left,x(z.from)),yy=Math.round(y(z.price))+.5;
+      ctx.strokeStyle="rgba(224,168,74,.75)";ctx.lineWidth=1;ctx.setLineDash([2,3]);
+      ctx.beginPath();ctx.moveTo(xa,yy);ctx.lineTo(xr,yy);ctx.stroke();ctx.setLineDash([]);
+      tag(z.kind==="BSL"||z.kind==="EQH"?(z.kind==="EQH"?"EQH · BSL":"BSL"):(z.kind==="EQL"?"EQL · SSL":"SSL"),xr-3,z.dir>0?yy-3:yy+10,C.liq,"right");
+    });
+    // recent sweeps: wick through a swing that closed back
+    smc.sweeps.filter(s=>s.to>=i0).slice(-3).forEach(s=>{
+      const xa=x(s.from),xb=x(s.to),yy=Math.round(y(s.price))+.5;
+      ctx.strokeStyle="rgba(224,168,74,.55)";ctx.lineWidth=1;ctx.setLineDash([2,3]);
+      ctx.beginPath();ctx.moveTo(xa,yy);ctx.lineTo(xb,yy);ctx.stroke();ctx.setLineDash([]);
+      tag("✕",xb,s.dir>0?yy-3:yy+10,C.liq,"center");
+    });
+    ctx.textAlign="left";
+  }
 
   // Asian ranges (London strategy)
   if(S.showSig&&S.ranges.length){
@@ -1069,7 +1132,6 @@ function draw(){
   }else{
     [["O",c.o],["H",c.h],["L",c.l],["C",c.c]].forEach(([k,v])=>{put(k,C.axis);lx-=4;put(fmt(v),col);});
     put(`${chg>=0?"+":""}${fmt(chg)} (${chg>=0?"+":""}${fmt(prev?chg/prev*100:0,2)}%)`,col);
-    if(c.v)put(`Vol ${c.v>=1000?fmt(c.v/1000,2)+"K":fmt(c.v,2)}`,C.axis);
   }
 }
 
@@ -1324,7 +1386,7 @@ async function loadChart(){
     const keep=S.candles.filter(c=>c.live&&c.t>lastT);  // candles built from live ticks that the source has not published yet
     S.candles=fresh.concat(keep);
     if(tf==="5m")S.m5=S.candles.map(c=>({...c}));
-    S.smc=analyzeSMC(S.candles);
+    S.smc=null;                                   // SMC is rebuilt on the next draw
     remapSignals();loadSignals();
     if(Number.isFinite(S.lastShown))updateLastCandle(S.lastShown);
     $("message").textContent="";
@@ -1774,6 +1836,12 @@ $("strat-pills").addEventListener("click",e=>{
   setStratUI();S.sigRaw=null;remapSignals();draw();loadSignals();
 });
 setStratUI();
+$("smc-toggle").setAttribute("aria-pressed",String(S.smcOn));
+$("smc-toggle").addEventListener("click",e=>{
+  S.smcOn=!S.smcOn;e.currentTarget.setAttribute("aria-pressed",String(S.smcOn));
+  try{localStorage.setItem("fxa_smc",S.smcOn?"1":"0");}catch(_){}
+  draw();
+});
 $("sig-toggle").addEventListener("click",e=>{
   if(!ACCESS.info){openModal("plans");return;}
   S.showSig=!S.showSig;e.currentTarget.setAttribute("aria-pressed",String(S.showSig));draw();
