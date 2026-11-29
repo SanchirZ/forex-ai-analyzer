@@ -9,7 +9,9 @@ in the browser (index.html), and must give the same results:
           1.25 ATR of EMA20 (backtest, Nov 2026: losing trades 47% -> 42% on
           BTC, 51% -> 37% on gold H1; result per trade x5 BTC, x3 gold)
   lit     liquidity sweep of a recent swing, then a close beyond the pullback
-          extreme within 8 candles (CHoCH)
+          extreme within 8 candles (CHoCH); same H1/H4 trend rule, and the same
+          no-chasing rule (backtest, Nov 2026, BTC 5m/15m/1h + gold: per trade
+          -0.01R -> +0.11R out-of-sample, losing trades 50% -> 45%)
   london  breakout of the Asian range (00-07 UTC) between 07 and 12 UTC, gold
 
 Stops and targets (trend, lit): stop beyond the last swing, half closed at
@@ -297,7 +299,8 @@ def london_signals(p, tf):
     return ev, ranges
 
 
-def lit_signals(p, tf, H=None, active=True, K=3, H4=None):
+def lit_signals(p, tf, H=None, active=True, K=3, H4=None, chase=None):
+    """chase: max |close - EMA20| in ATR at the confirmation candle (None = off)."""
     n = len(p)
     ev, marks = [], []
     if n < 60:
@@ -306,6 +309,7 @@ def lit_signals(p, tf, H=None, active=True, K=3, H4=None):
     use_h = H is not None and tf in HTF_TFS
     use_h4 = H4 is not None and tf in H4_TFS
     at = atr(p)
+    e20 = ema([c["c"] for c in p], 20)
     hi_p, lo_p = [], []                                 # confirmed swing points
     setup = None
     busy_until = -1
@@ -347,6 +351,8 @@ def lit_signals(p, tf, H=None, active=True, K=3, H4=None):
                         hd = htf_dir_at(p[i]["t"] + sec, H4)
                         if hd != 0 and hd != d:
                             continue
+                    if chase is not None and abs(p[i]["c"] - e20[i]) > chase * a:
+                        continue                    # price ran away from EMA20: do not chase it
                     entry = p[i]["c"]
                     dist = (entry - (s["ext"] - d * 0.1 * a)) * d
                     dist = min(max(dist, 0.5 * a), 3.5 * a)
@@ -419,7 +425,7 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None):
     if strategy == "london":
         ev, ranges = london_signals(points, tf) if symbol == "xau" else ([], [])
     elif strategy == "lit":
-        ev, marks = lit_signals(points, tf, H, True, H4=H4)
+        ev, marks = lit_signals(points, tf, H, True, H4=H4, chase=CHASE_ATR)
     else:
         ev = trend_signals(points, tf, H, True, H4=H4, chase=CHASE_ATR)
     strength = adx(points)
