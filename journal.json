@@ -544,11 +544,12 @@
     59057.33,
     58666.41
    ],
-   "status": "open",
-   "r": null,
+   "status": "TP2",
+   "r": 1.94,
    "news": null,
    "alerted": false,
-   "tp1_hit": true
+   "tp1_hit": true,
+   "closed_t": 1795941000
   },
   {
    "id": "btc-5m-1795863000",
@@ -591,7 +592,7 @@
    "r": null,
    "news": null,
    "alerted": false,
-   "tp1_hit": false
+   "tp1_hit": true
   },
   {
    "id": "btc-5m-1795893300",
@@ -608,11 +609,12 @@
     58769.22,
     58537.3
    ],
-   "status": "open",
-   "r": null,
+   "status": "SL",
+   "r": -1.11,
    "news": null,
    "alerted": false,
-   "tp1_hit": false
+   "tp1_hit": false,
+   "closed_t": 1795929900
   },
   {
    "id": "btc-5m-1795911300",
@@ -629,11 +631,12 @@
     58838.35,
     58667.1
    ],
-   "status": "open",
-   "r": null,
+   "status": "SL",
+   "r": -1.15,
    "news": null,
    "alerted": false,
-   "tp1_hit": false
+   "tp1_hit": false,
+   "closed_t": 1795921500
   },
   {
    "id": "btc-15m-1795911300",
@@ -650,6 +653,92 @@
     58564.35,
     58275.3
    ],
+   "status": "SL",
+   "r": -1.09,
+   "news": null,
+   "alerted": false,
+   "tp1_hit": false,
+   "closed_t": 1795930200
+  },
+  {
+   "id": "btc-5m-1795940100",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1795940100,
+   "close_t": 1795940400,
+   "entry": 59249.23,
+   "sl": 59468.28,
+   "tps": [
+    59030.18,
+    58811.13,
+    58592.08
+   ],
+   "status": "TP2",
+   "r": 1.89,
+   "news": null,
+   "alerted": false,
+   "closed_t": 1795940700,
+   "tp1_hit": true
+  },
+  {
+   "id": "btc-15m-1795940100",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1795940100,
+   "close_t": 1795941000,
+   "entry": 58769.3,
+   "sl": 59379.71,
+   "tps": [
+    58158.89,
+    57548.48,
+    56938.06
+   ],
+   "status": "open",
+   "r": null,
+   "news": null,
+   "alerted": false,
+   "tp1_hit": false
+  },
+  {
+   "id": "btc-5m-1795943400",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1795943400,
+   "close_t": 1795943700,
+   "entry": 58710.93,
+   "sl": 58919.39,
+   "tps": [
+    58502.47,
+    58294.02,
+    58085.56
+   ],
+   "status": "open",
+   "r": null,
+   "news": null,
+   "alerted": false,
+   "tp1_hit": false
+  },
+  {
+   "id": "btc-15m-1795942800",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1795942800,
+   "close_t": 1795943700,
+   "entry": 58710.93,
+   "sl": 59365.94,
+   "tps": [
+    58055.92,
+    57400.92,
+    56745.91
+   ],
    "status": "open",
    "r": null,
    "news": null,
@@ -657,5 +746,5 @@
    "tp1_hit": false
   }
  ],
- "updated": 1795915754
+ "updated": 1795944068
 }

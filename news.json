@@ -1,20 +1,27 @@
 {
- "updated": 1795915753,
+ "updated": 1795944068,
  "source": "Forex Factory (High, USD)",
  "events": [
   {
-   "title": "Core PCE Price Index m/m",
+   "title": "Average Hourly Earnings m/m",
    "country": "USD",
-   "time": 1795613400,
+   "time": 1796391000,
    "forecast": "0.3%",
-   "previous": "0.3%"
+   "previous": "0.4%"
   },
   {
-   "title": "Prelim GDP q/q",
+   "title": "Non-Farm Employment Change",
    "country": "USD",
-   "time": 1795613400,
-   "forecast": "3.5%",
-   "previous": "3.4%"
+   "time": 1796391000,
+   "forecast": "92K",
+   "previous": "165K"
+  },
+  {
+   "title": "Unemployment Rate",
+   "country": "USD",
+   "time": 1796391000,
+   "forecast": "4.1%",
+   "previous": "4.1%"
   }
  ]
 }
