@@ -9,8 +9,10 @@ import time
 import threading
 import hmac
 from datetime import datetime, timezone
+from typing import Optional
 
 import engine
+import history
 import licensing
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
@@ -48,7 +50,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.11.30-eurusd"
+APP_VERSION = "2026.11.30-history"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -477,8 +479,12 @@ def price(symbol: str = "xau"):
         raise HTTPException(status_code=502, detail="Price unavailable")
 
 
+HISTORY_HITS = licensing.Limiter(90, 300)      # history pages per IP per 5 minutes
+
+
 @app.get("/candles")
-def candles(interval: str = "5m", symbol: str = "xau", limit: int = 200):
+def candles(request: Request, interval: str = "5m", symbol: str = "xau", limit: int = 200,
+            before: Optional[int] = None):
     symbol = check_symbol(symbol)
     limit = max(50, min(int(limit), 1500))
     if interval not in INTERVALS:
@@ -486,6 +492,19 @@ def candles(interval: str = "5m", symbol: str = "xau", limit: int = 200):
             status_code=400,
             detail="Use 1m, 5m, 15m, 30m, 1h, 4h or 1d"
         )
+
+    if before is not None:                          # older candles for the chart's scroll-back
+        ip = client_ip(request)
+        if HISTORY_HITS.blocked(ip):
+            raise HTTPException(status_code=429, detail="Too many history requests, slow down")
+        HISTORY_HITS.fail(ip)
+        try:
+            page = history.page(symbol, interval, before, min(limit, history.PAGE_MAX),
+                                live=lambda tf: get_candles(tf, symbol, pages_needed(tf, 1000)))
+        except Exception as exc:
+            print(f"history {symbol} {interval} before {before} failed: {type(exc).__name__}: {exc}")
+            raise HTTPException(status_code=502, detail=f"History unavailable ({type(exc).__name__})")
+        return {"symbol": SYMBOLS[symbol]["name"], "timeframe": interval, **page}
 
     try:
         return {
@@ -495,6 +514,16 @@ def candles(interval: str = "5m", symbol: str = "xau", limit: int = 200):
         }
     except Exception as exc:
         print(f"candles {symbol} {interval} failed: {type(exc).__name__}: {exc}")
+        if symbol in history.TOKEN:                 # XAUS / Kraken short or down: the token's newest candles
+            try:
+                sec = engine.TF_SEC[interval]
+                page = history.page(symbol, interval, (int(time.time()) // sec + 1) * sec, min(limit, history.PAGE_MAX),
+                                    live=lambda tf: get_candles(tf, symbol, pages_needed(tf, 1000)), cache=False)
+                if len(page["points"]) >= 50:
+                    return {"symbol": SYMBOLS[symbol]["name"], "timeframe": interval, "points": page["points"],
+                            "source": page["source"]}
+            except Exception as exc2:
+                print(f"candles {symbol} {interval} token fallback failed: {type(exc2).__name__}: {exc2}")
         raise HTTPException(
             status_code=502,
             detail=f"Candle data unavailable ({type(exc).__name__})"
@@ -922,5 +951,6 @@ def signals(request: Request, symbol: str = "xau", interval: str = "5m", strateg
                 SIGNAL_CACHE.clear()
             SIGNAL_CACHE[key] = (now, result)
     return {"symbol": SYMBOLS[symbol]["name"], "interval": interval, "strategy": strategy,
-            "plan": plan["plan"], "share_pct": round(plan["share"] * 100), **result}
+            "plan": plan["plan"], "share_pct": round(plan["share"] * 100),
+            "from": points[0]["t"] if points else None, "candles": len(points), **result}
 

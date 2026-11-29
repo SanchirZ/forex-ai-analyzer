@@ -446,6 +446,9 @@ const TF_SEC={"1m":60,"5m":300,"15m":900,"30m":1800,"1h":3600,"4h":14400,"1d":86
 const C={bg:"#131722",grid:"rgba(42,46,57,.55)",axis:"#B2B5BE",text:"#D1D4DC",bull:"#089981",bear:"#F23645",
   fvg:"#5B8DEF",liq:"#E0A84A",struct:"#B39DDB",entry:"#D1D4DC"};
 const FUTURE=16;          // empty bars on the right for the forecast
+const CHART_N=1000;       // candles loaded with the chart; older ones load while scrolling back
+const HIST_N=1000;        // candles per history page
+const MAX_VIEW=1500;      // widest zoom-out, in candles
 const TICK_MS=3000;       // live price poll
 const ANIM_MS=900;        // smooth candle movement
 
@@ -477,7 +480,8 @@ const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:n
   smcShow:{sess:false,news:true,vol:false,vp:false},  // clean chart: candles, news (no volume)
   smcOn:(()=>{try{return localStorage.getItem("fxa_smc")!=="0";}catch(_){return true;}})(),
   active:true,strategy:(()=>{try{return (v=>["london","lit"].includes(v)?v:"trend")(localStorage.getItem("fxa_strategy"));}catch(_){return "trend";}})(),
-  ranges:[],htfOn:true,h1:[],htf:null,h1At:0,planBlock:null};
+  ranges:[],htfOn:true,h1:[],htf:null,h1At:0,planBlock:null,hist:newHist()};
+function newHist(key=""){return {key,loading:false,done:false,next:null,retryAt:0};}
 const view={count:90,offset:0,yAuto:true,yZoom:1,yShift:0};
 function defaultCount(){                       // ~8 px per candle: about 40 on a phone, 110 on a desktop
   const w=($("chart")&&$("chart").getBoundingClientRect().width)||900;
@@ -545,6 +549,7 @@ function atrArr(p,per=14){
   }
   return r;
 }
+const SMC_WIN=1500;                                    // SMC looks at the newest candles only
 function analyzeSMC(p,L=5){
   const n=p.length-1;                                   // closed candles: 0 .. n-1
   const R={obs:[],structure:[],liq:[],sweeps:[],trend:0};
@@ -552,7 +557,7 @@ function analyzeSMC(p,L=5){
   const at=atrArr(p);
   const H=[],Lo=[];
   let trend=0,lastH=null,lastL=null;
-  for(let i=2*L;i<n;i++){
+  for(let i=Math.max(2*L,n-SMC_WIN);i<n;i++){
     const c=i-L;
     let isH=true,isL=true;
     for(let k=c-L;k<=c+L;k++){if(k===c)continue;if(p[k].h>=p[c].h)isH=false;if(p[k].l<=p[c].l)isL=false;}
@@ -645,7 +650,7 @@ function renderSigStats(){
   const last=ev[ev.length-1];
   const state=last.result==="open"?"идэвхтэй":last.result==="TP1"?"TP1 авсан":last.result;
   el.innerHTML=lag+(S.tf==="1m"?`<b class="WAIT">1m:</b> spread өндөр тул эрсдэлтэй · `:"")+
-    `Энэ график дээр <b>${st.n}</b> сигнал · <span class="pos">${st.wins} ✓</span> · <span class="neg">${st.n-st.wins} ✗</span> · нийт <b class="${st.total>=0?"pos":"neg"}">${st.total>=0?"+":""}${st.total}R</b>`+
+    `${S.sigRaw&&S.sigRaw.candles?`Сүүлийн ${S.sigRaw.candles} лаанд`:"Энэ график дээр"} <b>${st.n}</b> сигнал · <span class="pos">${st.wins} ✓</span> · <span class="neg">${st.n-st.wins} ✗</span> · нийт <b class="${st.total>=0?"pos":"neg"}">${st.total>=0?"+":""}${st.total}R</b>`+
     ` · Сүүлийнх: <b class="${last.side}">${last.side}${last.strong?"+":""}</b> @ ${fmt(last.entry)} (${state})`;
 }
 
@@ -748,9 +753,10 @@ function draw(){
   if(!Number.isFinite(view.count)||view.count<=0)view.count=defaultCount();
   if(!Number.isFinite(view.offset))view.offset=0;
   if(!Number.isFinite(view.yZoom)||!Number.isFinite(view.yShift))Object.assign(view,{yAuto:true,yZoom:1,yShift:0});
-  view.count=clamp(view.count,15,Math.max(15,total));
+  view.count=clamp(view.count,15,Math.max(15,Math.min(total,MAX_VIEW)));
   view.offset=clamp(view.offset,0,Math.max(0,total-view.count));
   const endSlot=total-view.offset,startSlot=endSlot-view.count;
+  if(startSlot<view.count)setTimeout(loadOlder,0);        // within a screen of the oldest candle: fetch more
 
   const left=8,right=74,top=14,bottom=26;
   const plotW=w-left-right,plotH=h-top-bottom;
@@ -809,13 +815,29 @@ function draw(){
   if(S.smcShow.news&&S.news.length){
     ctx.font="600 10px Inter, Arial";
     S.news.forEach(ev=>{
-      const slot=(ev.time-p[0].t)/secTF;
+      const slot=slotAt(ev.time,secTF);
       if(slot<startSlot||slot>endSlot)return;
       const xx=Math.round(x(slot))+.5;
       ctx.strokeStyle="rgba(255,152,0,.5)";ctx.setLineDash([3,3]);
       ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,top+plotH);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle="#FF9800";ctx.fillText("⚠ "+ev.title.slice(0,18),xx+4,top+32);
     });
+  }
+
+  // scroll-back: older candles loading / start of the data / where the BUY/SELL window begins
+  if(startSlot<2&&(S.hist.loading||S.hist.done)){
+    ctx.font="600 11px Inter, Arial";ctx.fillStyle=C.axis;ctx.textAlign="left";
+    ctx.fillText(S.hist.loading?"⟳ Өмнөх лаа ачаалж байна…":`Түүхийн эхлэл · ${new Date(p[0].t*1000).toISOString().slice(0,10)}`,Math.max(left,x(0)-barW/2)+6,top+plotH-8);
+  }
+  if(S.showSig&&ACCESS.info&&S.sigRaw&&Number.isFinite(S.sigRaw.from)&&S.sigRaw.from>p[0].t){
+    const k=idxAtOrAfter(S.sigRaw.from);
+    if(k>i0&&k<i1){
+      const xx=Math.round(x(k)-barW/2)+.5;
+      ctx.strokeStyle="rgba(178,181,190,.28)";ctx.setLineDash([2,4]);
+      ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,top+plotH);ctx.stroke();ctx.setLineDash([]);
+      ctx.font="600 9px Inter, Arial";ctx.fillStyle="rgba(178,181,190,.6)";ctx.textAlign="left";
+      ctx.fillText("BUY/SELL →",xx+4,top+plotH-6);
+    }
   }
 
   // watermark
@@ -941,12 +963,14 @@ function draw(){
   const sigOn=S.showSig&&S.sigEvents.length>0;
   const finalTP=e=>S.strategy==="london"?e.tps[1]:e.tps[2];
   if(S.showSig&&ACCESS.info&&n>50){                       // trend line: EMA50, green while EMA20 > EMA50
-    const cl=p.map(c=>c.c),e20=emaArr(cl,20),e50=emaArr(cl,50);
+    const s0=Math.max(0,i0-400);                           // 400 candles of warm-up: same line as from the start
+    const cl=p.slice(s0,i1).map(c=>c.c),e20=emaArr(cl,20),e50=emaArr(cl,50);
     ctx.lineWidth=2;
-    for(let i=Math.max(i0,50);i<i1-0;i++){
+    for(let i=Math.max(i0,s0+50);i<i1;i++){
       if(i===0)continue;
-      ctx.strokeStyle=e20[i]>e50[i]?"rgba(43,212,168,.85)":"rgba(255,92,108,.85)";
-      ctx.beginPath();ctx.moveTo(x(i-1),y(e50[i-1]));ctx.lineTo(x(i),y(e50[i]));ctx.stroke();
+      const k=i-s0;
+      ctx.strokeStyle=e20[k]>e50[k]?"rgba(43,212,168,.85)":"rgba(255,92,108,.85)";
+      ctx.beginPath();ctx.moveTo(x(i-1),y(e50[k-1]));ctx.lineTo(x(i),y(e50[k]));ctx.stroke();
     }
     ctx.lineWidth=1;
   }
@@ -1147,7 +1171,7 @@ function zoomAt(factor,clientX){
   const px=clientX==null?layout.left+layout.plotW:clientX-rect.left;
   const slot=layout.startSlot+(px-layout.left)/layout.barW;
   const total=S.candles.length+FUTURE;
-  const newCount=clamp(view.count*factor,15,Math.max(15,total));
+  const newCount=clamp(view.count*factor,15,Math.max(15,Math.min(total,MAX_VIEW)));
   const newStart=slot-(px-layout.left)/layout.plotW*newCount;
   view.count=newCount;
   view.offset=total-(newStart+newCount);
@@ -1376,7 +1400,7 @@ async function loadChart(){
   const tf=S.tf;
   try{
     const sym=S.symbol;
-    const r=await fetch(api("/candles",{interval:tf}));
+    const r=await fetch(api("/candles",{interval:tf,limit:CHART_N}));
     if(!r.ok)throw new Error("Candle API "+r.status);
     const data=await r.json();
     if(tf!==S.tf||sym!==S.symbol)return;
@@ -1384,8 +1408,11 @@ async function loadChart(){
     const fresh=clean(data.points||[]);
     const lastT=fresh.length?fresh[fresh.length-1].t:0;
     const keep=S.candles.filter(c=>c.live&&c.t>lastT);  // candles built from live ticks that the source has not published yet
-    S.candles=fresh.concat(keep);
-    if(tf==="5m")S.m5=S.candles.map(c=>({...c}));
+    const key=sym+"|"+tf;
+    const older=S.hist.key===key&&fresh.length?S.candles.filter(c=>!c.live&&c.t<fresh[0].t):[];   // history loaded by scrolling back
+    if(S.hist.key!==key)S.hist=newHist(key);
+    S.candles=older.concat(fresh,keep);
+    if(tf==="5m")S.m5=S.candles.slice(-CHART_N).map(c=>({...c}));
     S.smc=null;                                   // SMC is rebuilt on the next draw
     remapSignals();loadSignals();
     if(Number.isFinite(S.lastShown))updateLastCandle(S.lastShown);
@@ -1436,6 +1463,35 @@ async function loadData(){
   }
 }
 
+/* Scroll-back: when the view nears the oldest candle, the next page of history is prepended.
+   view.offset counts from the right edge, so the candles on screen stay where they are. */
+async function loadOlder(){
+  const H=S.hist,key=S.symbol+"|"+S.tf;
+  if(H.loading||H.done||H.key!==key||!S.candles.length||Date.now()<H.retryAt)return;
+  H.loading=true;requestDraw();
+  const t0=S.candles[0].t,before=Math.min(t0,H.next??t0);
+  try{
+    const r=await fetch(api("/candles",{interval:S.tf,limit:HIST_N,before}));
+    if(r.status===429){H.retryAt=Date.now()+20000;return;}
+    if(!r.ok)throw new Error("History API "+r.status);
+    const d=await r.json();
+    if(H!==S.hist||!S.candles.length||S.candles[0].t!==t0)return;   // timeframe or symbol changed meanwhile
+    const older=clean(d.points||[]).filter(c=>c.t<t0);
+    if(older.length){
+      S.candles=older.concat(S.candles);
+      remapSignals();S.smc=null;
+    }
+    H.next=Number.isFinite(d.next_before)?d.next_before:null;
+    // an older server ignores `before` and sends the newest candles: nothing older means the end
+    H.done=!!d.done||(!older.length&&!(Number.isFinite(d.next_before)&&d.next_before<before));
+  }catch(_){H.retryAt=Date.now()+10000;}
+  finally{H.loading=false;requestDraw();}
+}
+function slotAt(t,sec){                                   // x position (in candles) of a moment in time
+  const p=S.candles,k=idxAtOrAfter(t);
+  if(!p.length)return -1;
+  return p[k].t<=t?k+(t-p[k].t)/sec:k-Math.min(1,(p[k].t-t)/sec);
+}
 /* BUY/SELL signals are computed on the server and sent only to active plans
    (Premium at once, Pro 5 minutes later, Elite 15 minutes later). */
 function idxAtOrAfter(t){
@@ -1459,7 +1515,7 @@ async function loadSignals(){
   const sym=S.symbol,tf=S.tf,strat=S.strategy;
   S.sigLoading=true;renderSigStats();
   try{
-    const r=await fetch(api("/signals",{interval:tf,strategy:strat,limit:200}),{headers:authHeaders()});
+    const r=await fetch(api("/signals",{interval:tf,strategy:strat,limit:CHART_N}),{headers:authHeaders()});
     if(r.status===401){onAccessLost();return;}
     if(!r.ok)throw new Error("Signals API "+r.status);
     const d=await r.json();
@@ -1802,7 +1858,7 @@ window.addEventListener("hashchange",openAdminFromHash);
 /* ---------- Wiring ---------- */
 $("tf-pills").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tf]");if(!b)return;
-  S.tf=b.dataset.tf;S.candles=[];S.anim=null;S.sigRaw=null;remapSignals();
+  S.tf=b.dataset.tf;S.candles=[];S.anim=null;S.sigRaw=null;S.hist=newHist();remapSignals();
   [...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
   view.count=defaultCount();view.offset=defaultOffset();draw();loadChart();
 });
@@ -1819,7 +1875,7 @@ $("sym-switch").addEventListener("click",e=>{
   const b=e.target.closest("button[data-sym]");if(!b||b.dataset.sym===S.symbol)return;
   S.symbol=b.dataset.sym;
   try{localStorage.setItem("fxa_symbol",S.symbol);}catch(_){}
-  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],smc:null,overall:"WAIT",sigs:[],h1:[],htf:null,h1At:0,planBlock:null,day:{}});
+  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],smc:null,overall:"WAIT",sigs:[],h1:[],htf:null,h1At:0,planBlock:null,day:{},hist:newHist()});
   view.count=defaultCount();view.offset=defaultOffset();
   $("price").textContent="—";$("price").className="price";
   applySymbolUI();renderDay();renderPlan();draw();loadData();
