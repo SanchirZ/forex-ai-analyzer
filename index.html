@@ -469,7 +469,7 @@ const ACCESS={code:(()=>{try{return localStorage.getItem("fxa_code")||"";}catch(
 const authHeaders=()=>ACCESS.info&&ACCESS.code?{"X-Access-Code":ACCESS.code}:{};
 const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:null,priceAsOf:null,overall:"WAIT",sigs:[],m5:[],plan:null,
   anim:null,lastShown:null,sigEvents:[],showSig:true,news:[],mtf:{},day:{},
-  smcShow:{ob:true,fvg:true,bos:true,sess:true,news:true,vol:true,vp:true},     // chart overlays, always on
+  smcShow:{ob:false,fvg:false,bos:false,sess:false,news:true,vol:true,vp:false},  // clean chart: candles, volume, news
   active:true,strategy:(()=>{try{return (v=>["london","lit"].includes(v)?v:"trend")(localStorage.getItem("fxa_strategy"));}catch(_){return "trend";}})(),
   ranges:[],htfOn:true,h1:[],htf:null,h1At:0,planBlock:null};
 const view={count:90,offset:0,yAuto:true,yZoom:1,yShift:0};
@@ -865,6 +865,40 @@ function draw(){
     });
   }
 
+  // SwiftAlgo-style trade boxes: green = profit zone (entry -> final TP), red = risk zone (entry -> SL),
+  // from the signal candle to the candle where the trade ended (open trades run to the right edge)
+  const sigOn=S.showSig&&S.sigEvents.length>0;
+  const finalTP=e=>S.strategy==="london"?e.tps[1]:e.tps[2];
+  if(S.showSig&&ACCESS.info&&n>50){                       // trend line: EMA50, green while EMA20 > EMA50
+    const cl=p.map(c=>c.c),e20=emaArr(cl,20),e50=emaArr(cl,50);
+    ctx.lineWidth=2;
+    for(let i=Math.max(i0,50);i<i1-0;i++){
+      if(i===0)continue;
+      ctx.strokeStyle=e20[i]>e50[i]?"rgba(43,212,168,.85)":"rgba(255,92,108,.85)";
+      ctx.beginPath();ctx.moveTo(x(i-1),y(e50[i-1]));ctx.lineTo(x(i),y(e50[i]));ctx.stroke();
+    }
+    ctx.lineWidth=1;
+  }
+  if(sigOn){
+    const hl=(xa,xb,yy,col,dash)=>{ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(xa,Math.round(yy)+.5);ctx.lineTo(xb,Math.round(yy)+.5);ctx.stroke();ctx.setLineDash([]);};
+    S.sigEvents.forEach(e=>{
+      if(e.exitI===undefined)return;                       // older server: no exit info
+      const open=e.exitI===null;
+      if(e.i>=i1||(!open&&e.exitI<i0))return;
+      const xa=Math.max(left,x(e.i)-barW/2),xb=open?left+plotW:Math.min(left+plotW,x(e.exitI)+barW/2);
+      if(xb<=xa)return;
+      const ye=y(e.entry),yt=y(finalTP(e)),ys=y(e.sl);
+      ctx.fillStyle="rgba(8,153,129,.22)";ctx.fillRect(xa,Math.min(ye,yt),xb-xa,Math.abs(yt-ye));
+      ctx.fillStyle="rgba(242,54,69,.20)";ctx.fillRect(xa,Math.min(ye,ys),xb-xa,Math.abs(ys-ye));
+      ctx.lineWidth=1.5;
+      hl(xa,xb,yt,"rgba(43,212,168,.95)");
+      hl(xa,xb,ys,"rgba(255,92,108,.95)");
+      ctx.lineWidth=1;
+      hl(xa,xb,ye,"rgba(91,141,239,.95)");
+      if(S.strategy!=="london")hl(xa,xb,y(e.tps[0]),"rgba(43,212,168,.7)",[4,3]);   // TP1: close half
+    });
+  }
+
   // candles
   const cw=Math.max(1,Math.min(14,barW*.7));
   for(let i=i0;i<i1;i++){
@@ -880,17 +914,15 @@ function draw(){
   if(S.showSig&&S.sigEvents.length){
     const ev=S.sigEvents,lastEv=ev[ev.length-1];
     // levels of the latest signal while its trade is still open: lines with small tags at the right end
-    if(running){
-      const xs=Math.max(left,x(lastEv.i)),xe=Math.min(left+plotW-2,x(n-1)+barW*3);
+    if(running&&lastEv.exitI!==undefined){
+      const xe=left+plotW-2;
       const lv=S.strategy==="london"?[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[1],C.bull,"TP"]]
         :[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[0],C.bull,"TP1 ½"],[lastEv.tps[2],C.bull,"TP2"]];
       ctx.font="600 10px Inter, Arial";
       lv.forEach(([v,col,lab])=>{
         const yy=Math.round(y(v))+.5;
-        ctx.strokeStyle=col;ctx.lineWidth=1;ctx.globalAlpha=.8;ctx.setLineDash(lab==="Entry"?[]:[4,3]);
-        ctx.beginPath();ctx.moveTo(xs,yy);ctx.lineTo(xe,yy);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
         const t=`${lab} ${fmt(v)}`,tw=ctx.measureText(t).width+10,tx=Math.max(left+2,xe-tw);
-        ctx.fillStyle=col==="#B2B5BE"?"#363A45":col;
+        ctx.fillStyle=col==="#B2B5BE"?"#2962FF":col;
         ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tx,yy-8,tw,16,3);else ctx.rect(tx,yy-8,tw,16);ctx.fill();
         ctx.fillStyle="#fff";ctx.fillText(t,tx+5,yy+4);
       });
@@ -915,20 +947,33 @@ function draw(){
       if(e.strong){ctx.strokeStyle=buy?"rgba(43,212,168,.9)":"rgba(255,138,147,.9)";ctx.lineWidth=1.2;ctx.stroke();}
       ctx.fillStyle="#fff";ctx.font="bold 10px Inter, Arial";ctx.textAlign="center";
       ctx.fillText(txt,xx,by+12);
-      // outcome of the past signal: ✓ reached TP2, ✗ hit SL first
-      if(e.r!=null){
-        const ok=e.r>0;
-        const half=e.result==="BE";
-        ctx.font="bold 11px Inter, Arial";ctx.fillStyle=ok?"#089981":"#F23645";
-        ctx.fillText(half?"½✓":ok?"✓":"✗",xx,buy?by+lh+12:by-4);
-      }
       ctx.textAlign="left";
+    });
+    // where each finished trade ended: LONG TP / SHORT TP, TP1 + BE, SL
+    ev.forEach(e=>{
+      if(e.exitI==null||e.exitI<i0||e.exitI>=i1)return;
+      const buy=e.dir>0;let txt,bg,yv,above;
+      if(e.result==="TP2"||e.result==="TP3"){txt=buy?"LONG TP":"SHORT TP";bg="#A43DE8";yv=finalTP(e);above=buy;}
+      else if(e.result==="BE"){txt="TP1 · BE";bg="#4C5566";yv=e.entry;above=buy;}
+      else if(e.result==="SL"){txt="SL";bg="#F23645";yv=e.sl;above=!buy;}
+      else if(e.result==="TIME"){txt="TIME";bg="#4C5566";yv=e.entry;above=buy;}
+      else return;
+      ctx.font="bold 10px Inter, Arial";
+      const xx=x(e.exitI),tw=Math.round(ctx.measureText(txt).width)+14,th=17,yy=y(yv);
+      const ty=above?yy-6-th:yy+6;
+      ctx.fillStyle=bg;
+      ctx.beginPath();
+      if(above){ctx.moveTo(xx,yy-1);ctx.lineTo(xx-5,yy-7);ctx.lineTo(xx+5,yy-7);}
+      else{ctx.moveTo(xx,yy+1);ctx.lineTo(xx-5,yy+7);ctx.lineTo(xx+5,yy+7);}
+      ctx.closePath();ctx.fill();
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(xx-tw/2,ty,tw,th,4);else ctx.rect(xx-tw/2,ty,tw,th);ctx.fill();
+      ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(txt,xx,ty+12);ctx.textAlign="left";
     });
   }
 
   // forecast projection: arrow to target, profit (green) and risk (red) zones
   const plan=S.plan;
-  if(plan&&futureVisible){
+  if(plan&&futureVisible&&!sigOn){
     const x0=x(n-1)+barW*.8,x1=x(n-1+FUTURE-1);
     const ye=y(plan.entry),yt=y(plan.tp),ys=y(plan.sl);
     const good=plan.dir>0?"rgba(8,153,129,":"rgba(242,54,69,";
@@ -1330,7 +1375,8 @@ function remapSignals(){
   const raw=S.sigRaw;
   if(!raw){S.sigEvents=[];S.litMarks=[];S.ranges=[];return;}
   const idx=new Map(S.candles.map((c,i)=>[c.t,i]));
-  S.sigEvents=raw.events.map(e=>({...e,i:idx.get(e.t)})).filter(e=>e.i!=null);
+  S.sigEvents=raw.events.map(e=>({...e,i:idx.get(e.t),
+    exitI:e.exit_t===undefined?undefined:e.exit_t===null?null:(idx.get(e.exit_t)??idxAtOrAfter(e.exit_t))})).filter(e=>e.i!=null);
   S.litMarks=raw.marks.map(m=>({...m,from:idxAtOrAfter(m.from),to:idx.get(m.to)??idxAtOrAfter(m.to)}));
   S.ranges=raw.ranges.map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
   S.sigStats=raw.stats;

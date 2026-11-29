@@ -210,7 +210,7 @@ def trend_signals(p, tf, H=None, active=True):
         mt = manage_trade(p, i, d, entry, sl, tps)
         busy_until = mt["exit"]
         ev.append({"i": i, "side": side, "dir": d, "entry": entry, "sl": sl, "tps": tps,
-                   "result": mt["result"], "r": mt["r"]})
+                   "result": mt["result"], "r": mt["r"], "exit": mt["exit"]})
     return ev
 
 
@@ -251,8 +251,9 @@ def london_signals(p, tf):
         if not risk > 0:
             continue
         tps = [entry + d * risk * k for k in (1, 2, 3)]
-        result, hit, r = "open", 0, None
+        result, hit, r, exit_i = "open", 0, None, n
         for j in range(i + 1, n):
+            exit_i = j
             if day(j) != day(i) or _utc_hour(p[j]["t"]) >= 16:
                 r = (p[j]["o"] - entry) * d / risk
                 result = "TP2" if hit >= 2 else "TIME"
@@ -270,8 +271,10 @@ def london_signals(p, tf):
                 result = "TP3" if hit == 3 else "TP2"
                 r = 2
                 break
+        else:
+            exit_i = n                                  # still open
         ev.append({"i": i, "side": "BUY" if d > 0 else "SELL", "dir": d, "entry": entry, "sl": sl,
-                   "tps": tps, "result": result, "r": r})
+                   "tps": tps, "result": result, "r": r, "exit": exit_i})
     for rg in R.values():
         free_to = int(min(n - 1, rg["to"] + js_round(5 * 3600 / sec, 0)))
         to = rg["sig"] if rg["sig"] is not None else free_to
@@ -333,7 +336,7 @@ def lit_signals(p, tf, H=None, active=True, K=3):
                     mt = manage_trade(p, i, d, entry, sl, tps)
                     busy_until = mt["exit"]
                     ev.append({"i": i, "side": side, "dir": d, "entry": entry, "sl": sl, "tps": tps,
-                               "result": mt["result"], "r": mt["r"]})
+                               "result": mt["result"], "r": mt["r"], "exit": mt["exit"]})
                     marks.append({"from": s["li"], "to": s["si"], "price": s["lvl"], "dir": d})
                     continue
         # new liquidity sweep on this candle
@@ -410,6 +413,7 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0):
         out.append({"t": t(e["i"]), "side": e["side"], "dir": e["dir"],
                     "entry": e["entry"], "sl": e["sl"], "tps": e["tps"],
                     "result": e["result"], "r": e["r"],
+                    "exit_t": t(e["exit"]) if e["exit"] < len(points) else None,   # candle where the trade ended
                     "strong": bool(a is not None and a >= STRONG_ADX),
                     "adx": None if a is None else round(a, 1)})
         if marks:                                      # LIT: one swept level per signal
