@@ -47,7 +47,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.11.29-boxes"
+APP_VERSION = "2026.11.29-rules2"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -861,22 +861,25 @@ def signals(request: Request, symbol: str = "xau", interval: str = "5m", strateg
     limit = max(60, min(int(limit), 1500))
     try:
         points = _clean_points(get_candles(interval, symbol, pages_needed(interval, limit))[-limit:])
-        h1 = None
+        h1 = h4 = None
         if interval in engine.HTF_TFS and strategy != "london":
             h1 = _clean_points(get_candles("1h", symbol, pages_needed("1h", 500))[-500:])[:-1]   # closed H1 candles
+        if interval in engine.H4_TFS and strategy != "london":
+            h4 = _clean_points(get_candles("4h", symbol, pages_needed("4h", 300))[-300:])[:-1]   # closed H4 candles
     except Exception as exc:
         print(f"signals {symbol} {interval} failed: {type(exc).__name__}: {exc}")
         raise HTTPException(status_code=502, detail=f"Candle data unavailable ({type(exc).__name__})")
 
     key = (symbol, interval, strategy, limit, plan["share"],
-           points[-1]["t"] if points else 0, points[-1]["c"] if points else 0, h1[-1]["t"] if h1 else 0)
+           points[-1]["t"] if points else 0, points[-1]["c"] if points else 0,
+           h1[-1]["t"] if h1 else 0, h4[-1]["t"] if h4 else 0)
     now = time.time()
     with SIGNAL_CACHE_LOCK:
         hit = SIGNAL_CACHE.get(key)
     if hit and now - hit[0] < 10:
         result = hit[1]
     else:
-        result = engine.compute(points, interval, symbol, strategy, h1=h1, share=plan["share"])
+        result = engine.compute(points, interval, symbol, strategy, h1=h1, share=plan["share"], h4=h4)
         with SIGNAL_CACHE_LOCK:
             if len(SIGNAL_CACHE) > 200:
                 SIGNAL_CACHE.clear()

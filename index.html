@@ -327,9 +327,9 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
       </div>
       <div class="toolbar-right">
         <div class="seg" role="group" aria-label="Стратеги" id="strat-pills">
-          <button type="button" data-strat="trend" aria-pressed="true" title="EMA/MACD/RSI + H1 чиглэл">Trend</button>
+          <button type="button" data-strat="trend" aria-pressed="true" title="EMA/MACD/RSI · H1 ба H4 чиглэл · хөөж орохгүй">Trend</button>
           <button type="button" data-strat="london" aria-pressed="false" title="Азийн range-ийн Лондоны breakout (зөвхөн алт)">London</button>
-          <button type="button" data-strat="lit" aria-pressed="false" title="Liquidity sweep → CHoCH баталгаа">LIT</button>
+          <button type="button" data-strat="lit" aria-pressed="false" title="Liquidity sweep → CHoCH баталгаа · H1 ба H4 чиглэл">LIT</button>
         </div>
         <span class="vsep" aria-hidden="true"></span>
         <button type="button" class="tog" id="sig-toggle" aria-pressed="true" title="BUY/SELL сигналыг график дээр харуулах">BUY/SELL</button>
@@ -413,7 +413,8 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
         <li><span>Нийт дохио <b>BUY</b> эсвэл <b>SELL</b>, дор хаяж 2/3 timeframe тохирсон үед л орно.</span></li>
-        <li><span>H1-ийн чиглэлийн <b>эсрэг</b> орохгүй.</span></li>
+        <li><span>H1 ба H4-ийн чиглэлийн <b>эсрэг</b> орохгүй.</span></li>
+        <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
         <li><span>USD томоохон мэдээний <b>±30 минутад</b> арилжаа нээхгүй.</span></li>
         <li><span>Нэг арилжаанд балансын <b>1–2%</b>-иас илүүг эрсдэлд оруулахгүй.</span></li>
         <li><span>Stop loss-ийг <b>заавал</b> тавина, алдагдал руу хэзээ ч зөөхгүй.</span></li>
@@ -614,8 +615,12 @@ function buildPlan(){
   const dir=sig==="BUY"?1:-1;
   const hd=S.htfOn?htfDirAt(Date.now()/1000,S.htf):0;
   if(hd!==0&&hd!==dir){S.planBlock=`${sig} дохио гарсан ч H1-ийн чиглэл ${hd>0?"өсөх":"буурах"} байна. Манай дүрмээр эсрэг чиглэлд орохгүй.`;return null;}
+  const h4=S.mtf&&S.mtf["4h"];
+  if(h4&&h4!==dir){S.planBlock=`${sig} дохио гарсан ч H4-ийн чиглэл ${h4>0?"өсөх":"буурах"} байна. Том трендийн эсрэг орохгүй.`;return null;}
   const closed=pts.slice(0,-1);
   const a=atr(closed)||1;
+  const e20=emaArr(closed.map(c=>c.c),20).at(-1);
+  if(Math.abs(price-e20)>1.25*a){S.planBlock=`Үнэ EMA20 (${fmt(e20)})-оос хэт холдсон байна. Хөөж орохгүй: үнэ буцаж ойртохыг хүлээнэ.`;return null;}
   const sl=structureStop(closed,closed.length-1,dir,a,price),risk=Math.abs(price-sl);
   return {dir,side:sig,entry:price,sl,tp1:price+dir*risk,tp:price+dir*risk*3,src:"Swing SL · TP1 1R · TP2 3R"};
 }

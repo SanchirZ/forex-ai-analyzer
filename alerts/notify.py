@@ -7,7 +7,8 @@ same rules as the website chart in "active" mode:
 
   signal  : EMA20/EMA50 trend + MACD(12,26,9) + RSI(14) agree, on the
             closed candle where all three first agree
-  filter  : H1 EMA20/EMA50 trend must point the same way
+  filter  : H1 and H4 EMA20/EMA50 trends must point the same way, and the
+            close must be within 1.25 ATR of EMA20 (no chasing) - as engine.py
   levels  : SL just beyond the last swing (10 candles) +-0.25 ATR, 0.75-3.5 ATR
             TP1 = 1R: close half, move SL to entry; TP2 = 3R: close the rest
 
@@ -35,6 +36,7 @@ import requests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import main  # noqa: E402
+import engine  # noqa: E402
 
 WATCH = [("btc", "5m"), ("btc", "15m"), ("xau", "5m"), ("xau", "15m")]
 TF_SECONDS = {"5m": 300, "15m": 900}
@@ -141,14 +143,14 @@ def structure_stop(points, i, side, atr_value):
     return entry - side * dist
 
 
-def h1_trend_fn(h1):
+def h1_trend_fn(h1, span=3600):
     closes = [c["c"] for c in h1]
     a, b = ema(closes, 20), ema(closes, 50)
 
     def trend(at_time):
         k = -1
         for i, c in enumerate(h1):
-            if c["t"] + 3600 <= at_time:
+            if c["t"] + span <= at_time:
                 k = i
         if k < 50:
             return 0
@@ -157,7 +159,7 @@ def h1_trend_fn(h1):
 
 
 # ---------------------------------------------------------------- signals
-def fresh_signals(points, h1, tf, since):
+def fresh_signals(points, h1, tf, since, h4=None):
     """All fresh signals on closed candles that closed after `since`."""
     sec = TF_SECONDS[tf]
     now = time.time()
@@ -174,6 +176,7 @@ def fresh_signals(points, h1, tf, since):
     r = rsi_series(closes)
     atr = atr_series(points)
     trend = h1_trend_fn(h1)
+    trend4 = h1_trend_fn(h4, 14400) if h4 else (lambda t: 0)
 
     def cond(i):
         if r[i] is None:
@@ -195,6 +198,11 @@ def fresh_signals(points, h1, tf, since):
         h = trend(close_time)
         if h == 0 or h != side:
             continue
+        h4d = trend4(close_time)
+        if h4d != 0 and h4d != side:                 # the bigger trend must agree too
+            continue
+        if abs(closes[i] - e20[i]) > engine.CHASE_ATR * atr[i]:
+            continue                                 # do not chase a run away from EMA20
         entry = points[i]["c"]
         sl = structure_stop(points, i, side, atr[i])
         risk = abs(entry - sl)
@@ -334,7 +342,7 @@ def run():
         print("news failed:", exc)
         events = []
     print(f"news: {len(events)} high-impact USD events")
-    h1_cache = {}
+    h1_cache, h4_cache = {}, {}
     added = alerted = 0
     now = time.time()
 
@@ -343,6 +351,12 @@ def run():
         try:
             if symbol not in h1_cache:
                 h1_cache[symbol] = main.get_candles("1h", symbol)[:-1]   # closed H1 candles
+            if symbol not in h4_cache:
+                try:
+                    h4_cache[symbol] = main.get_candles("4h", symbol, main.pages_needed("4h", 300))[:-1]
+                except Exception as exc:                                  # H4 is a filter: run without it
+                    print(f"{symbol} 4h: data error {type(exc).__name__}")
+                    h4_cache[symbol] = None
             points = main.get_candles(tf, symbol)
         except Exception as exc:
             print(f"{symbol} {tf}: data error {type(exc).__name__}: {exc}")
@@ -354,7 +368,7 @@ def run():
                 follow(s, points, sec, COST[symbol])
 
         # 2) record new signals
-        for s in fresh_signals(points, h1_cache[symbol], tf, now - LOOKBACK):
+        for s in fresh_signals(points, h1_cache[symbol], tf, now - LOOKBACK, h4_cache[symbol]):
             sid = f"{symbol}-{tf}-{s['t']}"
             if sid in known:
                 continue

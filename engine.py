@@ -4,7 +4,10 @@ receive them. These are line-by-line ports of the functions that used to run
 in the browser (index.html), and must give the same results:
 
   trend   EMA20/EMA50 + MACD(12,26,9) + RSI(14) agree on a closed candle,
-          never against the H1 EMA20/EMA50 trend (1m-30m charts)
+          never against the H1 EMA20/EMA50 trend (1m-30m charts) nor the H4
+          trend (1m-1h charts), and never chasing: the close must be within
+          1.25 ATR of EMA20 (backtest, Nov 2026: losing trades 47% -> 42% on
+          BTC, 51% -> 37% on gold H1; result per trade x5 BTC, x3 gold)
   lit     liquidity sweep of a recent swing, then a close beyond the pullback
           extreme within 8 candles (CHoCH)
   london  breakout of the Asian range (00-07 UTC) between 07 and 12 UTC, gold
@@ -18,6 +21,8 @@ import math
 
 TF_SEC = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
 HTF_TFS = ("1m", "5m", "15m", "30m")
+H4_TFS = ("1m", "5m", "15m", "30m", "1h")       # charts that must also follow the H4 trend
+CHASE_ATR = 1.25                                  # max distance of the entry from EMA20, in ATR
 COST = {"xau": 0.35, "btc": 25.0}        # spread paid on every trade, in price units
 STRONG_ADX = 25                           # "+" signals: trend strength ADX(14) at the signal candle
 
@@ -115,22 +120,23 @@ def js_round(v, d=1):
 
 
 # ------------------------------------------------------------------ H1 filter
-def build_htf(h):
+def build_htf(h, span=3600):
     if not h or len(h) < 60:
         return None
     cl = [c["c"] for c in h]
     e20, e50 = ema(cl, 20), ema(cl, 50)
-    return {"t": [c["t"] for c in h],
+    return {"t": [c["t"] for c in h], "span": span,
             "dir": [0 if i < 50 else (1 if e20[i] > e50[i] else -1) for i in range(len(h))]}
 
 
 def htf_dir_at(t, H):
     if not H:
         return 0
+    span = H.get("span", 3600)
     lo, hi, k = 0, len(H["t"]) - 1, -1
-    while lo <= hi:                         # last H1 candle closed by time t
+    while lo <= hi:                         # last higher-timeframe candle closed by time t
         m = (lo + hi) >> 1
-        if H["t"][m] + 3600 <= t:
+        if H["t"][m] + span <= t:
             k = m
             lo = m + 1
         else:
@@ -167,9 +173,11 @@ def manage_trade(p, i, d, entry, sl, tps):
 
 
 # ------------------------------------------------------------------ strategies
-def trend_signals(p, tf, H=None, active=True):
+def trend_signals(p, tf, H=None, active=True, H4=None, chase=None):
+    """H: H1 trend, H4: H4 trend (build_htf), chase: max |close - EMA20| in ATR (None = off)."""
     n = len(p)
     use_h = H is not None and tf in HTF_TFS
+    use_h4 = H4 is not None and tf in H4_TFS
     sec = TF_SEC[tf]
     if n < 60:
         return []
@@ -202,6 +210,12 @@ def trend_signals(p, tf, H=None, active=True):
             hd = htf_dir_at(p[i]["t"] + sec, H)
             if hd != 0 and hd != d:
                 continue
+        if use_h4:                                  # the bigger trend must agree too
+            hd = htf_dir_at(p[i]["t"] + sec, H4)
+            if hd != 0 and hd != d:
+                continue
+        if chase is not None and abs(cl[i] - e20[i]) > chase * at[i]:
+            continue                                # price ran away from EMA20: do not chase it
         last = side
         entry = p[i]["c"]
         sl = structure_stop(p, i, d, at[i])
@@ -283,13 +297,14 @@ def london_signals(p, tf):
     return ev, ranges
 
 
-def lit_signals(p, tf, H=None, active=True, K=3):
+def lit_signals(p, tf, H=None, active=True, K=3, H4=None):
     n = len(p)
     ev, marks = [], []
     if n < 60:
         return ev, marks
     sec = TF_SEC[tf]
     use_h = H is not None and tf in HTF_TFS
+    use_h4 = H4 is not None and tf in H4_TFS
     at = atr(p)
     hi_p, lo_p = [], []                                 # confirmed swing points
     setup = None
@@ -326,6 +341,10 @@ def lit_signals(p, tf, H=None, active=True, K=3):
                         continue
                     if use_h:
                         hd = htf_dir_at(p[i]["t"] + sec, H)
+                        if hd != 0 and hd != d:
+                            continue
+                    if use_h4:
+                        hd = htf_dir_at(p[i]["t"] + sec, H4)
                         if hd != 0 and hd != d:
                             continue
                     entry = p[i]["c"]
@@ -391,17 +410,18 @@ def visible(symbol, tf, strategy, t, share):
     return int.from_bytes(h[:4], "big") / 2 ** 32 < share
 
 
-def compute(points, tf, symbol, strategy, h1=None, share=1.0):
+def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None):
     """Signals for one chart, in real time; cheaper plans (`share` < 1) see only part
-    of them. Candle indices are converted to candle times."""
+    of them. Candle indices are converted to candle times. h1/h4: closed candles."""
     H = build_htf(h1) if h1 else None
+    H4 = build_htf(h4, 14400) if h4 else None
     marks, ranges = [], []
     if strategy == "london":
         ev, ranges = london_signals(points, tf) if symbol == "xau" else ([], [])
     elif strategy == "lit":
-        ev, marks = lit_signals(points, tf, H, True)
+        ev, marks = lit_signals(points, tf, H, True, H4=H4)
     else:
-        ev = trend_signals(points, tf, H, True)
+        ev = trend_signals(points, tf, H, True, H4=H4, chase=CHASE_ATR)
     strength = adx(points)
     t = lambda i: points[i]["t"]                       # noqa: E731
     out, keep_marks, hidden = [], [], set()
