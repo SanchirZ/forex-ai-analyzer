@@ -45,8 +45,13 @@ for sym in ("xau", "eur", "btc"):
     for tf in ("1m", "5m", "15m", "30m", "1h", "4h", "1d"):
         sec = history.TF_SEC[tf]
         try:
-            cur = live(sym)(tf)
+            try:
+                cur = live(sym)(tf)
+            except Exception as exc:                 # live source short (XAUS 1m after the weekend open)
+                print(f"     live {sym} {tf}: {type(exc).__name__}: {exc}", flush=True)
+                cur = [{"t": int(time.time()) // sec * sec, "o": 0, "h": 0, "l": 0, "c": 0}]
             first = cur[-min(1000, len(cur))]["t"]
+            time.sleep(1.5)                          # gentle, like a person scrolling
             seen, before, pages = [], first, 0
             for _ in range(3):                       # three pages back, as a user scrolling would
                 t0 = time.time()
@@ -65,7 +70,7 @@ for sym in ("xau", "eur", "btc"):
                     break
                 before = res["next_before"]
             # seam with the live candles: the jump between the last history candle and the first live one
-            if seen:
+            if seen and cur[0]["c"]:
                 gap = abs(cur[-min(1000, len(cur))]["o"] - seen[-1]["c"]) / seen[-1]["c"]
                 moves = sorted(abs(b["c"] - a["c"]) / a["c"] for a, b in zip(seen[-300:], seen[-299:]))
                 typical = moves[len(moves) * 9 // 10] if moves else 0

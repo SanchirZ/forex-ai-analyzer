@@ -139,7 +139,18 @@ def _iso(t):
     return datetime.fromtimestamp(t, timezone.utc).isoformat()
 
 
+_cb_pace = threading.Lock()
+_cb_last = [0.0]
+CB_GAP = 0.25                        # seconds between history requests: Coinbase allows ~10/s per IP,
+                                     # and the live chart needs the rest
+
+
 def _cb_window(product, gran, start, end):
+    with _cb_pace:
+        wait = _cb_last[0] + CB_GAP - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _cb_last[0] = time.time()
     rows = _get(CB_URL.format(product), {"granularity": gran, "start": _iso(start), "end": _iso(end)}, attempts=4)
     # row: [time, low, high, open, close, volume]
     return [(int(x[0]), float(x[3]), float(x[2]), float(x[1]), float(x[4]), float(x[5])) for x in rows]
@@ -153,7 +164,7 @@ def coinbase_page(product, interval, before, limit):
     want = limit * sec // gran
     rows, used, edge = {}, 0, end
     while len(rows) < want and edge > first and used < CB_MAX_REQ:
-        batch, size = [], min(3, -(-(want - len(rows)) // 300))      # parallel requests, no more than needed
+        batch, size = [], min(2, -(-(want - len(rows)) // 300))      # two at a time, no more than needed
         while len(batch) < size and edge > first and used + len(batch) < CB_MAX_REQ:
             start = max(edge - span, first)
             batch.append((start, edge))
@@ -199,8 +210,17 @@ def binance_first(pair):
 
 
 def bitstamp_first(pair):
-    js = _get(BS_URL.format(pair), {"step": 86400, "limit": 1, "start": 0})
-    return int(js["data"]["ohlc"][0]["timestamp"])
+    end = int(time.time())
+    for _ in range(12):                              # 1000 days per request, back to the first candle
+        js = _get(BS_URL.format(pair), {"step": 86400, "limit": 1000, "end": end})
+        rows = (js.get("data") or {}).get("ohlc") or []
+        if not rows:
+            return end
+        first = min(int(x["timestamp"]) for x in rows)
+        if len(rows) < 1000:
+            return first
+        end = first - 1
+    return end
 
 
 TOKEN = {"xau": {"pair": "PAXGUSDT", "rows": lambda tf, end, n=1000: binance_rows("PAXGUSDT", tf, end, n),
