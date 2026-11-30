@@ -1,0 +1,38 @@
+{
+ "checked": "2026-11-30 14:23 UTC",
+ "health": {
+  "status": "healthy",
+  "version": "2026.11.30-accounts2-signals2"
+ },
+ "signals_without_code": 401,
+ "btc_1h": {
+  "status": 200,
+  "candles": 600,
+  "last": "2026-11-30 14:00"
+ },
+ "btc_4h": {
+  "status": 200,
+  "candles": 300,
+  "last": "2026-11-30 12:00"
+ },
+ "btc_1d": {
+  "status": 200,
+  "candles": 300,
+  "last": "2026-11-30 00:00"
+ },
+ "xau_1h": {
+  "status": 200,
+  "candles": 600,
+  "last": "2026-11-30 14:13"
+ },
+ "xau_4h": {
+  "status": 200,
+  "candles": 300,
+  "last": "2026-11-30 12:00"
+ },
+ "xau_1d": {
+  "status": 200,
+  "candles": 251,
+  "last": "2026-11-30 05:00"
+ }
+}
