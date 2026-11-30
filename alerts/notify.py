@@ -47,8 +47,9 @@ WATCH = [("btc", "1h"), ("btc", "4h"), ("xau", "1h"), ("xau", "4h")]
 RULES = 2                                    # journal entries carry the rule set they were made with
 TF_SECONDS = engine.TF_SEC
 COST = engine.COST                           # approx. spread per trade, in price units (as the chart)
-LOOKBACK = 90 * 60                           # scan at least this far back (GitHub may delay runs)
-ALERT_MAX_AGE = 30 * 60                      # do not alert signals older than this
+LOOKBACK = 90 * 60                           # scan at least this far back
+MAX_LOOKBACK = 3 * 86400                     # ... and at most this far (GitHub often runs the job hours late)
+ALERT_MAX_AGE = 30 * 60                      # do not alert signals older than this (4H: a quarter candle)
 EXPIRE_BARS = 120                            # give up on a trade after this many candles (at least 48h)
 
 
@@ -56,8 +57,16 @@ def expire_after(tf):
     return max(48 * 3600, EXPIRE_BARS * TF_SECONDS[tf])
 
 
-def lookback(tf):
-    return max(LOOKBACK, 2 * TF_SECONDS[tf])
+def alert_max_age(tf):
+    return max(ALERT_MAX_AGE, TF_SECONDS[tf] // 4)
+
+
+def lookback(tf, last_run=None):
+    """How far back to record signals: since the previous run (scheduled runs can be hours apart)."""
+    lb = max(LOOKBACK, 2 * TF_SECONDS[tf])
+    if last_run:
+        lb = max(lb, time.time() - last_run + 2 * TF_SECONDS[tf])
+    return min(lb, MAX_LOOKBACK)
 SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
 JOURNAL = os.getenv("JOURNAL", "data/journal.json")
 STATE = os.getenv("STATE", "")
@@ -253,6 +262,7 @@ def save_journal(data):
 
 def run():
     journal = load_journal()
+    last_run = journal.get("updated")
     if journal.get("rules", 1) < RULES:
         journal["rules"] = RULES
         journal["rules_since"] = int(time.time())
@@ -301,7 +311,9 @@ def run():
         if not d1 or (tf in engine.H4_TFS and not h4):
             print(f"{symbol} {tf}: filters unavailable, no new signals this run")
             continue
-        for s in fresh_signals(points, tf, now - lookback(tf), h4, d1, COST[symbol]):
+        # forward test: only signals that closed after these rules went live
+        since = max(now - lookback(tf, last_run), journal.get("rules_since", 0))
+        for s in fresh_signals(points, tf, since, h4, d1, COST[symbol]):
             sid = f"{symbol}-{tf}-{s['t']}"
             if sid in known:
                 continue
@@ -314,7 +326,7 @@ def run():
                 "alerted": False,
             }
             follow(entry, points, sec, COST[symbol])
-            if now - s["close_t"] <= ALERT_MAX_AGE and entry["status"] == "open":
+            if now - s["close_t"] <= alert_max_age(tf) and entry["status"] == "open":
                 entry["alerted"] = send(message(symbol, tf, s, news))
                 alerted += entry["alerted"]
             journal["signals"].append(entry)
