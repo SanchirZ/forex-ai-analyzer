@@ -7,12 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#131722">
+<meta name="theme-color" content="#0B0B0D">
 <style>
 :root{
-  --bg:#131722;--panel:#1E222D;--inner:#131722;--line:#2A2E39;--hover:#2A2E39;
-  --text:#D1D4DC;--text2:#B2B5BE;--muted:#787B86;
-  --accent:#2962FF;--accent-h:#1E53E5;
+  /* black + gold */
+  --bg:#0B0B0D;--panel:#141417;--inner:#0E0E11;--line:#26252A;--hover:#1E1D22;
+  --text:#E7E3DA;--text2:#B9B3A6;--muted:#7E786C;
+  --accent:#D4A537;--accent-h:#E3B84D;--on-accent:#17120A;
+  --gold-soft:rgba(212,165,55,.14);--gold-line:rgba(212,165,55,.45);--gold-text:#E8C770;
   --green:#089981;--red:#F23645;--wait:#F0A92E;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
@@ -26,18 +28,18 @@ button{font-family:inherit}
 .sub{font-size:11px;color:var(--muted)}
 
 /* top bar */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(19,23,34,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(11,11,13,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .topbar-in{max-width:1440px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:20px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:#fff;white-space:nowrap}
-.brand em{font-style:normal;color:#5B8CFF}
-.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;flex:none}
+.brand em{font-style:normal;color:var(--accent)}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#F1CF72,#B8862A);display:grid;place-items:center;flex:none}
 .sym{display:flex;gap:4px}
 .sym button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:42px;border:1px solid transparent;border-radius:6px;padding:2px 14px;background:transparent;cursor:pointer;color:var(--muted)}
 .sym button b{font-size:13px;color:var(--text2)}
 .sym button small{font-size:11px;line-height:1.2}
 .sym button:hover{background:var(--hover)}
-.sym button[aria-pressed="true"]{background:var(--panel);border-color:var(--line)}
-.sym button[aria-pressed="true"] b{color:#fff}
+.sym button[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold-line)}
+.sym button[aria-pressed="true"] b{color:var(--gold-text)}
 .head-right{margin-left:auto;display:flex;align-items:center;gap:8px}
 .status{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--text2);padding:0 12px;min-height:32px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
 .status i{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
@@ -78,9 +80,9 @@ h2{margin:0;font-size:12px;font-weight:600;color:var(--text2);text-transform:upp
 .seg{display:flex;gap:2px;flex-wrap:wrap}
 .seg button,.tog{min-height:32px;min-width:36px;border:0;border-radius:4px;padding:0 10px;font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2)}
 .seg button:hover,.tog:hover{background:var(--hover);color:#fff}
-.seg button[aria-pressed="true"],.tog[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg button[aria-pressed="true"],.tog[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .vsep{width:1px;height:20px;background:var(--line)}
-.chart-wrap{position:relative;flex:1 1 auto;min-height:560px;background:#131722}
+.chart-wrap{position:relative;flex:1 1 auto;min-height:560px;background:#0B0B0D}
 #chart{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #chart.dragging{cursor:grabbing}
 #chart.axis{cursor:ns-resize}
@@ -135,7 +137,7 @@ details.acc[open] summary::after{transform:rotate(-135deg)}
 .field input{min-height:38px;width:100%;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 13px var(--mono);padding:0 10px}
 .field input:focus{outline:none;border-color:var(--accent)}
 .btn{min-height:38px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:6px;padding:0 14px;font-size:13px;font-weight:600;cursor:pointer}
-.btn-primary{background:var(--accent);color:#fff;width:100%}
+.btn-primary{background:var(--accent);color:var(--on-accent);width:100%;font-weight:700}
 .btn-primary:hover{background:var(--accent-h)}
 
 /* journal */
@@ -173,20 +175,20 @@ details.acc[open] summary::after{transform:rotate(-135deg)}
 footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font-size:12px;color:var(--muted)}
 
 /* plans, codes, locked panels */
-.plan-btn{min-height:34px;border:0;border-radius:8px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#2962FF,#7B3FE4);color:#fff;white-space:nowrap}
+.plan-btn{min-height:34px;border:0;border-radius:8px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#F1CF72,#C9952F);color:var(--on-accent);white-space:nowrap}
 .plan-btn:hover{filter:brightness(1.1)}
 .plan-btn.paid{background:rgba(240,169,46,.12);color:#F7C45E;border:1px solid rgba(240,169,46,.45)}
 .plan-btn.paid.premium{background:linear-gradient(135deg,rgba(240,169,46,.22),rgba(240,169,46,.08))}
 [data-locked]{position:relative;overflow:hidden}
 [data-locked]>:not(.lock):not(.card-head){filter:blur(7px);opacity:.55;pointer-events:none;user-select:none}
 .lock{display:none}
-[data-locked]>.lock{display:flex;position:absolute;inset:44px 10px 10px;border-radius:8px;background:rgba(30,34,45,.62);flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;z-index:2}
+[data-locked]>.lock{display:flex;position:absolute;inset:44px 10px 10px;border-radius:8px;background:rgba(20,20,23,.66);flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;z-index:2}
 .lock b{font-size:14px;color:#fff}
 .lock span{font-size:12px;color:var(--text2);max-width:260px;line-height:1.5}
 .lock .btn{width:auto;min-width:160px}
-.lock-ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(41,98,255,.15);color:#7FA2FF}
-.sig-stats .btn-inline{border:0;background:none;color:#7FA2FF;font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
-.modal{position:fixed;inset:0;z-index:50;background:rgba(8,10,16,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.lock-ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-text)}
+.sig-stats .btn-inline{border:0;background:none;color:var(--gold-text);font:inherit;font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,5,7,.76);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
 .modal[hidden]{display:none}
 .modal-box{position:relative;width:100%;max-width:960px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px;box-shadow:0 24px 80px rgba(0,0,0,.5)}
 .modal-box.narrow{max-width:520px}
@@ -197,20 +199,20 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .plan{position:relative;display:flex;flex-direction:column;gap:12px;background:var(--inner);border:1px solid var(--line);border-radius:10px;padding:20px}
 .plan.top{border-color:rgba(240,169,46,.6);box-shadow:0 0 0 1px rgba(240,169,46,.25),0 10px 40px rgba(240,169,46,.08)}
-.plan .ribbon{position:absolute;top:-11px;left:20px;font-size:11px;font-weight:700;color:#131722;background:#F0A92E;border-radius:999px;padding:3px 10px}
+.plan .ribbon{position:absolute;top:-11px;left:20px;font-size:11px;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:999px;padding:3px 10px}
 .plan h3{margin:0;font-size:16px;font-weight:800;color:#fff;letter-spacing:.02em}
 .plan .pr{font:800 26px var(--mono);color:#fff;line-height:1.1}
 .plan .pr small{font:500 13px Inter,sans-serif;color:var(--muted)}
 .speed{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
 .speed.s0{background:rgba(8,153,129,.16);color:#2BD4A8}
-.speed.s1{background:rgba(41,98,255,.16);color:#7FA2FF}
+.speed.s1{background:var(--gold-soft);color:var(--gold-text)}
 .speed.s2{background:rgba(120,123,134,.18);color:var(--text2)}
 .feat{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text2)}
 .feat li{display:flex;gap:8px;line-height:1.4}
 .feat li::before{content:"✓";color:var(--green);font-weight:800}
 .plan .btn{margin-top:auto}
 .m-foot{display:flex;justify-content:center;gap:16px;margin-top:18px;flex-wrap:wrap}
-.link{border:0;background:none;color:#7FA2FF;font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+.link{border:0;background:none;color:var(--gold-text);font-size:13px;font-weight:600;cursor:pointer;padding:6px}
 .link:hover{text-decoration:underline}
 .m-note{margin:16px 0 0;font-size:11px;color:var(--muted);text-align:center;line-height:1.5}
 .steps{margin:0 0 16px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--text2);line-height:1.5}
@@ -245,9 +247,85 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 .btn-ghost:hover{background:var(--hover);color:#fff}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .admin-grid .field select{min-height:38px;width:100%;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 13px Inter,sans-serif;padding:0 10px}
-.code-out{font:700 20px var(--mono);color:#fff;letter-spacing:.06em;text-align:center;background:var(--inner);border:1px dashed rgba(41,98,255,.6);border-radius:10px;padding:14px;margin:12px 0 8px;overflow-wrap:anywhere}
+.code-out{font:700 20px var(--mono);color:#fff;letter-spacing:.06em;text-align:center;background:var(--inner);border:1px dashed var(--gold-line);border-radius:10px;padding:14px;margin:12px 0 8px;overflow-wrap:anywhere}
 @media(max-width:820px){.plans{grid-template-columns:1fr}.modal{padding:16px 10px}.modal-box{padding:22px 16px}}
 @media(max-width:640px){.plan-btn{padding:0 10px;font-size:12px}}
+/* section tabs: a row under the top bar; on phones a bar at the bottom */
+.tabs{position:sticky;top:59px;z-index:19;background:rgba(11,11,13,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabs-in{max-width:1440px;margin:0 auto;padding:0 16px;display:flex;gap:4px}
+.tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-current="page"]{color:var(--gold-text);border-bottom-color:var(--accent)}
+.view[hidden]{display:none}
+.page{max-width:920px}
+.page-head{margin:8px 0 16px}
+.page-head h1{margin:0 0 6px;font-size:24px;font-weight:800;color:#fff;letter-spacing:-.01em}
+.page-head p{margin:0;color:var(--text2);font-size:14px;line-height:1.55;max-width:680px}
+.progress{display:flex;align-items:center;gap:12px;margin-top:14px;max-width:420px}
+.progress-bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.progress-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#B8862A,#F1CF72);transition:width .3s}
+.progress span{font:600 12px var(--mono);color:var(--text2)}
+.day-h{margin:18px 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-text)}
+.day-h:first-child{margin-top:0}
+.ev{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.ev time{font:600 13px var(--mono);color:var(--text)}
+.ev b{display:block;font-size:14px;color:#fff;font-weight:600}
+.ev p{margin:4px 0 0;font-size:12px;color:var(--text2);line-height:1.5}
+.ev .nums{font:500 12px var(--mono);color:var(--muted);text-align:right;white-space:nowrap}
+.ev.past{opacity:.5}
+.ev.soon{border-left:3px solid var(--accent);padding-left:10px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--gold-soft);color:var(--gold-text);margin-left:6px;vertical-align:1px}
+.lesson-group{margin:22px 0 10px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.lesson-group:first-child{margin-top:0}
+details.lesson{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+details.lesson[open]{border-color:var(--gold-line)}
+details.lesson summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px}
+details.lesson summary::-webkit-details-marker{display:none}
+.l-num{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:700 13px var(--mono);background:var(--inner);border:1px solid var(--line);color:var(--text2)}
+details.lesson.done .l-num{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.l-title{flex:1;min-width:0}
+.l-title b{display:block;font-size:15px;color:#fff}
+.l-title span{font-size:12px;color:var(--muted)}
+.l-body{padding:0 16px 16px 58px;font-size:14px;color:var(--text);line-height:1.65}
+.l-body p{margin:0 0 10px}
+.l-body ul{margin:0 0 10px;padding-left:18px}
+.l-body li{margin-bottom:4px}
+.l-body b{color:var(--gold-text);font-weight:600}
+.l-body .ex{background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text2);margin:0 0 12px}
+.prof-top{display:flex;align-items:center;gap:16px}
+.avatar{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 22px Inter,sans-serif;color:var(--on-accent);background:linear-gradient(135deg,#F1CF72,#B8862A);flex:none}
+.prof-top b{display:block;font-size:17px;color:#fff;overflow-wrap:anywhere}
+.prof-top span{font-size:13px;color:var(--muted)}
+.plan-big{margin-top:16px;border-radius:10px;padding:16px;background:linear-gradient(135deg,rgba(212,165,55,.16),rgba(212,165,55,.04));border:1px solid var(--gold-line)}
+.plan-big.none{background:var(--inner);border-color:var(--line)}
+.plan-big .lbl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.plan-big .nm{font-size:26px;font-weight:800;color:var(--gold-text);margin:4px 0}
+.plan-big.none .nm{color:var(--text2)}
+.plan-big .meta{font-size:13px;color:var(--text2)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row b{display:block;font-size:14px;color:#fff;font-weight:600}
+.set-row span{font-size:12px;color:var(--muted)}
+.set-row select,.set-row input{min-height:38px;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 13px Inter,sans-serif;padding:0 10px;max-width:150px}
+.set-row input{font-family:var(--mono);width:120px}
+.switch{position:relative;width:46px;height:26px;flex:none;border:0;border-radius:999px;background:var(--line);cursor:pointer;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--accent)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.saved{font-size:12px;color:var(--green);min-height:18px;margin-top:8px}
+@media(max-width:760px){
+  .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+  .tabs-in{padding:0;gap:0}
+  .tabs button{flex:1;flex-direction:column;justify-content:center;gap:3px;min-height:58px;padding:0;font-size:11px;border-bottom:0;border-top:2px solid transparent}
+  .tabs button[aria-current="page"]{border-top-color:var(--accent)}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .l-body{padding-left:16px}
+  .ev{grid-template-columns:52px 1fr}
+  .ev .nums{grid-column:2;text-align:left}
+}
+body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 @media(max-width:1100px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
@@ -287,7 +365,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
   <div class="topbar-in">
     <div class="brand">
       <div class="logo">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17120A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
       </div>
       <span class="name">Forex <em>AI</em> Analyzer</span>
     </div>
@@ -305,8 +383,9 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
     </div>
   </div>
 </header>
+<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><button type="button" data-view="chart" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>График</span></button><button type="button" data-view="news" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg><span>Мэдээ</span></button><button type="button" data-view="learn" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><button type="button" data-view="profile" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Тохиргоо</span></button></div></nav>
 
-<div class="wrap">
+<div class="wrap view" data-view="chart">
 <main class="layout">
   <section class="card chart-card" aria-label="График">
     <div class="ticker">
@@ -438,6 +517,31 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 </main>
 </div>
 
+<!-- ===== Мэдээ ===== -->
+<div class="wrap view page" data-view="news" hidden>
+  <div class="page-head"><h1>Эдийн засгийн мэдээ</h1><p>Энэ долоо хоногийн АНУ-ын томоохон (High impact) мэдээ. Ийм мэдээний үеэр алт, EURUSD, BTC хүчтэй хөдөлдөг тул ±30 минутад шинэ арилжаа нээхгүй байх нь зөв.</p></div>
+  <div class="card" id="news-page"><p class="note">Ачаалж байна...</p></div>
+</div>
+
+<!-- ===== Хичээл ===== -->
+<div class="wrap view page" data-view="learn" hidden>
+  <div class="page-head"><h1>Хичээл</h1><p>Forex-ийн үндсээс эхлээд энэ сайтын сигнал, SMC тэмдэглэгээг хэрхэн ашиглах хүртэл. Уншсан хичээлээ тэмдэглээд явна.</p>
+    <div class="progress"><div class="progress-bar"><i id="learn-bar"></i></div><span id="learn-count">0 / 0</span></div></div>
+  <div id="learn-out"></div>
+</div>
+
+<!-- ===== Профайл ===== -->
+<div class="wrap view page" data-view="profile" hidden>
+  <div class="page-head"><h1>Профайл</h1></div>
+  <div id="profile-out"></div>
+</div>
+
+<!-- ===== Тохиргоо ===== -->
+<div class="wrap view page" data-view="settings" hidden>
+  <div class="page-head"><h1>Тохиргоо</h1><p>Энэ төхөөрөмж дээр хадгалагдана.</p></div>
+  <div id="settings-out"></div>
+</div>
+
 <div class="modal" id="modal" hidden>
   <div class="modal-box" id="modal-box" role="dialog" aria-modal="true" aria-label="Багц">
     <button class="modal-x" id="modal-x" type="button" aria-label="Хаах">×</button>
@@ -451,7 +555,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 "use strict";
 const API="https://forex-ai-analyzer-3.onrender.com";
 const TF_SEC={"1m":60,"5m":300,"15m":900,"30m":1800,"1h":3600,"4h":14400,"1d":86400};
-const C={bg:"#131722",grid:"rgba(42,46,57,.55)",axis:"#B2B5BE",text:"#D1D4DC",bull:"#089981",bear:"#F23645",
+const C={bg:"#0B0B0D",grid:"rgba(48,46,52,.5)",axis:"#B9B3A6",text:"#E7E3DA",bull:"#089981",bear:"#F23645",
   fvg:"#5B8DEF",liq:"#E0A84A",struct:"#B39DDB",entry:"#D1D4DC"};
 const FUTURE=16;          // empty bars on the right for the forecast
 const CHART_N=1000;       // candles loaded with the chart; older ones load while scrolling back
@@ -797,7 +901,7 @@ function draw(){
       const hU=new Date(p[i].t*1000).getUTCHours();
       const lon=hU>=7&&hU<16,ny=hU>=12&&hU<21;
       if(!lon&&!ny)continue;
-      ctx.fillStyle=lon&&ny?"rgba(98,70,215,.06)":lon?"rgba(41,98,255,.045)":"rgba(156,39,176,.045)";
+      ctx.fillStyle=lon&&ny?"rgba(98,70,215,.06)":lon?"rgba(212,165,55,.04)":"rgba(156,39,176,.045)";
       ctx.fillRect(x(i)-barW/2,top,barW+.5,plotH);
     }
   }
@@ -1007,9 +1111,9 @@ function draw(){
       lv.forEach(([v,col,lab])=>{
         const yy=Math.round(y(v))+.5;
         const t=`${lab} ${fmt(v)}`,tw=ctx.measureText(t).width+10,tx=Math.max(left+2,xe-tw);
-        ctx.fillStyle=col==="#B2B5BE"?"#2962FF":col;
+        ctx.fillStyle=col==="#B2B5BE"?"#D4A537":col;
         ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tx,yy-8,tw,16,3);else ctx.rect(tx,yy-8,tw,16);ctx.fill();
-        ctx.fillStyle="#fff";ctx.fillText(t,tx+5,yy+4);
+        ctx.fillStyle=col==="#B2B5BE"?"#17120A":"#fff";ctx.fillText(t,tx+5,yy+4);
       });
     }
     // labels on candles (1m-30m charts show the 1H signals: "BUY 1H")
@@ -1091,7 +1195,7 @@ function draw(){
 
   // price axis
   ctx.fillStyle=C.bg;ctx.fillRect(left+plotW,0,right,h);
-  ctx.strokeStyle="#2A2E39";ctx.beginPath();ctx.moveTo(left+plotW+.5,0);ctx.lineTo(left+plotW+.5,h);ctx.stroke();
+  ctx.strokeStyle="#26252A";ctx.beginPath();ctx.moveTo(left+plotW+.5,0);ctx.lineTo(left+plotW+.5,h);ctx.stroke();
   ctx.font="11px Inter, Arial";ctx.fillStyle=C.axis;
   for(let k=0;k<=6;k++){const val=max-(max-min)*k/6;ctx.fillText(fmt(val),left+plotW+6,top+plotH*k/6+4);}
   const sec=TF_SEC[S.tf];
@@ -1105,7 +1209,7 @@ function draw(){
   }
   // time axis
   ctx.fillStyle=C.bg;ctx.fillRect(0,top+plotH,w,h-top-plotH);
-  ctx.strokeStyle="#2A2E39";ctx.beginPath();ctx.moveTo(0,top+plotH+.5);ctx.lineTo(left+plotW,top+plotH+.5);ctx.stroke();
+  ctx.strokeStyle="#26252A";ctx.beginPath();ctx.moveTo(0,top+plotH+.5);ctx.lineTo(left+plotW,top+plotH+.5);ctx.stroke();
   ctx.font="11px Inter, Arial";ctx.fillStyle=C.axis;
   const MON=["1-р","2-р","3-р","4-р","5-р","6-р","7-р","8-р","9-р","10-р","11-р","12-р"];
   const slotTime=i=>i<n?p[i].t:p[n-1].t+(i-n+1)*sec;
@@ -1533,6 +1637,7 @@ async function loadNews(){
     }catch(_){/* try the next source */}
   }
   renderNews();refreshPlan();
+  if(document.body.dataset.view==="news")renderNewsPage();
 }
 function renderNews(){
   const el=$("news-out"),now=Date.now()/1000;
@@ -1692,6 +1797,7 @@ function renderAccess(){
     b.title="Нэвтрэх / бүртгүүлэх";
   }
   ["signal-card","plan-card"].forEach(id=>{if(i)$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
+  if(document.body.dataset.view==="profile")renderProfile();
 }
 const NET_ERR="Сервертэй холбогдсонгүй. Render сервер сэрэхэд 30–60 секунд болж магадгүй, дахин оролдоно уу.";
 function setSession(token,user){
@@ -1779,7 +1885,7 @@ const VIEWS={
     <div class="acct" style="margin-bottom:14px"><span>Таны бүртгэл</span><b>${esc(who(ACCESS.user))}</b></div>
     <ol class="steps">
       <li>Доорх данс руу <b>${mnt(v.price)}</b> шилжүүлнэ. Гүйлгээний утга: <b>${esc(who(ACCESS.user))} ${v.name.toUpperCase()}</b></li>
-      <li>Төлбөрийн баримтаа ${PAY.contact?`<a href="${esc(PAY.contact)}" target="_blank" rel="noopener" style="color:#7FA2FF">${esc(PAY.contactLabel||PAY.contact)}</a>`:"бидэнд"} илгээнэ.</li>
+      <li>Төлбөрийн баримтаа ${PAY.contact?`<a href="${esc(PAY.contact)}" target="_blank" rel="noopener" style="color:var(--gold-text)">${esc(PAY.contactLabel||PAY.contact)}</a>`:"бидэнд"} илгээнэ.</li>
       <li>Бид таны бүртгэлд багцыг идэвхжүүлнэ. Нэвтэрсэн байхад сигнал автоматаар нээгдэнэ.</li>
     </ol>
     ${has?`<div class="paybox">
@@ -1944,10 +2050,187 @@ function openAdminFromHash(){
 }
 window.addEventListener("hashchange",openAdminFromHash);
 
+/* ---------- Sections: chart, news, lessons, profile, settings ---------- */
+const VIEW_IDS=["chart","news","learn","profile","settings"];
+function showView(v,push=true){
+  if(!VIEW_IDS.includes(v))v="chart";
+  document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));
+  document.body.dataset.view=v;
+  if(v==="news")renderNewsPage();
+  else if(v==="learn")renderLearn();
+  else if(v==="profile")renderProfile();
+  else if(v==="settings")renderSettings();
+  else requestDraw();
+  if(push){const want=v==="chart"?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
+  window.scrollTo(0,0);
+}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)showView(b.dataset.view);});
+window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEW_IDS.includes(v))showView(v,false);});
+
+/* News page: the whole week, by day, with a short note on what each release means */
+const NEWS_HINT=[
+  [/non-?farm|nfp/i,"Хөдөө аж ахуйн бус ажлын байр. Хүлээлтээс их гарвал доллар чангарч, алт ихэвчлэн унадаг."],
+  [/unemployment rate/i,"Ажилгүйдлийн түвшин. Өсвөл эдийн засаг суларч байгааг илтгэж, долларт сөрөг."],
+  [/unemployment claims|jobless/i,"Долоо хоногийн ажилгүйдлийн тэтгэмжийн өргөдөл. Олон байвал долларт сөрөг."],
+  [/core cpi|^cpi|consumer price/i,"Инфляци (CPI). Өндөр гарвал ХНС хүүгээ өндөр барина гэж үзэж доллар чангардаг."],
+  [/core pce|pce price/i,"ХНС-ийн хамгийн их анхаардаг инфляцийн үзүүлэлт."],
+  [/ppi|producer price/i,"Үйлдвэрлэгчийн үнийн индекс. Цаашдын инфляцийн дохио."],
+  [/fomc|federal funds|interest rate|fed chair|powell/i,"ХНС-ийн бодлогын хүүний шийдвэр, мэдэгдэл. Зах зээл хамгийн хүчтэй хөдөлдөг үйл явдал."],
+  [/gdp/i,"ДНБ-ий өсөлт. Хүлээлтээс сайн гарвал долларт эерэг."],
+  [/retail sales/i,"Жижиглэн худалдаа. Өрхийн зарцуулалтын хүчийг харуулна."],
+  [/ism|pmi/i,"Бизнесийн идэвхийн индекс. 50-иас дээш бол тэлж байна."],
+  [/jolts|job openings/i,"Нээлттэй ажлын байрны тоо. Хөдөлмөрийн зах зээлийн халалт."],
+  [/consumer sentiment|consumer confidence/i,"Хэрэглэгчийн итгэл. Ирээдүйн зарцуулалтын дохио."],
+];
+const newsHint=t=>{const m=NEWS_HINT.find(([re])=>re.test(t));return m?m[1]:"";};
+function renderNewsPage(){
+  const el=$("news-page"),now=Date.now()/1000;
+  if(!S.news.length){el.innerHTML=`<p class="note">Энэ долоо хоногийн мэдээ ачаалагдаагүй байна. Түр хүлээгээд дахин орно уу.</p>`;return;}
+  const days={};
+  S.news.forEach(e=>{const d=new Date(e.time*1000),k=d.toDateString();(days[k]=days[k]||{d,items:[]}).items.push(e);});
+  el.innerHTML=Object.values(days).map(({d,items})=>`<div class="day-h">${d.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"})}${d.toDateString()===new Date().toDateString()?'<span class="pill">Өнөөдөр</span>':""}</div>`+
+    items.map(e=>{
+      const t=new Date(e.time*1000),mins=(e.time-now)/60,hint=newsHint(e.title);
+      const cls=mins<-60?" past":Math.abs(mins)<=30?" soon":"";
+      return `<div class="ev${cls}"><time>${t.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false})}</time>
+        <div><b>${esc(e.title)}${Math.abs(mins)<=30?'<span class="pill">Одоо</span>':""}</b>${hint?`<p>${hint}</p>`:""}</div>
+        <div class="nums">${e.forecast?`Таамаг ${esc(e.forecast)}<br>`:""}${e.previous?`Өмнөх ${esc(e.previous)}`:""}</div></div>`;
+    }).join("")).join("");
+}
+
+/* Lessons */
+const LESSONS=[
+ {g:"Анхан шат",t:"Forex гэж юу вэ?",s:"Валют, алт, крипто хэрхэн арилжаалагддаг",b:`
+  <p>Forex бол валютуудыг хооронд нь солилцдог дэлхийн хамгийн том зах. Ханш нь <b>хос</b>-оор илэрхийлэгдэнэ: <b>EURUSD = 1.0900</b> гэвэл 1 евро 1.09 доллартай тэнцэнэ гэсэн үг.</p>
+  <ul><li><b>XAUUSD</b>: 1 унц алтны үнэ доллараар.</li><li><b>BTCUSD</b>: 1 биткойны үнэ доллараар.</li><li><b>EURUSD</b>: 1 еврогийн үнэ доллараар.</li></ul>
+  <p>Үнэ өснө гэж бодвол <b>BUY</b> (худалдан авах), унана гэж бодвол <b>SELL</b> (зарах) хийнэ. Аль ч чиглэлд ашиг олж болно.</p>
+  <p>Зах даваа гаригийн өглөөнөөс бямба гаригийн өглөө хүртэл (Монголын цагаар) 24 цаг ажиллана. Хамгийн идэвхтэй нь Лондон (15:00–00:00) болон Нью-Йорк (20:00–05:00) сешн.</p>`},
+ {g:"Анхан шат",t:"Pip, лот, leverage",s:"Ашиг алдагдлыг хэрхэн тооцох вэ",b:`
+  <p><b>Лот</b> бол арилжааны хэмжээ. 1 стандарт лот нь алтанд 100 унц, EURUSD-д 100,000 евро. 0.01 лот = микро лот.</p>
+  <div class="ex">Жишээ: XAUUSD-ийг 0.10 лотоор (10 унц) авсан. Үнэ $5 өсвөл ашиг = 10 × $5 = <b>$50</b>.</div>
+  <p><b>Pip</b> бол үнийн хамгийн жижиг нэгж. EURUSD-д 0.0001, алтанд ихэвчлэн 0.10.</p>
+  <p><b>Leverage</b> (хөшүүрэг) нь бага мөнгөөр том хэмжээ арилжих боломж олгоно. Энэ нь ашгийг ч, алдагдлыг ч адилхан томруулдаг. Leverage өндөр байх тусам лотоо жижиг барих хэрэгтэй.</p>`},
+ {g:"Анхан шат",t:"Эрсдэлийн удирдлага",s:"Хамгийн чухал хичээл",b:`
+  <p>Ашигтай трейдерүүд бүх арилжаагаа хождоггүй. Тэд <b>алдахдаа бага, хожихдоо их</b> авдаг.</p>
+  <ul><li>Нэг арилжаанд балансын <b>1–2%</b>-иас илүүг эрсдэлд бүү оруул.</li><li>Stop loss-ийг <b>заавал</b> тавь, алдагдал руу хэзээ ч бүү зөө.</li><li>Өдөрт 3 удаа эсвэл балансын 3%-ийг алдвал тэр өдөртөө зогс.</li></ul>
+  <div class="ex">Жишээ: баланс $1,000, эрсдэл 1% = $10. SL entry-ээс $5 зайтай бол лот = $10 ÷ ($5 × 100 унц) = <b>0.02 лот</b>. Сайтын лот тооцоолуур үүнийг автоматаар бодно.</div>`},
+ {g:"Анхан шат",t:"Сэтгэл зүй ба сахилга бат",s:"Айдас, шунал, өшөө авах арилжаа",b:`
+  <p>Ихэнх хүмүүс стратегиас биш, <b>сэтгэл хөдлөлөөс</b> болж алддаг.</p>
+  <ul><li>Алдсаныхаа дараа "буцааж авна" гэж том лотоор бүү ор.</li><li>Ашигтай арилжааг хэт эрт бүү хаа, төлөвлөгөөгөө дага.</li><li>Арилжаа бүрээ журналд тэмдэглэ: яагаад орсон, юу болсон.</li><li>Сигнал байхгүй үед хүлээх нь бас шийдвэр.</li></ul>`},
+ {g:"Техник шинжилгээ",t:"Trend ба EMA",s:"Зах аль чиглэлд явж байгааг таних",b:`
+  <p><b>Өсөх trend</b>: өндөрлөг, намхан цэгүүд нь ахиж байна. <b>Буурах trend</b>: эсрэгээрээ.</p>
+  <p><b>EMA</b> (exponential moving average) нь сүүлийн үнийн дундаж. Энэ сайт EMA20 ба EMA50-ийг ашиглана:</p>
+  <ul><li>EMA20 &gt; EMA50 ба үнэ дээр нь бол өсөх хандлага.</li><li>EMA20 &lt; EMA50 бол буурах хандлага.</li></ul>
+  <p>Дээд timeframe (H4, D1) чиглэл хамгийн хүчтэй. 5m дээр SELL харагдаж байсан ч D1 өсөж байвал тэр SELL сул.</p>`},
+ {g:"Техник шинжилгээ",t:"Support ба Resistance",s:"Үнэ хаана зогсож, эргэдэг вэ",b:`
+  <p><b>Support</b> бол үнэ унахдаа зогсож эргэдэг түвшин, <b>resistance</b> бол өсөхдөө зогсдог түвшин.</p>
+  <ul><li>Олон удаа хүрсэн түвшин илүү хүчтэй.</li><li>Эвдэрсэн resistance ихэвчлэн support болдог (мөн эсрэгээрээ).</li><li>Бөөрөнхий тоо (3,600, 1.1000) ч бас түвшин болдог.</li></ul>`},
+ {g:"Smart Money (SMC)",t:"BOS ба CHoCH",s:"Бүтэц эвдрэх, чиг хандлага эргэх",b:`
+  <p><b>BOS</b> (Break of Structure): лаа сүүлийн swing high-ийн дээр (эсвэл low-ийн доор) <b>хаагдвал</b>, trend үргэлжилж байна.</p>
+  <p><b>CHoCH</b> (Change of Character): өсөж байсан зах сүүлийн swing low-оо доош эвдвэл (эсвэл эсрэгээрээ), trend эргэж эхэлж магадгүй гэсэн анхны дохио.</p>
+  <div class="ex">Сайтын график дээр: шулуун зураас = BOS, тасархай = CHoCH. Ногоон нь өсөх, улаан нь буурах эвдрэл. Зөвхөн хаагдсан лаагаар тэмдэглэгддэг тул дараа нь өөрчлөгдөхгүй.</div>`},
+ {g:"Smart Money (SMC)",t:"Order Block",s:"Том тоглогчид орсон бүс",b:`
+  <p><b>Order block</b> бол бүтэц эвдэрсэн хүчтэй хөдөлгөөн эхэлсэн лаа. Банк, фонд тэнд том захиалга өгсөн байх магадлалтай тул үнэ буцаж ирэхэд дахин хариу үйлдэл үзүүлдэг.</p>
+  <ul><li><b>Bull OB</b> (ногоон хайрцаг): үнэ буцаж бууж ирэхэд BUY хайх бүс.</li><li><b>Bear OB</b> (улаан хайрцаг): үнэ буцаж өсөж ирэхэд SELL хайх бүс.</li><li>Лаа OB-ийн цаад талаар хаагдвал тэр OB хүчингүй болж графикаас арилна.</li><li>Бүдэг харагдаж байвал үнэ аль хэдийн хүрсэн, хүч нь суларсан.</li></ul>`},
+ {g:"Smart Money (SMC)",t:"Liquidity ба Sweep",s:"Stop loss-ууд хаана цуглардаг вэ",b:`
+  <p>Олон хүн stop loss-оо тодорхой өндөрлөг, намхан цэгийн цаана тавьдаг. Тэр бүсийг <b>liquidity</b> гэнэ.</p>
+  <ul><li><b>BSL</b>: swing high-ийн дээрх худалдан авах liquidity. <b>SSL</b>: swing low-ийн доорх зарах liquidity.</li><li><b>EQH / EQL</b>: бараг ижил хоёр оргил / ёроол. Тэнд маш олон stop цугларсан байдаг.</li><li><b>Sweep (✕)</b>: үнэ тэр түвшнийг сүүдрээрээ давж stop-уудыг цохиод буцаж хаагдах. Ихэвчлэн эсрэг чиглэлийн хөдөлгөөний эхлэл болдог.</li></ul>
+  <p>LIT стратеги яг үүн дээр суурилна: sweep → CHoCH баталгаа → entry.</p>`},
+ {g:"Энэ сайтыг ашиглах",t:"Сигнал унших ба арилжаа хийх",s:"Entry, SL, TP1, TP2",b:`
+  <ul><li><b>BUY / SELL</b> шошго гарсан лааны хаалтын үнэ = <b>Entry</b>.</li><li><b>SL</b>: сүүлийн swing-ийн цаана. Үнэ тэнд хүрвэл гарна.</li><li><b>TP1</b>-д хүрэхэд позицын 1/3-ийг хааж, SL-ийг entry рүү зөөнө. Ингэснээр үлдсэн хэсэг эрсдэлгүй болно.</li><li><b>TP2</b> (3R) хүртэл үлдсэнийг барина.</li></ul>
+  <div class="ex">Дохио гарсан ч USD мэдээ 30 минутын дотор байвал, эсвэл үнэ entry-ээс хэт холдсон бол орохгүй. "Мэдээ" хэсгээ шалгаж хэвшээрэй.</div>
+  <p>Сигнал нь техник шинжилгээнд үндэслэсэн бөгөөд ашиг баталгаажуулахгүй. Эхлээд <b>демо данс</b> дээр туршаарай.</p>`},
+];
+const learnDone=()=>{try{return new Set(JSON.parse(localStorage.getItem("fxa_lessons")||"[]"));}catch(_){return new Set();}};
+function renderLearn(){
+  const done=learnDone();let g="";
+  $("learn-out").innerHTML=LESSONS.map((l,i)=>{
+    const head=l.g!==g?`<div class="lesson-group">${(g=l.g)}</div>`:"";
+    return head+`<details class="lesson${done.has(i)?" done":""}" data-l="${i}"><summary><span class="l-num">${done.has(i)?"✓":i+1}</span><span class="l-title"><b>${l.t}</b><span>${l.s}</span></span></summary><div class="l-body">${l.b}
+      <button class="btn ${done.has(i)?"btn-ghost":"btn-primary"}" style="width:auto" type="button" data-done="${i}">${done.has(i)?"Уншаагүй болгох":"Уншлаа ✓"}</button></div></details>`;
+  }).join("");
+  $("learn-bar").style.width=(done.size/LESSONS.length*100)+"%";
+  $("learn-count").textContent=`${done.size} / ${LESSONS.length}`;
+}
+$("learn-out").addEventListener("click",e=>{
+  const b=e.target.closest("[data-done]");if(!b)return;
+  const i=Number(b.dataset.done),d=learnDone();
+  if(d.has(i))d.delete(i);else d.add(i);
+  try{localStorage.setItem("fxa_lessons",JSON.stringify([...d]));}catch(_){}
+  const open=[...document.querySelectorAll("details.lesson[open]")].map(x=>Number(x.dataset.l)).filter(x=>x!==i||d.has(i)===false);
+  renderLearn();
+  open.forEach(k=>{const el=document.querySelector(`details.lesson[data-l="${k}"]`);if(el)el.open=true;});
+  if(d.has(i)){const nx=document.querySelector(`details.lesson[data-l="${i+1}"]`);if(nx){nx.open=true;nx.scrollIntoView({behavior:"smooth",block:"start"});}}
+});
+
+/* Profile */
+function renderProfile(){
+  const el=$("profile-out"),u=ACCESS.user,i=ACCESS.info;
+  if(!u&&!i){
+    el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">?</div><div><b>Нэвтрээгүй байна</b><span>Багцаа хадгалж, бүх төхөөрөмж дээрээ ашиглахын тулд нэвтэрнэ үү.</span></div></div>
+      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="login">Нэвтрэх</button><button class="btn btn-ghost" type="button" data-open="register">Бүртгүүлэх</button></div></div>`;
+    return;
+  }
+  const name=u?who(u):"Хуучин код";
+  const total=i?Math.max(i.days_left,30):30,pct=i?Math.min(100,Math.round(i.days_left/total*100)):0;
+  el.innerHTML=`<div class="stack"><div class="card"><div class="prof-top"><div class="avatar">${esc((name[0]||"?").toUpperCase())}</div><div><b>${esc(name)}</b><span>${u?(u.email?"Имэйлээр бүртгүүлсэн":"Утсаар бүртгүүлсэн"):"Кодоор нэвтэрсэн"}</span></div></div>
+    <div class="plan-big${i?"":" none"}"><div class="lbl">Багц</div><div class="nm">${i?esc(i.name.toUpperCase()):"Багцгүй"}</div>
+      <div class="meta">${i?`${i.expires} хүртэл · <b style="color:#fff">${i.days_left}</b> хоног үлдсэн · ${PLANS[i.plan]?PLANS[i.plan].speed:""}`:"BUY/SELL сигнал, арилжааны төлөвлөгөө харахын тулд багц сонгоно уу."}</div>
+      ${i?`<div class="progress-bar" style="margin-top:12px"><i style="width:${pct}%"></i></div>`:""}</div>
+    <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="plans">${i?"Сунгах / солих":"Багц сонгох"}</button>${u?'<button class="btn btn-ghost" type="button" data-open="password">Нууц үг солих</button>':""}<button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>
+    <div class="card"><div class="card-head"><h2>Тусламж</h2></div><p class="note" style="font-size:13px">Төлбөр, багц, нууц үгтэй холбоотой асуудлаар ${PAY.contact?`<a href="${esc(PAY.contact)}" target="_blank" rel="noopener" style="color:var(--gold-text)">${esc(PAY.contactLabel||PAY.contact)}</a>`:"бидэнтэй"} холбогдоно уу. Нууц үгээ мартсан бол шинээр тохируулж өгнө.</p></div></div>`;
+}
+
+/* Settings */
+const PREF_KEY="fxa_prefs";
+const PREFS=(()=>{try{return Object.assign({tf:"5m",news:true,sess:false},JSON.parse(localStorage.getItem(PREF_KEY)||"{}"));}catch(_){return {tf:"5m",news:true,sess:false};}})();
+const savePrefs=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(PREFS));}catch(_){}};
+const sw=(id,on)=>`<button class="switch" type="button" role="switch" id="${id}" aria-checked="${on}"></button>`;
+function renderSettings(){
+  $("settings-out").innerHTML=`<div class="stack">
+  <div class="card"><div class="card-head"><h2>График</h2></div>
+    <div class="set-row"><div><b>Үндсэн хэрэгсэл</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-sym">${Object.entries(SYM).map(([k,v])=>`<option value="${k}"${k===S.symbol?" selected":""}>${v.name}</option>`).join("")}</select></div>
+    <div class="set-row"><div><b>Үндсэн timeframe</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-tf">${["1m","5m","15m","30m","1h","4h","1d"].map(t=>`<option value="${t}"${t===PREFS.tf?" selected":""}>${t.toUpperCase()}</option>`).join("")}</select></div>
+    <div class="set-row"><div><b>SMC тэмдэглэгээ</b><span>Order block, BOS / CHoCH, liquidity</span></div>${sw("st-smc",S.smcOn)}</div>
+    <div class="set-row"><div><b>Мэдээний шугам</b><span>Томоохон USD мэдээг график дээр харуулах</span></div>${sw("st-news",S.smcShow.news)}</div>
+    <div class="set-row"><div><b>Сешн тодруулах</b><span>Лондон, Нью-Йоркийн цагийг өнгөөр</span></div>${sw("st-sess",S.smcShow.sess)}</div>
+  </div>
+  <div class="card"><div class="card-head"><h2>Данс ба эрсдэл</h2></div>
+    <div class="set-row"><div><b>Балансын хэмжээ ($)</b><span>Лот тооцоолоход ашиглана</span></div><input id="st-bal" type="number" min="0" step="any" inputmode="decimal" value="${ACC.balance>0?Number(ACC.balance).toFixed(2):""}" placeholder="1000"></div>
+    <div class="set-row"><div><b>Нэг арилжааны эрсдэл (%)</b><span>Зөвлөмж: 1–2%</span></div><input id="st-risk" type="number" min="0.1" max="10" step="0.1" inputmode="decimal" value="${ACC.riskPct||1}"></div>
+    <div class="saved" id="st-saved" role="status"></div>
+  </div>
+  <div class="card"><div class="card-head"><h2>Бусад</h2></div>
+    <div class="set-row"><div><b>Хичээлийн явц</b><span>Уншсан тэмдэглэгээг арилгах</span></div><button class="btn btn-ghost" type="button" id="st-reset-learn">Арилгах</button></div>
+    <div class="set-row"><div><b>Хувилбар</b><span>Forex AI Analyzer</span></div><span class="mono">${esc(location.host)}</span></div>
+  </div></div>`;
+}
+function flashSaved(){const s=$("st-saved");if(!s)return;s.textContent="Хадгаллаа ✓";clearTimeout(flashSaved.t);flashSaved.t=setTimeout(()=>{s.textContent="";},1400);}
+$("settings-out").addEventListener("click",e=>{
+  const t=e.target.closest(".switch,#st-reset-learn");if(!t)return;
+  if(t.id==="st-reset-learn"){try{localStorage.removeItem("fxa_lessons");}catch(_){}t.textContent="Арилгалаа ✓";return;}
+  const on=t.getAttribute("aria-checked")!=="true";t.setAttribute("aria-checked",String(on));
+  if(t.id==="st-smc"){S.smcOn=on;try{localStorage.setItem("fxa_smc",on?"1":"0");}catch(_){}$("smc-toggle").setAttribute("aria-pressed",String(on));}
+  if(t.id==="st-news"){S.smcShow.news=PREFS.news=on;savePrefs();}
+  if(t.id==="st-sess"){S.smcShow.sess=PREFS.sess=on;savePrefs();}
+  requestDraw();
+});
+$("settings-out").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="st-sym"){const b=document.querySelector(`#sym-switch button[data-sym="${t.value}"]`);if(b)b.click();}
+  else if(t.id==="st-tf"){PREFS.tf=t.value;savePrefs();const b=document.querySelector(`#tf-pills button[data-tf="${t.value}"]`);if(b)b.click();}
+  else if(t.id==="st-bal"){const v=num(t.value);if(v>0){ACC.balance=v;$("in-balance").value=v.toFixed(2);}}
+  else if(t.id==="st-risk"){ACC.riskPct=clamp(num(t.value)||1,0.1,10);t.value=ACC.riskPct;$("in-risk").value=ACC.riskPct;}
+  else return;
+  if(t.id==="st-bal"||t.id==="st-risk"){saveAcc();renderPlan();renderJournal();}
+  flashSaved();
+});
+
 /* ---------- Wiring ---------- */
 $("tf-pills").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tf]");if(!b)return;
-  S.tf=b.dataset.tf;S.candles=[];S.anim=null;S.sigRaw=null;S.hist=newHist();remapSignals();
+  S.tf=b.dataset.tf;PREFS.tf=S.tf;savePrefs();S.candles=[];S.anim=null;S.sigRaw=null;S.hist=newHist();remapSignals();
   [...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
   view.count=defaultCount();view.offset=defaultOffset();draw();loadChart();
 });
@@ -1996,12 +2279,15 @@ if(window.ResizeObserver)new ResizeObserver(requestDraw).observe(document.queryS
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Number.isFinite(S.price)){S.anim=null;startAnim(S.price,200);}});
 
 initAccountUI();
+S.smcShow.news=PREFS.news;S.smcShow.sess=PREFS.sess;
+if(PREFS.tf!==S.tf&&TF_SEC[PREFS.tf]){S.tf=PREFS.tf;[...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.tf===S.tf)));}
 view.count=defaultCount();view.offset=defaultOffset();
 applySymbolUI();
 renderAccess();renderSigStats();
 renderMTF();renderPlan();
 draw();
 if(S.symbol!=="xau"||goldMarketOpen())wsStart();
+showView(VIEW_IDS.includes(location.hash.slice(1))?location.hash.slice(1):"chart",false);
 openAdminFromHash();
 loadData();
 if(ACCESS.token||ACCESS.code){
