@@ -51,7 +51,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.11.30-accounts2"
+APP_VERSION = "2026.11.30-accounts2-signals2"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -1066,32 +1066,41 @@ def signals(request: Request, symbol: str = "xau", interval: str = "5m", strateg
     if strategy not in STRATEGIES:
         raise HTTPException(status_code=400, detail="Use strategy=trend, lit or london")
     limit = max(60, min(int(limit), 1500))
+    src = engine.SOURCE_TF.get(interval)
+    live = engine.note_for(symbol, interval, strategy) is None     # this chart gets signals
     try:
         points = _clean_points(get_candles(interval, symbol, pages_needed(interval, limit))[-limit:])
-        h1 = h4 = None
-        if interval in engine.HTF_TFS and strategy != "london":
-            h1 = _clean_points(get_candles("1h", symbol, pages_needed("1h", 500))[-500:])[:-1]   # closed H1 candles
-        if interval in engine.H4_TFS and strategy != "london":
+        h1 = h4 = d1 = None
+        if live and src != interval:                   # 1m-30m charts show the 1H signals
+            h1 = _clean_points(get_candles("1h", symbol, pages_needed("1h", 600))[-600:])[:-1]   # closed H1 candles
+        if live and src in engine.H4_TFS:
             h4 = _clean_points(get_candles("4h", symbol, pages_needed("4h", 300))[-300:])[:-1]   # closed H4 candles
+        if live:
+            d1 = _clean_points(get_candles("1d", symbol, pages_needed("1d", 300))[-300:])[:-1]   # closed daily candles
     except Exception as exc:
         print(f"signals {symbol} {interval} failed: {type(exc).__name__}: {exc}")
         raise HTTPException(status_code=502, detail=f"Candle data unavailable ({type(exc).__name__})")
 
     key = (symbol, interval, strategy, limit, plan["share"],
            points[-1]["t"] if points else 0, points[-1]["c"] if points else 0,
-           h1[-1]["t"] if h1 else 0, h4[-1]["t"] if h4 else 0)
+           h1[-1]["t"] if h1 else 0, h4[-1]["t"] if h4 else 0, d1[-1]["t"] if d1 else 0)
     now = time.time()
     with SIGNAL_CACHE_LOCK:
         hit = SIGNAL_CACHE.get(key)
     if hit and now - hit[0] < 10:
         result = hit[1]
     else:
-        result = engine.compute(points, interval, symbol, strategy, h1=h1, share=plan["share"], h4=h4)
+        try:
+            result = engine.compute(points, interval, symbol, strategy, h1=h1, share=plan["share"], h4=h4, d1=d1)
+        except ValueError as exc:
+            print(f"signals {symbol} {interval} {strategy}: {exc}")
+            raise HTTPException(status_code=502, detail="Signal filters unavailable (higher-timeframe candles)")
         with SIGNAL_CACHE_LOCK:
             if len(SIGNAL_CACHE) > 200:
                 SIGNAL_CACHE.clear()
             SIGNAL_CACHE[key] = (now, result)
     return {"symbol": SYMBOLS[symbol]["name"], "interval": interval, "strategy": strategy,
             "plan": plan["plan"], "share_pct": round(plan["share"] * 100),
-            "from": points[0]["t"] if points else None, "candles": len(points), **result}
+            "candles": len(points), **result,
+            "from": result.get("from") or (points[0]["t"] if points else None)}
 

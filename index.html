@@ -336,9 +336,9 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
       </div>
       <div class="toolbar-right">
         <div class="seg" role="group" aria-label="Стратеги" id="strat-pills">
-          <button type="button" data-strat="trend" aria-pressed="true" title="EMA/MACD/RSI · H1 ба H4 чиглэл · хөөж орохгүй">Trend</button>
-          <button type="button" data-strat="london" aria-pressed="false" title="Азийн range-ийн Лондоны breakout (зөвхөн алт)">London</button>
-          <button type="button" data-strat="lit" aria-pressed="false" title="Liquidity sweep → CHoCH баталгаа · H1 ба H4 чиглэл · EMA20-оос хэт холдсон үед орохгүй">LIT</button>
+          <button type="button" data-strat="trend" aria-pressed="true" title="EMA/MACD/RSI · 1H ба 4H · өдрийн ба H4 чиглэлээр · хөөж орохгүй · BTCUSD, XAUUSD">Trend</button>
+          <button type="button" data-strat="london" aria-pressed="false" title="Азийн range-ийн Лондоны breakout (алт) · сигнал түр зогссон: туршилтад тогтвортой ашиг өгөөгүй">London</button>
+          <button type="button" data-strat="lit" aria-pressed="false" title="Liquidity sweep → CHoCH баталгаа · 1H ба 4H · өдрийн чиглэлээр · зөвхөн XAUUSD">LIT</button>
         </div>
         <span class="vsep" aria-hidden="true"></span>
         <button type="button" class="tog" id="smc-toggle" aria-pressed="true" title="Order block, BOS / CHoCH, liquidity">SMC</button>
@@ -356,7 +356,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 
   <div class="side">
     <section class="card signal-card WAIT" id="signal-card" data-locked>
-      <div class="card-head"><h2>Нийт дохио</h2><span class="agree-n" id="agree-n">– / 3</span></div>
+      <div class="card-head"><h2>Чиглэлийн тойм</h2><span class="agree-n" id="agree-n">– / 3</span></div>
       <div class="lock">
         <div class="lock-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
         <b>BUY / SELL сигнал</b><span>Premium, Pro, Elite багцтай хэрэглэгчид харагдана.</span>
@@ -375,6 +375,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
       </div>
       <div class="mtf" id="mtf" aria-label="Timeframe бүрийн чиг хандлага"></div>
       <p class="reason" id="reason"></p>
+      <p class="note" style="margin:6px 0 0;font-size:11px">5m · 15m · 1H-ийн чиглэл. Арилжааны сигнал биш: entry, stop, TP-г графикийн BUY/SELL сигналаас авна.</p>
     </section>
 
     <section class="card plan-card" id="plan-card" data-locked>
@@ -422,15 +423,15 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
     <section class="card">
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
-        <li><span>Нийт дохио <b>BUY</b> эсвэл <b>SELL</b>, дор хаяж 2/3 timeframe тохирсон үед л орно.</span></li>
-        <li><span>H1 ба H4-ийн чиглэлийн <b>эсрэг</b> орохгүй.</span></li>
+        <li><span>Сигнал зөвхөн <b>1H</b> ба <b>4H</b> дээр гарна: олон жилийн туршилтад ашигтай гарсан нь эдгээр. 1m–30m график дээр 1H сигнал харагдана.</span></li>
+        <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
         <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
+        <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
         <li><span>USD томоохон мэдээний <b>±30 минутад</b> арилжаа нээхгүй.</span></li>
         <li><span>Нэг арилжаанд балансын <b>1–2%</b>-иас илүүг эрсдэлд оруулахгүй.</span></li>
         <li><span>Stop loss-ийг <b>заавал</b> тавина, алдагдал руу хэзээ ч зөөхгүй.</span></li>
-        <li><span><b>TP1</b>-д хагасыг хааж SL-ийг entry рүү зөөнө, үлдсэнийг <b>TP2</b>-д хаана.</span></li>
+        <li><span><b>TP1</b> (0.75R)-д 1/3-ийг хааж SL-ийг entry рүү зөөнө, үлдсэнийг <b>TP2</b> (3R)-д хаана.</span></li>
         <li><span>Өдөрт <b>3</b> удаа эсвэл балансын <b>3%</b>-ийг алдвал тэр өдөртөө зогсоно.</span></li>
-        <li><span><b>1m</b> дээр арилжаа хийхгүй: spread хэт их.</span></li>
       </ol>
     </section>
   </div>
@@ -478,7 +479,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD, EURUSD график дээр BUY / SELL","Сигнал шууд, хоцролтгүй ирнэ","Бүх timeframe: 1m – 1D","Entry, Stop loss, TP1, TP2 түвшин","Trend, LIT, London стратеги","Нийт дохио ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 1H, 4H сигнал","1m–30m график дээр ч 1H сигнал харагдана","Entry, Stop loss, TP1, TP2 түвшин","Trend (BTC, алт), LIT (алт) стратеги","Чиглэлийн тойм ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
 const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
@@ -491,7 +492,7 @@ const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:n
   smcShow:{sess:false,news:true,vol:false,vp:false},  // clean chart: candles, news (no volume)
   smcOn:(()=>{try{return localStorage.getItem("fxa_smc")!=="0";}catch(_){return true;}})(),
   active:true,strategy:(()=>{try{return (v=>["london","lit"].includes(v)?v:"trend")(localStorage.getItem("fxa_strategy"));}catch(_){return "trend";}})(),
-  ranges:[],htfOn:true,h1:[],htf:null,h1At:0,planBlock:null,hist:newHist()};
+  ranges:[],planBlock:null,hist:newHist()};
 function newHist(key=""){return {key,loading:false,done:false,next:null,retryAt:0};}
 const view={count:90,offset:0,yAuto:true,yZoom:1,yShift:0};
 function defaultCount(){                       // ~8 px per candle: about 40 on a phone, 110 on a desktop
@@ -622,30 +623,8 @@ function analyzeSMC(p,L=5){
   return R;
 }
 
-/* ---------- Helpers for the trade plan (signals themselves come from the server) ---------- */
+/* ---------- Chart helpers (signals, stops and targets come from the server) ---------- */
 function emaArr(v,per){const a=2/(per+1);const r=[v[0]];for(let i=1;i<v.length;i++)r.push(a*v[i]+(1-a)*r[i-1]);return r;}
-function buildHTF(h){
-  if(!h||h.length<60)return null;
-  const cl=h.map(c=>c.c),e20=emaArr(cl,20),e50=emaArr(cl,50);
-  return {t:h.map(c=>c.t),dir:h.map((c,i)=>i<50?0:(e20[i]>e50[i]?1:-1))};
-}
-function htfDirAt(t,H){
-  if(!H)return 0;
-  let lo=0,hi=H.t.length-1,k=-1;
-  while(lo<=hi){const m=(lo+hi)>>1;if(H.t[m]+3600<=t){k=m;lo=m+1;}else hi=m-1;}   // last H1 candle closed by time t
-  return k<0?0:H.dir[k];
-}
-/* Stop loss beyond the last swing: lowest low / highest high of the last 10 candles +-0.25 ATR,
-   kept between 0.75 and 3.5 ATR. TP1 = 1R (close half, stop to entry), TP2 = 3R. */
-function structureStop(p,i,dir,atrVal,entry=p[i].c){
-  let ext=dir>0?Infinity:-Infinity;
-  for(let k=Math.max(0,i-9);k<=i;k++)ext=dir>0?Math.min(ext,p[k].l):Math.max(ext,p[k].h);
-  const a=atrVal||Math.abs(p[i].h-p[i].l)||1;
-  let dist=(entry-(ext-dir*0.25*a))*dir;
-  dist=Math.min(Math.max(dist,0.75*a),3.5*a);
-  return entry-dir*dist;
-}
-
 function renderSigStats(){
   const el=$("sig-stats");
   if(!ACCESS.info){
@@ -654,13 +633,14 @@ function renderSigStats(){
   }
   const ev=S.sigEvents||[],st=S.sigStats;
   const lag=ACCESS.info.share_pct<100?`<b>${esc(ACCESS.info.name)}:</b> сигналын ~${ACCESS.info.share_pct}% харагдана · `:"";
-  if(S.strategy==="london"&&S.symbol!=="xau"){el.innerHTML=lag+"London стратеги зөвхөн XAUUSD дээр ажиллана.";return;}
-  if(S.strategy==="london"&&TF_SEC[S.tf]>3600){el.innerHTML=lag+"London стратегийг 5m–1H дээр харна уу.";return;}
   if(S.sigLoading&&!ev.length){el.innerHTML=lag+"Сигнал ачаалж байна…";return;}
-  if(!ev.length||!st){el.innerHTML=lag+"Энэ timeframe дээр сигнал гараагүй байна.";return;}
+  const raw=S.sigRaw;
+  if(raw&&raw.note){el.innerHTML=lag+esc(raw.note);return;}
+  const via=raw&&raw.src&&raw.src!==S.tf?`<b title="1m–30m-ийн өөрийн сигнал олон жилийн туршилтад spread-ийн дараа алдагдалтай гарсан тул энд 1H сигналыг харуулна">${esc(raw.src.toUpperCase())} сигнал</b> · `:"";
+  if(!ev.length||!st){el.innerHTML=lag+via+"Энэ хугацаанд сигнал гараагүй байна.";return;}
   const last=ev[ev.length-1];
   const state=last.result==="open"?"идэвхтэй":last.result==="TP1"?"TP1 авсан":last.result;
-  el.innerHTML=lag+(S.tf==="1m"?`<b class="WAIT">1m:</b> spread өндөр тул эрсдэлтэй · `:"")+
+  el.innerHTML=lag+via+
     `${S.sigRaw&&S.sigRaw.candles?`Сүүлийн ${S.sigRaw.candles} лаанд`:"Энэ график дээр"} <b>${st.n}</b> сигнал · <span class="pos">${st.wins} ✓</span> · <span class="neg">${st.n-st.wins} ✗</span> · нийт <b class="${st.total>=0?"pos":"neg"}">${st.total>=0?"+":""}${st.total}R</b>`+
     ` · Сүүлийнх: <b class="${last.side}">${last.side}${last.strong?"+":""}</b> @ ${fmt(last.entry)} (${state})`;
 }
@@ -669,49 +649,48 @@ function renderSigStats(){
 function newsNear(ts,win=1800){return S.news.find(ev=>Math.abs(ev.time-ts)<=win)||null;}
 function buildPlan(){
   S.planBlock=null;
-  const nn=newsNear(Date.now()/1000);
-  if(nn&&["BUY","SELL"].includes(S.overall)){S.planBlock=`⚠️ ${nn.title} мэдээ ${new Date(nn.time*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}-д гарна (эсвэл саяхан гарсан). Мэдээний ±30 минутад арилжаа нээхгүй.`;return null;}
-  const sig=S.overall;
-  const pts=S.m5;
-  const price=S.lastShown??S.price;
-  if(!["BUY","SELL"].includes(sig)||pts.length<30||!Number.isFinite(price))return null;
-  const dir=sig==="BUY"?1:-1;
-  const hd=S.htfOn?htfDirAt(Date.now()/1000,S.htf):0;
-  if(hd!==0&&hd!==dir){S.planBlock=`${sig} дохио гарсан ч H1-ийн чиглэл ${hd>0?"өсөх":"буурах"} байна. Манай дүрмээр эсрэг чиглэлд орохгүй.`;return null;}
-  const h4=S.mtf&&S.mtf["4h"];
-  if(h4&&h4!==dir){S.planBlock=`${sig} дохио гарсан ч H4-ийн чиглэл ${h4>0?"өсөх":"буурах"} байна. Том трендийн эсрэг орохгүй.`;return null;}
-  const closed=pts.slice(0,-1);
-  const a=atr(closed)||1;
-  const e20=emaArr(closed.map(c=>c.c),20).at(-1);
-  if(Math.abs(price-e20)>1.25*a){S.planBlock=`Үнэ EMA20 (${fmt(e20)})-оос хэт холдсон байна. Хөөж орохгүй: үнэ буцаж ойртохыг хүлээнэ.`;return null;}
-  const sl=structureStop(closed,closed.length-1,dir,a,price),risk=Math.abs(price-sl);
-  return {dir,side:sig,entry:price,sl,tp1:price+dir*risk,tp:price+dir*risk*3,src:"Swing SL · TP1 1R · TP2 3R"};
+  const raw=S.sigRaw;
+  if(raw&&raw.note){S.planBlock=raw.note;return null;}
+  const ev=S.sigEvents||[],e=ev.length?ev[ev.length-1]:null;
+  if(!e||!(e.result==="open"||e.result==="TP1")){
+    S.planBlock=raw?`Одоогоор нээлттэй сигнал алга. Шинэ ${(raw.src||"1h").toUpperCase()} сигнал гарахад entry, stop loss, take profit энд гарна.`:null;
+    return null;
+  }
+  return {dir:e.dir,side:e.side,entry:e.entry,sl:e.sl,tp1:e.tps[0],tp:e.tps[2],t:e.t,tp1Hit:e.result==="TP1",
+    src:(raw.src||S.tf).toUpperCase()};
 }
 
 function renderPlan(){
   const p=S.plan,out=$("plan-out");
   if(!p){
-    out.innerHTML=`<div class="wait-box"><span class="badge WAIT">WAIT</span><span>${S.planBlock?esc(S.planBlock):"Нийт дохио BUY эсвэл SELL болоход entry, stop loss, take profit энд гарна."}</span></div>`;
+    out.innerHTML=`<div class="wait-box"><span class="badge WAIT">WAIT</span><span>${S.planBlock?esc(S.planBlock):"BUY эсвэл SELL сигнал гарахад entry, stop loss, take profit энд гарна."}</span></div>`;
     return;
   }
   const risk=Math.abs(p.entry-p.sl),rr=risk?Math.abs(p.tp-p.entry)/risk:0;
-  let html=`<div class="card-head" style="margin-bottom:4px"><span class="badge ${p.side}">${p.side==="BUY"?"▲":"▼"} ${p.side} · ${SYM[S.symbol].name}</span><span class="sub">R:R 1:${fmt(rr,1)}</span></div>
+  const now=S.lastShown??S.price,rNow=risk&&Number.isFinite(now)?(now-p.entry)*p.dir/risk:null;
+  const when=new Date(p.t*1000).toLocaleString([], {month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  let html=`<div class="card-head" style="margin-bottom:4px"><span class="badge ${p.side}">${p.side==="BUY"?"▲":"▼"} ${p.side} · ${SYM[S.symbol].name} ${esc(p.src)}</span><span class="sub">R:R 1:${fmt(rr,1)}</span></div>
   <div class="rows">
     <div class="big"><span>Entry</span><b>${fmt(p.entry)}</b></div>
-    <div><span>Stop loss</span><b class="neg">${fmt(p.sl)}</b></div>
-    <div><span>TP1 · ½ хаах</span><b class="pos">${fmt(p.tp1)}</b></div>
+    <div><span>Stop loss</span><b class="neg">${fmt(p.tp1Hit?p.entry:p.sl)}${p.tp1Hit?" (entry)":""}</b></div>
+    <div><span>TP1 · ${partLbl()} хаах</span><b class="pos">${fmt(p.tp1)}${p.tp1Hit?" ✓":""}</b></div>
     <div><span>TP2</span><b class="pos">${fmt(p.tp)}</b></div>`;
   if(ACC.balance>0){
-    const L=lotFor(p),half=Math.max(0.01,Math.floor(L.lot/2*100)/100);
+    const L=lotFor(p),part=Math.max(0.01,Math.round(L.lot*sigRules().part*100)/100);
     html+=`<div><span>Лот</span><b>${fmt(L.lot,2)}</b></div>
     <div><span>SL хүрвэл</span><b class="neg">${money(-L.realRisk)}</b></div>
     <div><span>Хоёр TP хүрвэл</span><b class="pos">+${money(L.profit)}</b></div>
   </div>
-  <div class="tip">TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(half,2)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.</div>`;
+  <div class="tip">TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(part,2)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.</div>`;
     if(L.tooSmall)html+=`<div class="warn">${fmt(ACC.riskPct,1)}% эрсдэл 0.01 лотоос бага гарч байна. 0.01 лотоор бодит эрсдэл ${money(L.realRisk)} (${fmt(L.realRisk/ACC.balance*100,1)}%) болно.</div>`;
   }else{
-    html+=`</div><div class="tip">TP1-д хагасыг хааж SL-ийг entry рүү зөө. Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
+    html+=`</div><div class="tip">TP1-д ${partWord()} хааж SL-ийг entry рүү зөө. Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
   }
+  html+=`<div class="tip">Сигнал: ${esc(when)} · ${p.tp1Hit?"TP1 авсан, stop entry дээр":"нээлттэй"}`+
+    (rNow!=null?` · одоогийн үнэ entry-ээс <b class="${rNow>=0?"pos":"neg"}">${rNow>=0?"+":""}${fmt(rNow,2)}R</b>`:"")+`</div>`;
+  if(!p.tp1Hit&&rNow!=null&&rNow>0.3)html+=`<div class="warn">Үнэ entry-ээс ${fmt(rNow,2)}R холдсон. Одоо орвол stop илүү хол, ашиг бага болно: буцаж ойртохыг хүлээх нь дээр.</div>`;
+  const nn=newsNear(Date.now()/1000);
+  if(nn)html+=`<div class="warn">⚠️ ${esc(nn.title)} мэдээ ${new Date(nn.time*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}: мэдээний ±30 минутад шинээр арилжаа нээхгүй.</div>`;
   out.innerHTML=html;
 }
 
@@ -1001,7 +980,7 @@ function draw(){
       hl(xa,xb,ys,"rgba(255,92,108,.95)");
       ctx.lineWidth=1;
       hl(xa,xb,ye,"rgba(91,141,239,.95)");
-      if(S.strategy!=="london")hl(xa,xb,y(e.tps[0]),"rgba(43,212,168,.7)",[4,3]);   // TP1: close half
+      if(S.strategy!=="london")hl(xa,xb,y(e.tps[0]),"rgba(43,212,168,.7)",[4,3]);   // TP1: close a part
     });
   }
 
@@ -1023,7 +1002,7 @@ function draw(){
     if(running&&lastEv.exitI!==undefined){
       const xe=left+plotW-2;
       const lv=S.strategy==="london"?[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[1],C.bull,"TP"]]
-        :[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[0],C.bull,"TP1 ½"],[lastEv.tps[2],C.bull,"TP2"]];
+        :[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[0],C.bull,"TP1 "+partLbl()],[lastEv.tps[2],C.bull,"TP2"]];
       ctx.font="600 10px Inter, Arial";
       lv.forEach(([v,col,lab])=>{
         const yy=Math.round(y(v))+.5;
@@ -1033,11 +1012,12 @@ function draw(){
         ctx.fillStyle="#fff";ctx.fillText(t,tx+5,yy+4);
       });
     }
-    // labels on candles
+    // labels on candles (1m-30m charts show the 1H signals: "BUY 1H")
+    const via=S.sigRaw&&S.sigRaw.src&&S.sigRaw.src!==S.tf?" "+S.sigRaw.src.toUpperCase():"";
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const c=p[e.i],xx=x(e.i),buy=e.side==="BUY",col=buy?"#089981":"#F23645";
-      const txt=e.side+(e.strong?"+":"");
+      const txt=e.side+(e.strong?"+":"")+via;
       ctx.font="bold 10px Inter, Arial";
       const lw=Math.round(ctx.measureText(txt).width)+14,lh=17,gap=6;
       const ty=buy?y(c.l)+gap:y(c.h)-gap;
@@ -1096,7 +1076,7 @@ function draw(){
     ctx.font="bold 11px Inter, Arial";
     ctx.fillStyle="#089981";ctx.fillText(`TP2 ${fmt(plan.tp)}`,x0+4,plan.dir>0?yt-6:yt+14);
     if(plan.tp1){const y1=y(plan.tp1);ctx.strokeStyle="rgba(8,153,129,.8)";ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x0,y1);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillText(`TP1 ${fmt(plan.tp1)} · ½`,x0+4,y1+(plan.dir>0?-4:12));}
+      ctx.fillText(`TP1 ${fmt(plan.tp1)} · ${partLbl()}`,x0+4,y1+(plan.dir>0?-4:12));}
     ctx.fillStyle="#F23645";ctx.fillText(`SL ${fmt(plan.sl)}`,x0+4,plan.dir>0?ys+14:ys-6);
     ctx.fillStyle="#fff";ctx.fillText(`${plan.side} → ${fmt(plan.tp)}`,x0+4,ye+(plan.dir>0?14:-6));
   }
@@ -1465,7 +1445,6 @@ async function loadData(){
 
     liveStatus();
     await loadChart();
-    loadHTF();
     if(!Number.isFinite(S.lastShown)&&Number.isFinite(S.price)){S.lastShown=S.price;showPrice(S.price,0);updateLastCandle(S.price);}
     refreshPlan();
   }catch(err){
@@ -1510,6 +1489,10 @@ function idxAtOrAfter(t){
   while(lo<=hi){const m=(lo+hi)>>1;if(c[m].t>=t){k=m;hi=m-1;}else lo=m+1;}
   return Math.max(0,k);
 }
+// exit rules sent with the signals: TP1 and TP2 in R, share of the trade closed at TP1
+function sigRules(){return (S.sigRaw&&S.sigRaw.rules)||{tp1_r:1,tp2_r:3,part:.5};}
+function partLbl(){const p=sigRules().part;return Math.abs(p-.5)<.01?"½":Math.abs(p-1/3)<.01?"⅓":Math.round(p*100)+"%";}
+function partWord(){const p=sigRules().part;return Math.abs(p-.5)<.01?"хагасыг":Math.abs(p-1/3)<.01?"1/3-ийг":Math.round(p*100)+"%-ийг";}
 function remapSignals(){
   const raw=S.sigRaw;
   if(!raw){S.sigEvents=[];S.litMarks=[];S.ranges=[];return;}
@@ -1535,22 +1518,8 @@ async function loadSignals(){
   }catch(err){
     if(req===S.sigReq)$("message").textContent="Сигнал ачаалсангүй: "+err.message;
   }finally{
-    if(req===S.sigReq){S.sigLoading=false;renderSigStats();draw();}
+    if(req===S.sigReq){S.sigLoading=false;renderSigStats();refreshPlan();}
   }
-}
-
-async function loadHTF(force=false){
-  if(!force&&Date.now()-S.h1At<300000&&S.htf)return;
-  const sym=S.symbol;
-  try{
-    const r=await fetch(api("/candles",{interval:"1h",limit:500}));
-    if(!r.ok)return;
-    const d=await r.json();
-    if(sym!==S.symbol)return;
-    S.h1=clean(d.points||[]).slice(0,-1);    // closed H1 candles only
-    S.htf=buildHTF(S.h1);S.h1At=Date.now();
-    refreshPlan();
-  }catch(_){}
 }
 
 /* ---------- News (Forex Factory, High impact USD) ---------- */
@@ -1613,16 +1582,20 @@ let JR=null,JR_FILTER=(()=>{try{return localStorage.getItem("fxa_jr")||"all";}ca
 function renderJournal(j){
   if(j)JR=j;
   if(!JR)return;
-  const sig=(JR.signals||[]).filter(s=>JR_FILTER==="all"||s.sym===JR_FILTER);
+  const all=(JR.signals||[]).filter(s=>JR_FILTER==="all"||s.sym===JR_FILTER);
+  const cur=JR.rules||1,isCur=s=>(s.v||1)===cur;
+  const sig=all.filter(isCur),old=all.filter(s=>!isCur(s)&&s.status!=="open"&&s.r!=null);
   const list=sig.slice().reverse(),done=list.filter(s=>s.status!=="open"&&s.r!=null);
   const total=done.reduce((a,s)=>a+s.r,0),wins=done.filter(s=>s.r>0).length;
-  const since=JR.started?new Date(JR.started*1000).toLocaleDateString():"";
+  const since=(cur>1&&JR.rules_since?new Date(JR.rules_since*1000):JR.started?new Date(JR.started*1000):null)?.toLocaleDateString()||"";
+  const oldR=old.reduce((a,s)=>a+s.r,0),oldW=old.filter(s=>s.r>0).length;
+  const oldLine=old.length?`<p class="note" style="margin:8px 0 0">Өмнөх дүрэм (5m/15m сигнал, TP1 1R): ${old.length} хаагдсан · ${Math.round(oldW/old.length*100)}% ашигтай · ${oldR>=0?"+":""}${oldR.toFixed(1)}R. 2026-11-30-аас сигнал зөвхөн 1H/4H дээр, шинэ дүрмээр гарна.</p>`:"";
   const riskUsd=ACC.balance>0?ACC.balance*(ACC.riskPct||1)/100:null;
   const usd=r=>riskUsd?` (${sgnMoney(r*riskUsd)})`:"";
-  const st={TP2:'<b class="pos">✓ TP2</b>',TP:'<b class="pos">✓ TP2</b>',BE:'<b class="pos">½ TP1+BE</b>',SL:'<b class="neg">✗ SL</b>',EXPIRED:'<b>⌛ хугацаа</b>',open:'<b class="WAIT">● нээлттэй</b>'};
+  const st={TP2:'<b class="pos">✓ TP2</b>',TP:'<b class="pos">✓ TP2</b>',BE:'<b class="pos">TP1+BE</b>',SL:'<b class="neg">✗ SL</b>',EXPIRED:'<b>⌛ хугацаа</b>',open:'<b class="WAIT">● нээлттэй</b>'};
   const name={all:"Бүх зах",btc:"BTCUSD",xau:"XAUUSD"}[JR_FILTER];
   $("jr-tag").textContent=JR.updated?new Date(JR.updated*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):"LIVE";
-  if(!list.length){$("jr-out").innerHTML=`<p class="note">${name}-д одоогоор бүртгэгдсэн сигнал алга.</p>`;return;}
+  if(!list.length){$("jr-out").innerHTML=`<p class="note">${name}-д шинэ дүрмээр (1H/4H) бүртгэгдсэн сигнал хараахан алга.</p>`+oldLine;return;}
   const last10=done.slice(0,10),l10=last10.reduce((a,s)=>a+s.r,0),l10w=last10.filter(s=>s.r>0).length;
   $("jr-out").innerHTML=`<div class="stats">
     <div><span>Эхэлсэн</span><b>${since||"—"}</b></div>
@@ -1637,7 +1610,7 @@ function renderJournal(j){
   <div class="jr-wrap"><table class="jr"><thead><tr><th>Цаг</th><th>Зах</th><th>Чиглэл</th><th>Entry</th><th>Үр дүн</th><th style="text-align:right">R</th>${riskUsd?'<th style="text-align:right">$</th>':""}</tr></thead><tbody>`+
     list.slice(0,40).map(s=>{const d=new Date(s.close_t*1000);
       return `<tr><td>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}</td><td>${esc(s.name)} ${esc(s.tf.toUpperCase())}${s.news?' <span title="'+esc(s.news)+'">⚠️</span>':""}</td><td class="${esc(s.side)}"><b>${esc(s.side)}</b></td><td class="n">${fmt(s.entry)}</td><td>${st[s.status]||esc(s.status)}</td><td class="n ${s.r>0?"pos":s.r<0?"neg":""}">${s.r==null?"":(s.r>0?"+":"")+s.r.toFixed(2)}</td>${riskUsd?`<td class="n ${s.r>0?"pos":s.r<0?"neg":""}">${s.r==null?"":sgnMoney(s.r*riskUsd)}</td>`:""}</tr>`;}).join("")+
-    `</tbody></table></div>`;
+    `</tbody></table></div>`+oldLine;
 }
 function setJrUI(){[...$("jr-pills").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.jr===JR_FILTER)));}
 $("jr-pills").addEventListener("click",e=>{
@@ -1677,7 +1650,8 @@ function lotFor(plan){
   if(lot<0.01){lot=0.01;tooSmall=true;}
   const realRisk=lot*perLot;
   const tp1=plan.tp1??plan.tp;
-  const profit=(0.5*Math.abs(tp1-plan.entry)+0.5*Math.abs(plan.tp-plan.entry))*contract*lot;   // half at TP1, half at TP2
+  const part=sigRules().part;
+  const profit=(part*Math.abs(tp1-plan.entry)+(1-part)*Math.abs(plan.tp-plan.entry))*contract*lot;   // PART at TP1, the rest at TP2
   return {lot,riskUsd,realRisk,profit,slDist,contract,tooSmall};
 }
 
@@ -1990,7 +1964,7 @@ $("sym-switch").addEventListener("click",e=>{
   const b=e.target.closest("button[data-sym]");if(!b||b.dataset.sym===S.symbol)return;
   S.symbol=b.dataset.sym;
   try{localStorage.setItem("fxa_symbol",S.symbol);}catch(_){}
-  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],smc:null,overall:"WAIT",sigs:[],h1:[],htf:null,h1At:0,planBlock:null,day:{},hist:newHist()});
+  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],smc:null,overall:"WAIT",sigs:[],planBlock:null,day:{},hist:newHist()});
   view.count=defaultCount();view.offset=defaultOffset();
   $("price").textContent="—";$("price").className="price";
   applySymbolUI();renderDay();renderPlan();draw();loadData();
@@ -2043,7 +2017,7 @@ loadMTF();setInterval(loadMTF,120000);
 loadJournal();setInterval(loadJournal,5*60000);
 setInterval(()=>{if(!S.anim)requestDraw();},1000);   // candle countdown on the price scale
 setInterval(loadChart,60000);
-setInterval(()=>{if(S.overall!=="WAIT")refreshPlan();},TICK_MS*2);
+setInterval(()=>{if(S.plan)refreshPlan();},TICK_MS*2);
 </script>
 </body>
 </html>
