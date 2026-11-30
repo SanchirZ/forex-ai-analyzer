@@ -292,6 +292,9 @@ details.lesson.done .l-num{background:var(--accent);border-color:var(--accent);c
 .l-body ul{margin:0 0 10px;padding-left:18px}
 .l-body li{margin-bottom:4px}
 .l-body b{color:var(--gold-text);font-weight:600}
+.lfig{margin:0 0 14px}
+.lfig svg{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;font-family:Inter,sans-serif}
+.lfig figcaption{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.5}
 .l-body .ex{background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text2);margin:0 0 12px}
 .prof-top{display:flex;align-items:center;gap:16px}
 .avatar{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 22px Inter,sans-serif;color:var(--on-accent);background:linear-gradient(135deg,#F1CF72,#B8862A);flex:none}
@@ -2142,12 +2145,104 @@ const LESSONS=[
   <div class="ex">Дохио гарсан ч USD мэдээ 30 минутын дотор байвал, эсвэл үнэ entry-ээс хэт холдсон бол орохгүй. "Мэдээ" хэсгээ шалгаж хэвшээрэй.</div>
   <p>Сигнал нь техник шинжилгээнд үндэслэсэн бөгөөд ашиг баталгаажуулахгүй. Эхлээд <b>демо данс</b> дээр туршаарай.</p>`},
 ];
+/* Lesson pictures: small candlestick charts drawn as SVG, in the site's colours.
+   cs: closes (a candle opens at the previous close); over: {index:[o,h,l,c]} for special candles.
+   marks: hl (level), box (zone), txt (label), ln (polyline, e.g. EMA), ar (BUY/SELL arrow). */
+function mkCandles(cs,over={},w=.35){
+  return cs.map((c,i)=>{
+    if(over[i])return over[i];
+    const o=i?cs[i-1]:c-(cs[1]-c||1);
+    return [o,Math.max(o,c)+w,Math.min(o,c)-w,c];
+  });
+}
+function lessonSVG({cs,over,marks=[],lo,hi,cap,line}){
+  const K=mkCandles(cs,over),W=560,H=230,pl=10,pr=44,pt=14,pb=14,n=K.length;
+  const mn=lo??Math.min(...K.map(k=>k[2]))-1,mx=hi??Math.max(...K.map(k=>k[1]))+1;
+  const bw=(W-pl-pr)/n,X=i=>pl+(i+.5)*bw,Y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+  const G="#089981",Rd="#F23645",Au="#D4A537",Tx="#B9B3A6";
+  const col=c=>c==="g"?G:c==="r"?Rd:c==="a"?Au:c==="b"?"#5B8DEF":Tx;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${cap||""}"><rect width="${W}" height="${H}" rx="8" fill="#0B0B0D"/>`;
+  for(let k=1;k<5;k++)s+=`<line x1="0" x2="${W}" y1="${H*k/5}" y2="${H*k/5}" stroke="#1E1D22"/>`;
+  const under=[],over_=[];
+  marks.forEach(m=>{
+    const c=col(m.c);
+    if(m.t==="box"){const x1=m.a<0?pl:X(m.a)-bw/2,x2=m.b>=n?W-pr:X(m.b)+bw/2;
+      under.push(`<rect x="${x1}" y="${Y(m.hi)}" width="${x2-x1}" height="${Y(m.lo)-Y(m.hi)}" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-opacity=".6"/>`);
+      if(m.l)over_.push(`<text x="${m.right?W-4:x1+5}" y="${m.top?Y(m.hi)+13:m.right?Y(m.lo)+13:Y(m.lo)-5}" fill="${c}" font-size="11" font-weight="700" text-anchor="${m.right?"end":"start"}">${m.l}</text>`);}
+    else if(m.t==="hl"){const x1=m.a==null?pl:X(m.a),x2=m.b==null?W-pr:X(m.b);
+      under.push(`<line x1="${x1}" x2="${x2}" y1="${Y(m.v)}" y2="${Y(m.v)}" stroke="${c}" stroke-width="1.4" ${m.d?'stroke-dasharray="5 4"':""}/>`);
+      if(m.l)over_.push(`<text x="${m.lx!=null?X(m.lx):W-4}" y="${Y(m.v)+(m.below?13:-5)}" fill="${c}" font-size="11" font-weight="700" text-anchor="${m.lx!=null?"middle":"end"}">${m.l}</text>`);}
+    else if(m.t==="ln"){under.push(`<polyline fill="none" stroke="${c}" stroke-width="2" stroke-opacity=".9" points="${m.p.map(([i,v])=>`${X(i)},${Y(v)}`).join(" ")}"/>`);
+      if(m.l){const [i,v]=m.p[m.p.length-1];over_.push(`<text x="${X(i)+4}" y="${Y(v)+4}" fill="${c}" font-size="10" font-weight="700">${m.l}</text>`);}}
+    else if(m.t==="txt"){over_.push(`<text x="${X(m.i)}" y="${Y(m.v)}" fill="${c}" font-size="${m.s||11}" font-weight="700" text-anchor="middle">${m.l}</text>`);}
+    else if(m.t==="ar"){const up=m.d>0,x=X(m.i),y=up?Y(K[m.i][2])+8:Y(K[m.i][1])-8,yy=up?y+20:y-20;
+      over_.push(`<rect x="${x-20}" y="${up?yy:yy-16}" width="40" height="16" rx="3" fill="${up?G:Rd}"/><text x="${x}" y="${up?yy+12:yy-4}" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">${up?"BUY":"SELL"}</text><path d="M${x} ${y} l-5 ${up?7:-7} h10z" fill="${up?G:Rd}"/>`);}
+  });
+  s+=under.join("");
+  if(!line)K.forEach(([o,h,l,c],i)=>{const cl=c>=o?G:Rd,x=X(i),b=Math.max(1.5,bw*.62);
+    s+=`<line x1="${x}" x2="${x}" y1="${Y(h)}" y2="${Y(l)}" stroke="${cl}"/><rect x="${x-b/2}" y="${Y(Math.max(o,c))}" width="${b}" height="${Math.max(1,Math.abs(Y(o)-Y(c)))}" fill="${cl}"/>`;});
+  s+=over_.join("")+`</svg>`;
+  return `<figure class="lfig">${s}${cap?`<figcaption>${cap}</figcaption>`:""}</figure>`;
+}
+const EMA_OF=(cs,p)=>{const a=2/(p+1);let e=cs[0];return cs.map((c,i)=>[i,(e=i?a*c+(1-a)*e:c)]);};
+const TREND_UP=[20,22,21,24,23,26,25,24,27,29,28,31,30,29,32,34,33,36,35,38,40,39,42,41,44,46,45,48];
+const PICS=[
+ // 0 Forex: buy the rise, sell the fall
+ lessonSVG({cs:[30,32,31,34,36,35,38,40,42,41,44,46,45,44,42,43,40,38,39,36,34,35,32,30],
+   marks:[{t:"ar",i:2,d:1},{t:"ar",i:13,d:-1},{t:"txt",i:7,v:49,l:"Өснө гэж бодвол BUY",c:"g"},{t:"txt",i:19,v:49,l:"Унана гэж бодвол SELL",c:"r"}],lo:24,hi:51,
+   cap:"Үнэ өсөхөд BUY, унахад SELL хийж аль ч чиглэлд ашиг олж болно."}),
+ // 1 Lot: entry, +$5
+ lessonSVG({cs:[30,31,30.5,31.5,31,32,33,32.5,34,35,34.5,35.5,36,35.5],
+   marks:[{t:"hl",v:31,a:2,c:"t",d:1,l:"Entry 3,600",below:1},{t:"hl",v:36,a:2,c:"g",d:1,l:"3,605"},
+          {t:"txt",i:7,v:38.6,l:"+$5 × 10 унц (0.10 лот) = +$50",c:"a",s:12}],lo:27,hi:40,
+   cap:"0.10 лот алт = 10 унц. Үнэ $5 өсвөл ашиг $50."}),
+ // 2 Risk: long position box 1R vs 3R
+ lessonSVG({cs:[30,29,30,29.5,31,32,31.5,33,34,33.5,35,36,37,36.5,38,39],
+   marks:[{t:"box",a:3,b:16,lo:27,hi:29.5,c:"r",l:"Эрсдэл 1R = $10 (1%)",top:1},{t:"box",a:3,b:16,lo:29.5,hi:37,c:"g",l:"Ашиг 3R = $30",top:1},
+          {t:"hl",v:29.5,a:3,c:"t",l:"Entry"},{t:"hl",v:27,a:3,c:"r",l:"SL",below:1},{t:"hl",v:37,a:3,c:"g",l:"TP"}],lo:24,hi:40,
+   cap:"Алдвал 1 хэсэг, хожвол 3 хэсэг. 10 арилжаанаас 4-ийг нь хожсон ч ашигтай гарна."}),
+ // 3 Psychology: equity curve of small losses, big wins
+ lessonSVG({cs:[30,29,28,31,30,29,28,32,31,30,34,33,32,31,35,34,38,37,36,40],line:1,
+   marks:[{t:"ln",p:[[0,30],[1,29],[2,28],[3,31],[4,30],[5,29],[6,28],[7,32],[8,31],[9,30],[10,34],[11,33],[12,32],[13,31],[14,35],[15,34],[16,38],[17,37],[18,36],[19,40]],c:"a",l:"Баланс"},
+          {t:"txt",i:5,v:27,l:"жижиг алдагдал",c:"r"},{t:"txt",i:8,v:33.5,l:"том ашиг",c:"g"},{t:"txt",i:15,v:39.5,l:"том ашиг",c:"g"}],lo:25,hi:42,
+   cap:"Сахилга баттай трейдерийн баланс: олон жижиг алдагдал, цөөн ч том ашиг. Алдсаныхаа дараа лотоо бүү томруул."}),
+ // 4 Trend & EMA
+ lessonSVG({cs:TREND_UP,marks:[{t:"ln",p:EMA_OF(TREND_UP,5),c:"g",l:"EMA20"},{t:"ln",p:EMA_OF(TREND_UP,12),c:"a",l:"EMA50"},
+          {t:"txt",i:11,v:33,l:"HH",c:"g"},{t:"txt",i:13,v:27.2,l:"HL",c:"g"},{t:"txt",i:20,v:42,l:"HH",c:"g"},{t:"txt",i:22,v:39.3,l:"HL",c:"g"}],lo:15,hi:50,
+   cap:"Өсөх trend: өндөрлөг (HH), намхан цэг (HL) ахина. EMA20 нь EMA50-аас дээр, үнэ хоёулангаас нь дээр."}),
+ // 5 Support / resistance, break and retest
+ lessonSVG({cs:[30,34,37,35,32,30.5,33,36,37.5,34,31,30.5,34,37,39,42,41,38.5,40,43,45],
+   marks:[{t:"hl",v:38,a:0,b:14,c:"r",l:"Resistance",lx:4},{t:"hl",v:30,a:0,b:14,c:"g",l:"Support",lx:7,below:1},{t:"hl",v:38,a:14,c:"g",d:1,l:"эвдэрсний дараа support",lx:18,below:1},
+          {t:"txt",i:17,v:35.4,l:"retest",c:"a"}],lo:26,hi:47,
+   cap:"Үнэ 30-аас эргэж, 38-д зогсдог. 38-ыг эвдсэний дараа буцаж ирээд (retest) тэндээс өсөв."}),
+ // 6 BOS & CHoCH
+ lessonSVG({cs:[30,33,35,33,31,34,37,39,37,35,38,41,43,41,38,36,34,37,38,35,32,30,28],
+   marks:[{t:"hl",v:35.35,a:2,b:6,c:"g",l:"BOS",lx:4},{t:"hl",v:39.35,a:7,b:11,c:"g",l:"BOS",lx:9},{t:"hl",v:34.65,a:9,b:16,c:"r",d:1,l:"CHoCH",lx:12.5,below:1},
+          {t:"txt",i:12,v:45,l:"өсөх trend",c:"g"},{t:"txt",i:20,v:40,l:"эргэлт эхэлж магадгүй",c:"r"}],lo:24,hi:47,
+   cap:"Өмнөх оргилоос дээш хаагдвал BOS: trend үргэлжилж байна. Сүүлийн ёроол доош эвдэрвэл CHoCH: эргэлтийн анхны дохио."}),
+ // 7 Order block
+ lessonSVG({cs:[36,34,32,31,30,29,33,37,41,44,43,40,37,34,31.2,33,37,41,45,48],over:{5:[30,30.4,28.2,29],14:[34,34.4,30,31.2]},
+   marks:[{t:"box",a:5,b:20,lo:28.2,hi:30.4,c:"g",l:"Bull OB",right:1},{t:"hl",v:36.35,a:0,b:7,c:"g",l:"BOS",lx:3.5},
+          {t:"txt",i:5,v:26.6,l:"хөдөлгөөн эхэлсэн лаа",c:"a"},{t:"txt",i:12,v:29,l:"буцаж ирэв →",c:"a"},{t:"ar",i:15,d:1}],lo:20,hi:51,
+   cap:"Хүчтэй өсөлт эхэлсэн сүүлийн уналтын лаа = Order Block. Үнэ буцаж ирэхэд тэндээс BUY хайна."}),
+ // 8 Liquidity sweep
+ lessonSVG({cs:[40,37,34,31,33,36,34,31.2,33,35,37,35,33,32,34,37,40,43,45],over:{13:[33,33.4,28.4,32]},
+   marks:[{t:"hl",v:30.6,a:3,b:13,c:"a",d:1,l:"EQL · SSL (stop-ууд энд)",lx:9,below:1},{t:"txt",i:13,v:27,l:"✕ sweep",c:"a",s:12},
+          {t:"txt",i:11,v:24.5,l:"доош хатгаад буцаж хаагдав",c:"t",s:10},{t:"ar",i:15,d:1}],lo:21,hi:48,
+   cap:"Хоёр ижил ёроолын доор олон stop цугларна. Үнэ тэдгээрийг цохиж (sweep) буцаж хаагдаад, эсрэг чиглэлд хөдөлдөг."}),
+ // 9 Reading a signal
+ lessonSVG({cs:[30,31,30,32,33,32.5,34,35,34.5,36,37.5,37,39,41,40.5,42],
+   marks:[{t:"ar",i:4,d:1},{t:"hl",v:33,a:4,c:"t",l:"Entry",below:1},{t:"hl",v:30.4,a:4,c:"r",l:"SL",below:1},
+          {t:"hl",v:35,a:4,c:"g",d:1,l:"TP1 · 1/3 хаах"},{t:"hl",v:40.8,a:4,c:"g",l:"TP2 (3R)"},
+          {t:"txt",i:3,v:38,l:"TP1-д хүрмэгц SL → Entry",c:"a",s:11}],lo:26,hi:44,
+   cap:"BUY шошго гарсан лааны хаалт = Entry. TP1-д хэсгийг хааж SL-ээ Entry рүү зөөнө. Үлдсэнийг TP2 хүртэл барина."}),
+];
 const learnDone=()=>{try{return new Set(JSON.parse(localStorage.getItem("fxa_lessons")||"[]"));}catch(_){return new Set();}};
 function renderLearn(){
   const done=learnDone();let g="";
   $("learn-out").innerHTML=LESSONS.map((l,i)=>{
     const head=l.g!==g?`<div class="lesson-group">${(g=l.g)}</div>`:"";
-    return head+`<details class="lesson${done.has(i)?" done":""}" data-l="${i}"><summary><span class="l-num">${done.has(i)?"✓":i+1}</span><span class="l-title"><b>${l.t}</b><span>${l.s}</span></span></summary><div class="l-body">${l.b}
+    return head+`<details class="lesson${done.has(i)?" done":""}" data-l="${i}"><summary><span class="l-num">${done.has(i)?"✓":i+1}</span><span class="l-title"><b>${l.t}</b><span>${l.s}</span></span></summary><div class="l-body">${PICS[i]||""}${l.b}
       <button class="btn ${done.has(i)?"btn-ghost":"btn-primary"}" style="width:auto" type="button" data-done="${i}">${done.has(i)?"Уншаагүй болгох":"Уншлаа ✓"}</button></div></details>`;
   }).join("");
   $("learn-bar").style.width=(done.size/LESSONS.length*100)+"%";
