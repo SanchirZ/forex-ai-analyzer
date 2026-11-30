@@ -14,6 +14,7 @@ from typing import Optional
 import engine
 import history
 import licensing
+import accounts
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -50,7 +51,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.11.30-history4"
+APP_VERSION = "2026.11.30-accounts"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -846,8 +847,33 @@ SIGNAL_CACHE = {}
 SIGNAL_CACHE_LOCK = threading.Lock()
 
 
+AUTH_FAILS = licensing.Limiter(10, 600)        # wrong passwords per IP per 10 minutes
+SIGNUPS = licensing.Limiter(8, 3600)           # new accounts per IP per hour
+
+
+def bearer(request):
+    auth = request.headers.get("authorization", "")
+    return auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+
+
+def current_user(request):
+    """The logged-in user (Authorization: Bearer <token>), or None."""
+    token = bearer(request)
+    if not token:
+        return None
+    try:
+        return accounts.user_from_token(token)
+    except accounts.AuthError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except Exception as exc:
+        print("auth: database error:", exc)
+        raise HTTPException(status_code=503, detail="Бүртгэлийн сервер түр ажиллахгүй байна. Дахин оролдоно уу.")
+
+
 def access(request):
-    """Plan of the caller from the X-Access-Code header, or None."""
+    """Plan of the caller: the logged-in account's plan, else an old X-Access-Code, else None."""
+    if bearer(request):
+        return accounts.plan_info(current_user(request))
     code = request.headers.get("x-access-code", "").strip()
     if not code:
         return None
@@ -869,7 +895,7 @@ def require_plan(request):
 
 @app.get("/plans")
 def plans():
-    return {"configured": licensing.configured(),
+    return {"configured": licensing.configured(), "accounts": accounts.configured(),
             "plans": [{"plan": k, "name": v["name"], "price": v["price"], "share_pct": round(v["share"] * 100)}
                       for k, v in licensing.PLANS.items()]}
 
@@ -882,6 +908,121 @@ def license_check(request: Request):
     if not info:
         raise HTTPException(status_code=401, detail="Код буруу эсвэл хугацаа нь дууссан байна.")
     return info
+
+
+async def _body(request):
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="JSON body хэрэгтэй.")
+    return body
+
+
+def _auth_call(fn, *args):
+    try:
+        return fn(*args)
+    except accounts.AuthError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except Exception as exc:
+        print("auth: database error:", exc)
+        raise HTTPException(status_code=503, detail="Бүртгэлийн сервер түр ажиллахгүй байна. Дахин оролдоно уу.")
+
+
+@app.post("/auth/register")
+async def auth_register(request: Request):
+    ip = client_ip(request)
+    if SIGNUPS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон бүртгэл. Түр хүлээгээд дахин оролдоно уу.")
+    body = await _body(request)
+    doc = _auth_call(accounts.register, body.get("login"), body.get("password"))
+    SIGNUPS.fail(ip)
+    print("auth: new account")
+    return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
+
+
+@app.post("/auth/login")
+async def auth_login(request: Request):
+    ip = client_ip(request)
+    if AUTH_FAILS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 10 минутын дараа дахин оролдоно уу.")
+    body = await _body(request)
+    try:
+        doc = _auth_call(accounts.login, body.get("login"), body.get("password"))
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            AUTH_FAILS.fail(ip)
+        raise
+    return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
+
+
+@app.get("/auth/me")
+def auth_me(request: Request):
+    doc = current_user(request)
+    if not doc:
+        raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
+    return {"user": accounts.public(doc)}
+
+
+@app.post("/auth/password")
+async def auth_password(request: Request):
+    doc = current_user(request)
+    if not doc:
+        raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
+    ip = client_ip(request)
+    if AUTH_FAILS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 10 минутын дараа дахин оролдоно уу.")
+    body = await _body(request)
+    try:
+        doc = _auth_call(accounts.change_password, doc, body.get("old"), body.get("new"))
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            AUTH_FAILS.fail(ip)
+        raise
+    return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
+
+
+def require_admin(request):
+    ip = client_ip(request)
+    if ADMIN_FAILS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 15 минутын дараа дахин оролдоно уу.")
+    key = licensing.admin_key()
+    if len(key) < 8:
+        raise HTTPException(status_code=503, detail="Render дээр ADMIN_KEY (8+ тэмдэгт) тохируулна уу.")
+    if not hmac.compare_digest(request.headers.get("x-admin-key", "").encode(), key.encode()):
+        ADMIN_FAILS.fail(ip)
+        raise HTTPException(status_code=401, detail="Админ нууц үг буруу.")
+
+
+@app.get("/admin/users")
+def admin_users(request: Request, q: str = ""):
+    require_admin(request)
+    return {"users": _auth_call(accounts.admin_list, q)}
+
+
+@app.post("/admin/users/plan")
+async def admin_user_plan(request: Request):
+    require_admin(request)
+    body = await _body(request)
+    try:
+        days = int(body.get("days", 30))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Хоног буруу.")
+    doc = _auth_call(accounts.admin_set_plan, body.get("login"), str(body.get("plan", "")), days)
+    print(f"admin: plan={doc.get('plan')} until={doc.get('plan_expires')}")
+    return {"user": accounts.public(doc)}
+
+
+@app.post("/admin/users/password")
+async def admin_user_password(request: Request):
+    require_admin(request)
+    body = await _body(request)
+    doc = _auth_call(accounts.find, body.get("login"))
+    if not doc:
+        raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй.")
+    _auth_call(accounts.set_password, doc, body.get("password"))
+    return {"ok": True}
 
 
 @app.post("/admin/codes")

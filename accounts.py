@@ -1,0 +1,282 @@
+"""
+User accounts in MongoDB Atlas: sign up and log in with an email address or a phone number and a
+password; the admin gives a plan to an account (by its email or phone) for a number of days.
+
+Stored per user (collection `users`):
+    _id      random hex id
+    email    lowercase, optional        } at least one of the two, each unique
+    phone    digits only, optional      }
+    pw       "scrypt$<salt>$<hash>" (hashlib.scrypt, n=2^14 r=8 p=1)
+    tv       token version: raised when the password changes, so old logins stop working
+    plan, plan_expires (ISO date, last valid day), created
+
+Login token (kept in the browser): base64url(JSON {u: id, v: tv, e: expiry unix}) + "." + HMAC,
+signed with AUTH_SECRET (or LICENSE_SECRET). Valid 60 days; checked against the database.
+
+Environment (set on Render):
+  MONGODB_URI   mongodb+srv://... connection string from Atlas
+  MONGODB_DB    optional database name (default "fxa")
+  AUTH_SECRET   optional; long random text (falls back to LICENSE_SECRET)
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import threading
+import time
+from datetime import date, timedelta
+
+import licensing
+
+TOKEN_DAYS = 60
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_coll = None
+_coll_lock = threading.Lock()
+_cache = {}                  # user id -> (time, doc): signals are polled often, spare the database
+_cache_lock = threading.Lock()
+CACHE_SEC = 30
+
+
+class AuthError(Exception):
+    """A user-facing error (wrong password, taken email ...). status: HTTP code."""
+
+    def __init__(self, msg, status=400):
+        super().__init__(msg)
+        self.status = status
+
+
+def secret():
+    return (os.getenv("AUTH_SECRET") or os.getenv("LICENSE_SECRET") or "").encode()
+
+
+def configured():
+    return bool(os.getenv("MONGODB_URI")) and len(secret()) >= 16
+
+
+def users():
+    """The users collection (connects on first use, creates the unique indexes once)."""
+    global _coll
+    if _coll is None:
+        with _coll_lock:
+            if _coll is None:
+                if not configured():
+                    raise AuthError("Бүртгэлийн систем хараахан тохируулагдаагүй байна (MONGODB_URI).", 503)
+                from pymongo import MongoClient, ASCENDING
+                client = MongoClient(os.getenv("MONGODB_URI"), serverSelectionTimeoutMS=8000, connectTimeoutMS=8000)
+                c = client[os.getenv("MONGODB_DB", "fxa")]["users"]
+                for f in ("email", "phone"):
+                    c.create_index([(f, ASCENDING)], unique=True, name=f"{f}_unique",
+                                   partialFilterExpression={f: {"$type": "string"}})
+                _coll = c
+    return _coll
+
+
+# ---------- login names ----------
+def parse_login(text):
+    """'a@b.mn' -> ('email', 'a@b.mn'); '+976 9911-2233' -> ('phone', '99112233')."""
+    s = str(text or "").strip()
+    if "@" in s:
+        s = s.lower()
+        if len(s) > 120 or not EMAIL_RE.match(s):
+            raise AuthError("Имэйл хаяг буруу байна.")
+        return "email", s
+    digits = re.sub(r"[\s\-()+.]", "", s)
+    if not digits.isdigit():
+        raise AuthError("Имэйл эсвэл утасны дугаараа оруулна уу.")
+    if len(digits) == 11 and digits.startswith("976"):
+        digits = digits[3:]                              # Mongolia: keep the 8-digit number
+    if not 8 <= len(digits) <= 15:
+        raise AuthError("Утасны дугаар 8 оронтой байна.")
+    return "phone", digits
+
+
+# ---------- passwords ----------
+def hash_pw(pw):
+    salt = secrets.token_bytes(16)
+    h = hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
+    return "scrypt$" + base64.b64encode(salt).decode() + "$" + base64.b64encode(h).decode()
+
+
+def check_pw(pw, stored):
+    try:
+        _, salt, h = stored.split("$")
+        got = hashlib.scrypt(pw.encode(), salt=base64.b64decode(salt), n=2 ** 14, r=8, p=1, dklen=32)
+        return hmac.compare_digest(got, base64.b64decode(h))
+    except (ValueError, AttributeError):
+        return False
+
+
+def check_new_pw(pw):
+    pw = str(pw or "")
+    if len(pw) < 6:
+        raise AuthError("Нууц үг дор хаяж 6 тэмдэгттэй байна.")
+    if len(pw) > 200:
+        raise AuthError("Нууц үг хэт урт байна.")
+    return pw
+
+
+# ---------- tokens ----------
+def _b64(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def _unb64(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def make_token(doc):
+    body = _b64(json.dumps({"u": doc["_id"], "v": doc.get("tv", 0),
+                            "e": int(time.time()) + TOKEN_DAYS * 86400}, separators=(",", ":")).encode())
+    return body + "." + _b64(hmac.new(secret(), body.encode(), hashlib.sha256).digest()[:18])
+
+
+def _read_token(token):
+    try:
+        body, sig = str(token).split(".")
+        if not hmac.compare_digest(_unb64(sig), hmac.new(secret(), body.encode(), hashlib.sha256).digest()[:18]):
+            return None
+        data = json.loads(_unb64(body))
+        if data["e"] < time.time():
+            return None
+        return data
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+# ---------- users ----------
+def _get(uid, fresh=False):
+    now = time.time()
+    if not fresh:
+        with _cache_lock:
+            hit = _cache.get(uid)
+            if hit and now - hit[0] < CACHE_SEC:
+                return hit[1]
+    doc = users().find_one({"_id": uid})
+    with _cache_lock:
+        if len(_cache) > 5000:
+            _cache.clear()
+        _cache[uid] = (now, doc)
+    return doc
+
+
+def _forget(uid):
+    with _cache_lock:
+        _cache.pop(uid, None)
+
+
+def user_from_token(token):
+    if not token or not configured():
+        return None
+    data = _read_token(token)
+    if not data:
+        return None
+    doc = _get(data["u"])
+    if not doc or doc.get("tv", 0) != data["v"]:
+        return None
+    return doc
+
+
+def plan_info(doc):
+    """Same shape as licensing.verify(): the active plan of a user, or None."""
+    if not doc:
+        return None
+    plan, exp = doc.get("plan"), doc.get("plan_expires")
+    if plan not in licensing.PLANS or not exp:
+        return None
+    try:
+        expires = date.fromisoformat(exp)
+    except ValueError:
+        return None
+    if expires < licensing.today():
+        return None
+    info = licensing.PLANS[plan]
+    return {"plan": plan, "name": info["name"], "share": info["share"], "share_pct": round(info["share"] * 100),
+            "expires": expires.isoformat(), "days_left": (expires - licensing.today()).days}
+
+
+def public(doc):
+    """What the browser may see about a user."""
+    return {"email": doc.get("email"), "phone": doc.get("phone"), "plan": plan_info(doc)}
+
+
+def find(login):
+    kind, value = parse_login(login)
+    return users().find_one({kind: value})
+
+
+def register(login, password):
+    kind, value = parse_login(login)
+    pw = check_new_pw(password)
+    if users().find_one({kind: value}):
+        raise AuthError("Энэ " + ("имэйлээр" if kind == "email" else "дугаараар") + " бүртгэл аль хэдийн байна. Нэвтэрнэ үү.", 409)
+    doc = {"_id": secrets.token_hex(12), kind: value, "pw": hash_pw(pw), "tv": 0,
+           "plan": None, "plan_expires": None, "created": licensing.today().isoformat()}
+    try:
+        users().insert_one(doc)
+    except Exception as exc:                              # two sign-ups at once: unique index
+        if "duplicate key" in str(exc).lower() or exc.__class__.__name__ == "DuplicateKeyError":
+            raise AuthError("Энэ бүртгэл аль хэдийн байна. Нэвтэрнэ үү.", 409)
+        raise
+    return doc
+
+
+def login(login_name, password):
+    doc = find(login_name)
+    if not doc or not check_pw(str(password or ""), doc.get("pw", "")):
+        raise AuthError("Имэйл/утас эсвэл нууц үг буруу байна.", 401)
+    return doc
+
+
+def change_password(doc, old, new):
+    if not check_pw(str(old or ""), doc.get("pw", "")):
+        raise AuthError("Одоогийн нууц үг буруу байна.", 401)
+    return set_password(doc, new)
+
+
+def set_password(doc, new):
+    pw = check_new_pw(new)
+    tv = doc.get("tv", 0) + 1
+    users().update_one({"_id": doc["_id"]}, {"$set": {"pw": hash_pw(pw), "tv": tv}})
+    _forget(doc["_id"])
+    return {**doc, "tv": tv}
+
+
+# ---------- admin ----------
+def admin_list(q="", limit=30):
+    q = str(q or "").strip().lower()
+    if q:
+        rx = {"$regex": re.escape(re.sub(r"[\s\-+]", "", q) if "@" not in q else q)}
+        cur = users().find({"$or": [{"email": rx}, {"phone": rx}]})
+    else:
+        cur = users().find({})
+    out = []
+    for d in cur.sort("created", -1).limit(limit):
+        out.append({"email": d.get("email"), "phone": d.get("phone"), "created": d.get("created"),
+                    "plan": plan_info(d)})
+    return out
+
+
+def admin_set_plan(login_name, plan, days):
+    """days > 0: give `plan` for that many days (added to the current period if it is the same
+    plan and still running); days == 0: remove the plan."""
+    doc = find(login_name)
+    if not doc:
+        raise AuthError("Ийм имэйл/утастай хэрэглэгч олдсонгүй. Эхлээд сайт дээр бүртгүүлэх хэрэгтэй.", 404)
+    days = int(days)
+    if days == 0:
+        users().update_one({"_id": doc["_id"]}, {"$set": {"plan": None, "plan_expires": None}})
+        _forget(doc["_id"])
+        return {**doc, "plan": None, "plan_expires": None}
+    if plan not in licensing.PLANS:
+        raise AuthError("Багц буруу.")
+    if not 1 <= days <= 3660:
+        raise AuthError("Хоног 1–3660 байна.")
+    cur = plan_info(doc)
+    start = date.fromisoformat(cur["expires"]) if cur and cur["plan"] == plan else licensing.today()
+    expires = (start + timedelta(days=days)).isoformat()
+    users().update_one({"_id": doc["_id"]}, {"$set": {"plan": plan, "plan_expires": expires}})
+    _forget(doc["_id"])
+    return {**doc, "plan": plan, "plan_expires": expires}

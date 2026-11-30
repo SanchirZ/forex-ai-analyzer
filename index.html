@@ -234,6 +234,13 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 .acct{display:flex;flex-direction:column;gap:6px;background:var(--inner);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
 .acct b{font-size:18px;color:#fff}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.auth{display:flex;flex-direction:column;gap:12px}
+.auth .field input{min-height:44px;font:500 15px Inter,sans-serif}
+.auth .btn{min-height:44px;margin-top:4px}
+.muted{color:var(--muted);font-size:13px;align-self:center}
+.ulist{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:320px;overflow:auto}
+.urow{display:flex;justify-content:space-between;gap:10px;text-align:left;background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--text);cursor:pointer;font-size:13px}
+.urow:hover{border-color:var(--accent)}.urow span{color:var(--muted);white-space:nowrap}
 .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text2)}
 .btn-ghost:hover{background:var(--hover);color:#fff}
 .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
@@ -473,8 +480,12 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
 };
 const FEATURES=["XAUUSD, BTCUSD, EURUSD график дээр BUY / SELL","Сигнал шууд, хоцролтгүй ирнэ","Бүх timeframe: 1m – 1D","Entry, Stop loss, TP1, TP2 түвшин","Trend, LIT, London стратеги","Нийт дохио ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
-const ACCESS={code:(()=>{try{return localStorage.getItem("fxa_code")||"";}catch(_){return "";}})(),info:null,checked:false};
-const authHeaders=()=>ACCESS.info&&ACCESS.code?{"X-Access-Code":ACCESS.code}:{};
+const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
+const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
+// token: logged-in account (plan given by the admin); code: an old access code, still honoured
+const ACCESS={token:lsGet("fxa_token"),user:null,code:lsGet("fxa_code"),info:null,checked:false};
+const authHeaders=()=>ACCESS.token?{"Authorization":"Bearer "+ACCESS.token}:ACCESS.info&&ACCESS.code?{"X-Access-Code":ACCESS.code}:{};
+const who=u=>u?(u.email||u.phone||""):"";
 const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:null,priceAsOf:null,overall:"WAIT",sigs:[],m5:[],plan:null,
   anim:null,lastShown:null,sigEvents:[],showSig:true,news:[],mtf:{},day:{},
   smcShow:{sess:false,news:true,vol:false,vp:false},  // clean chart: candles, news (no volume)
@@ -638,7 +649,7 @@ function structureStop(p,i,dir,atrVal,entry=p[i].c){
 function renderSigStats(){
   const el=$("sig-stats");
   if(!ACCESS.info){
-    el.innerHTML=`🔒 ${ACCESS.notice?`<b class="neg">${esc(ACCESS.notice)}</b>`:""}BUY/SELL сигналыг график дээр харахын тулд <button class="btn-inline" type="button" data-open="plans">багц сонгоно уу</button>.`;
+    el.innerHTML=`🔒 ${ACCESS.notice?`<b class="neg">${esc(ACCESS.notice)}</b>`:""}BUY/SELL сигналыг график дээр харахын тулд ${ACCESS.user?"":`<button class="btn-inline" type="button" data-open="login">нэвтэрч</button> `}<button class="btn-inline" type="button" data-open="plans">багц сонгоно уу</button>.`;
     return;
   }
   const ev=S.sigEvents||[],st=S.sigStats;
@@ -1690,52 +1701,70 @@ function initAccountUI(){
   ["in-risk","in-contract"].forEach(id=>$(id).addEventListener("change",()=>{read();saveAcc();renderPlan();renderJournal();}));
 }
 
-/* ---------- Access: plan codes ---------- */
+/* ---------- Access: accounts (and old plan codes) ---------- */
 function renderAccess(){
   const b=$("plan-btn"),i=ACCESS.info;
   if(i){
     b.className="plan-btn paid "+i.plan;
     b.innerHTML=`<span class="full">${esc(i.name.toUpperCase())} · ${i.days_left} хоног</span><span class="short">${esc(i.name.toUpperCase())}</span>`;
     b.title=`${i.name} багц · ${i.expires} хүртэл`;
-  }else{
+  }else if(ACCESS.user){
     b.className="plan-btn";
     b.innerHTML=`<span class="full">Багц авах</span><span class="short">Багц</span>`;
-    b.title="Premium, Pro, Elite багц";
+    b.title=who(ACCESS.user);
+  }else{
+    b.className="plan-btn";
+    b.innerHTML=`<span class="full">Нэвтрэх</span><span class="short">Нэвтрэх</span>`;
+    b.title="Нэвтрэх / бүртгүүлэх";
   }
   ["signal-card","plan-card"].forEach(id=>{if(i)$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
 }
-async function checkAccess(code=ACCESS.code){
+const NET_ERR="Сервертэй холбогдсонгүй. Render сервер сэрэхэд 30–60 секунд болж магадгүй, дахин оролдоно уу.";
+function setSession(token,user){
+  ACCESS.token=token||"";ACCESS.user=token?user:null;lsSet("fxa_token",ACCESS.token);
+  ACCESS.info=ACCESS.user&&ACCESS.user.plan||null;ACCESS.checked=true;ACCESS.notice="";
+}
+async function checkAccess(){
+  if(ACCESS.token){
+    try{
+      const r=await fetch(`${API}/auth/me`,{headers:{"Authorization":"Bearer "+ACCESS.token}});
+      const d=await r.json().catch(()=>({}));
+      if(r.ok){setSession(ACCESS.token,d.user);renderAccess();return {ok:true};}
+      if(r.status===401){setSession("",null);ACCESS.notice="Дахин нэвтэрнэ үү. ";renderAccess();return {ok:false,gone:true};}
+      return {ok:false,msg:d.detail||("Алдаа "+r.status)};
+    }catch(_){return {ok:false,msg:NET_ERR};}
+  }
+  return checkCode();
+}
+async function checkCode(code=ACCESS.code){
   code=String(code||"").trim().toUpperCase();
   if(!code){ACCESS.info=null;ACCESS.checked=true;renderAccess();return {ok:false,msg:""};}
   try{
     const r=await fetch(`${API}/license`,{headers:{"X-Access-Code":code}});
     const d=await r.json().catch(()=>({}));
     if(r.ok){
-      ACCESS.code=code;ACCESS.info=d;ACCESS.checked=true;ACCESS.notice="";
-      try{localStorage.setItem("fxa_code",code);}catch(_){}
+      ACCESS.code=code;ACCESS.info=d;ACCESS.checked=true;ACCESS.notice="";lsSet("fxa_code",code);
       renderAccess();return {ok:true,info:d};
     }
     if(r.status===401&&code===ACCESS.code){                 // saved code expired or revoked
-      ACCESS.info=null;ACCESS.code="";try{localStorage.removeItem("fxa_code");}catch(_){}
+      ACCESS.info=null;ACCESS.code="";lsSet("fxa_code","");
       ACCESS.notice="Таны багцын хугацаа дууссан эсвэл код хүчингүй болсон байна. ";
     }
     ACCESS.checked=true;renderAccess();
-    return {ok:false,msg:d.detail||("Алдаа "+r.status)};
-  }catch(_){
-    return {ok:false,msg:"Сервертэй холбогдсонгүй. Render сервер сэрэхэд 30–60 секунд болж магадгүй, дахин оролдоно уу."};
-  }
+    return {ok:false,gone:r.status===401,msg:d.detail||("Алдаа "+r.status)};
+  }catch(_){return {ok:false,msg:NET_ERR};}
 }
 let lostAt=0;
-function onAccessLost(){                                   // the server refused the saved code
+function onAccessLost(){                                   // the server refused the login or the code
   if(Date.now()-lostAt<60000)return;lostAt=Date.now();
   checkAccess().then(applyAccess);
 }
-/* On page load the server may be asleep (Render free plan): keep retrying the saved code
-   until the server answers, so a paying user is not shown the free view for long. */
+/* On page load the server may be asleep (Render free plan): keep retrying until it answers,
+   so a paying user is not shown the free view for long. */
 async function initAccess(tries=0){
-  if(!ACCESS.code)return;
+  if(!ACCESS.token&&!ACCESS.code)return;
   const r=await checkAccess();
-  if(r.ok||!ACCESS.code)return;                             // valid, or rejected and removed
+  if(r.ok||r.gone)return;
   if(tries<10)await new Promise(res=>setTimeout(res,12000)).then(()=>initAccess(tries+1));
 }
 function applyAccess(){                                     // after the plan changes
@@ -1750,7 +1779,7 @@ function openModal(view,arg){
   box.classList.toggle("narrow",view!=="plans");
   body.innerHTML=VIEWS[view](arg);
   $("modal").hidden=false;document.body.style.overflow="hidden";
-  const first=body.querySelector("input");if(first&&view!=="admin")setTimeout(()=>first.focus(),50);
+  const first=body.querySelector("input");if(first&&view!=="admin"&&matchMedia("(pointer:fine)").matches)setTimeout(()=>first.focus(),50);
 }
 function closeModal(){$("modal").hidden=true;document.body.style.overflow="";if(location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search);}
 const codeForm=()=>`<div class="code-row"><input id="code-in" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" aria-label="Багцын код"><button class="btn btn-primary" type="button" data-act="redeem">Идэвхжүүлэх</button></div><p class="m-msg" id="code-msg" role="status"></p>`;
@@ -1767,41 +1796,75 @@ const VIEWS={
         <button class="btn btn-primary" type="button" data-pay="${k}">${v.name} сонгох</button>
       </div>`).join("")}
     </div>
-    <div class="m-foot"><button class="link" type="button" data-open="code">Надад код байгаа</button>${ACCESS.info?'<button class="link" type="button" data-open="account">Миний багц</button>':""}</div>
+    <div class="m-foot">${ACCESS.user?'<button class="link" type="button" data-open="account">Миний бүртгэл</button>':'<button class="link" type="button" data-open="login">Нэвтрэх</button><button class="link" type="button" data-open="register">Бүртгүүлэх</button>'}</div>
     <p class="m-note">Сигнал нь техник шинжилгээнд үндэслэсэн бөгөөд ашиг баталгаажуулахгүй. Өмнөх үр дүн ирээдүйн үр дүнг баталгаажуулахгүй. Stop loss-оо заавал тавина уу.</p>`,
   pay:k=>{const v=PLANS[k];const has=PAY.account&&PAY.holder;
     return `<button class="back" type="button" data-open="plans">← Багцууд</button>
     <h2 class="m-title">${v.name} · ${mnt(v.price)} / сар</h2>
-    <p class="m-sub">${v.speed}. Код 30 хоног хүчинтэй.</p>
+    <p class="m-sub">${v.speed}. 30 хоног.</p>
+    <div class="acct" style="margin-bottom:14px"><span>Таны бүртгэл</span><b>${esc(who(ACCESS.user))}</b></div>
     <ol class="steps">
-      <li>Доорх данс руу <b>${mnt(v.price)}</b> шилжүүлнэ. Гүйлгээний утга: <b>утасны дугаар + ${v.name.toUpperCase()}</b></li>
+      <li>Доорх данс руу <b>${mnt(v.price)}</b> шилжүүлнэ. Гүйлгээний утга: <b>${esc(who(ACCESS.user))} ${v.name.toUpperCase()}</b></li>
       <li>Төлбөрийн баримтаа ${PAY.contact?`<a href="${esc(PAY.contact)}" target="_blank" rel="noopener" style="color:#7FA2FF">${esc(PAY.contactLabel||PAY.contact)}</a>`:"бидэнд"} илгээнэ.</li>
-      <li>Бид танд багцын код илгээнэ. Кодоо доор оруулахад багц шууд нээгдэнэ.</li>
+      <li>Бид таны бүртгэлд багцыг идэвхжүүлнэ. Нэвтэрсэн байхад сигнал автоматаар нээгдэнэ.</li>
     </ol>
     ${has?`<div class="paybox">
       ${PAY.bank?`<div><span>Банк</span><b>${esc(PAY.bank)}</b></div>`:""}
       <div><span>Дансны дугаар</span><b>${esc(PAY.account)}<button class="copy" type="button" data-copy="${esc(PAY.account)}">Хуулах</button></b></div>
       <div><span>Хүлээн авагч</span><b>${esc(PAY.holder)}</b></div>
       <div><span>Дүн</span><b>${mnt(v.price)}<button class="copy" type="button" data-copy="${v.price}">Хуулах</button></b></div>
-      <div><span>Гүйлгээний утга</span><b>Утас + ${v.name.toUpperCase()}</b></div>
+      <div><span>Гүйлгээний утга</span><b>${esc(who(ACCESS.user))} ${v.name.toUpperCase()}<button class="copy" type="button" data-copy="${esc(who(ACCESS.user)+" "+v.name.toUpperCase())}">Хуулах</button></b></div>
     </div>${PAY.qr?`<img class="qr" src="${esc(PAY.qr)}" alt="QPay QR код">`:""}`
-    :`<div class="warn" style="margin-bottom:14px">Төлбөрийн дансны мэдээлэл удахгүй нэмэгдэнэ.</div>`}
-    ${codeForm()}`;},
-  code:()=>`<button class="back" type="button" data-open="plans">← Багцууд</button>
+    :`<div class="warn" style="margin-bottom:14px">Төлбөрийн дансны мэдээлэл удахгүй нэмэгдэнэ.</div>`}`;},
+  login:msg=>`<h2 class="m-title">Нэвтрэх</h2>
+    <p class="m-sub">${msg?esc(msg):"Имэйл эсвэл утасны дугаараараа нэвтэрнэ үү."}</p>
+    <form class="auth" data-form="login" novalidate>
+      <div class="field"><label for="au-login">Имэйл эсвэл утасны дугаар</label><input id="au-login" name="login" autocomplete="username" inputmode="email" spellcheck="false" required></div>
+      <div class="field"><label for="au-pw">Нууц үг</label><input id="au-pw" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary" type="submit">Нэвтрэх</button>
+      <p class="m-msg" id="au-msg" role="status"></p>
+    </form>
+    <div class="m-foot"><span class="muted">Бүртгэлгүй юу?</span><button class="link" type="button" data-open="register">Бүртгүүлэх</button></div>
+    <div class="m-foot" style="margin-top:4px"><button class="link" type="button" data-open="code" style="color:var(--muted)">Хуучин багцын код байгаа</button></div>
+    <p class="m-note">Нууц үгээ мартсан бол бидэнтэй холбогдоно уу, шинэ нууц үг тохируулж өгнө.</p>`,
+  register:msg=>`<h2 class="m-title">Бүртгүүлэх</h2>
+    <p class="m-sub">${msg?esc(msg):"Имэйл эсвэл утасны дугаараар бүртгүүлнэ."}</p>
+    <form class="auth" data-form="register" novalidate>
+      <div class="field"><label for="au-login">Имэйл эсвэл утасны дугаар</label><input id="au-login" name="login" autocomplete="username" inputmode="email" spellcheck="false" required></div>
+      <div class="field"><label for="au-pw">Нууц үг (6+ тэмдэгт)</label><input id="au-pw" name="password" type="password" autocomplete="new-password" required></div>
+      <div class="field"><label for="au-pw2">Нууц үгээ давтана уу</label><input id="au-pw2" name="password2" type="password" autocomplete="new-password" required></div>
+      <button class="btn btn-primary" type="submit">Бүртгүүлэх</button>
+      <p class="m-msg" id="au-msg" role="status"></p>
+    </form>
+    <div class="m-foot"><span class="muted">Бүртгэлтэй юу?</span><button class="link" type="button" data-open="login">Нэвтрэх</button></div>`,
+  password:()=>`<button class="back" type="button" data-open="account">← Миний бүртгэл</button>
+    <h2 class="m-title">Нууц үг солих</h2>
+    <form class="auth" data-form="password" novalidate>
+      <div class="field"><label for="au-old">Одоогийн нууц үг</label><input id="au-old" name="old" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="au-pw">Шинэ нууц үг (6+ тэмдэгт)</label><input id="au-pw" name="new" type="password" autocomplete="new-password" required></div>
+      <button class="btn btn-primary" type="submit">Солих</button>
+      <p class="m-msg" id="au-msg" role="status"></p>
+    </form>`,
+  code:()=>`<button class="back" type="button" data-open="login">← Нэвтрэх</button>
     <h2 class="m-title">Багцын код оруулах</h2>
-    <p class="m-sub">Төлбөр төлсний дараа авсан кодоо оруулна уу.</p>${codeForm()}`,
-  account:()=>{const i=ACCESS.info;if(!i)return VIEWS.code();
-    return `<h2 class="m-title">Миний багц</h2>
-    <div class="acct"><b>${esc(i.name.toUpperCase())}</b><span>${i.expires} хүртэл · ${i.days_left} хоног үлдсэн</span><span>${PLANS[i.plan]?PLANS[i.plan].speed:""}</span></div>
-    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-open="plans">Сунгах / солих</button><button class="btn btn-ghost" type="button" data-open="code">Шинэ код оруулах</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div>`;},
-  admin:()=>`<h2 class="m-title">Код үүсгэх (админ)</h2>
-    <p class="m-sub">Төлбөр баталгаажсаны дараа хэрэглэгчид код үүсгэж илгээнэ.</p>
+    <p class="m-sub">Өмнө нь авсан кодоо оруулна уу. Шинэ багцыг бүртгэлд тань идэвхжүүлнэ.</p>${codeForm()}`,
+  account:()=>{const u=ACCESS.user,i=ACCESS.info;
+    if(!u&&!i)return VIEWS.login();
+    return `<h2 class="m-title">Миний бүртгэл</h2>
+    <div class="acct">${u?`<span>${esc(who(u))}</span>`:`<span>Хуучин кодоор нэвтэрсэн</span>`}
+      ${i?`<b>${esc(i.name.toUpperCase())}</b><span>${i.expires} хүртэл · ${i.days_left} хоног үлдсэн</span><span>${PLANS[i.plan]?PLANS[i.plan].speed:""}</span>`
+         :`<b>Багцгүй</b><span>BUY/SELL сигнал харахын тулд багц сонгоно уу.</span>`}
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-open="plans">${i?"Сунгах / солих":"Багц сонгох"}</button>${u?'<button class="btn btn-ghost" type="button" data-open="password">Нууц үг солих</button>':""}<button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div>`;},
+  admin:()=>`<h2 class="m-title">Хэрэглэгчид (админ)</h2>
+    <p class="m-sub">Төлбөр баталгаажсаны дараа хэрэглэгчийн имэйл эсвэл утсаар багц идэвхжүүлнэ.</p>
     <div class="admin-grid">
       <div class="field" style="grid-column:1/-1"><label for="adm-key">Админ нууц үг (Render дээрх ADMIN_KEY)</label><input id="adm-key" type="password" autocomplete="off"></div>
+      <div class="field" style="grid-column:1/-1"><label for="adm-login">Хэрэглэгчийн имэйл эсвэл утас</label><input id="adm-login" autocomplete="off" spellcheck="false"></div>
       <div class="field"><label for="adm-plan">Багц</label><select id="adm-plan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}">${v.name} · ${mnt(v.price)}</option>`).join("")}</select></div>
-      <div class="field"><label for="adm-days">Хоног</label><input id="adm-days" type="number" min="1" max="3660" value="30"></div>
+      <div class="field"><label for="adm-days">Хоног (0 = багц хасах)</label><input id="adm-days" type="number" min="0" max="3660" value="30"></div>
     </div>
-    <button class="btn btn-primary" type="button" data-act="mint">Код үүсгэх</button>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button></div>
     <p class="m-msg" id="adm-msg" role="status"></p><div id="adm-out"></div>`,
 };
 async function redeem(){
@@ -1809,45 +1872,97 @@ async function redeem(){
   if(code.replace(/[^A-Za-z0-9]/g,"").length!==20){msg.className="m-msg err";msg.textContent="Код 20 тэмдэгттэй (XXXXX-XXXXX-XXXXX-XXXXX).";return;}
   msg.className="m-msg";msg.textContent="Шалгаж байна…";
   const prev=ACCESS.code;ACCESS.code="";                   // a wrong new code must not drop the saved one
-  const res=await checkAccess(code);
+  const res=await checkCode(code);
   if(res.ok){msg.className="m-msg ok";msg.textContent=`${res.info.name} багц идэвхжлээ (${res.info.expires} хүртэл).`;applyAccess();setTimeout(closeModal,1400);}
   else{ACCESS.code=ACCESS.code||prev;msg.className="m-msg err";msg.textContent=res.msg||"Код буруу байна.";}
 }
-async function mint(){
-  const key=$("adm-key").value,msg=$("adm-msg"),out=$("adm-out");
-  if(!key){msg.className="m-msg err";msg.textContent="Админ нууц үгээ оруулна уу.";return;}
+async function adminCall(path,body){
+  const key=$("adm-key").value,msg=$("adm-msg");
+  if(!key){msg.className="m-msg err";msg.textContent="Админ нууц үгээ оруулна уу.";return null;}
   try{sessionStorage.setItem("fxa_admin",key);}catch(_){}
-  msg.className="m-msg";msg.textContent="Үүсгэж байна…";out.innerHTML="";
+  msg.className="m-msg";msg.textContent="Түр хүлээнэ үү…";
   try{
-    const r=await fetch(`${API}/admin/codes`,{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Key":key},body:JSON.stringify({plan:$("adm-plan").value,days:Number($("adm-days").value)||30})});
+    const r=await fetch(`${API}${path}`,body?{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Key":key},body:JSON.stringify(body)}:{headers:{"X-Admin-Key":key}});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
-    const name=PLANS[d.plan].name.toUpperCase();
-    const text=`Таны ${name} багцын код: ${d.code}\n${d.expires} хүртэл хүчинтэй.\nСайт: ${location.origin+location.pathname} → "Багц авах" → "Надад код байгаа" → кодоо оруулна.`;
-    msg.className="m-msg ok";msg.textContent=`${name} · ${d.expires} хүртэл`;
-    out.innerHTML=`<div class="code-out">${esc(d.code)}</div><div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-copy="${esc(d.code)}">Код хуулах</button><button class="btn btn-ghost" type="button" data-copy="${esc(text)}">Мессеж хуулах</button></div>`;
-  }catch(err){msg.className="m-msg err";msg.textContent=err.message;}
+    msg.textContent="";return d;
+  }catch(err){msg.className="m-msg err";msg.textContent=err.message||NET_ERR;return null;}
 }
+const planTxt=p=>p?`${p.name} · ${p.expires} хүртэл`:"багцгүй";
+async function adminUsers(){
+  const d=await adminCall(`/admin/users?q=${encodeURIComponent($("adm-login").value.trim())}`);if(!d)return;
+  $("adm-out").innerHTML=d.users.length?`<div class="ulist">${d.users.map(u=>`<button type="button" class="urow" data-pick="${esc(u.email||u.phone)}"><b>${esc(u.email||u.phone)}</b><span>${esc(planTxt(u.plan))} · ${esc(u.created||"")}</span></button>`).join("")}</div>`:`<p class="m-msg">Хэрэглэгч олдсонгүй.</p>`;
+}
+async function adminGive(){
+  const login=$("adm-login").value.trim();
+  if(!login){const m=$("adm-msg");m.className="m-msg err";m.textContent="Хэрэглэгчийн имэйл эсвэл утсыг оруулна уу.";return;}
+  const days=Number($("adm-days").value);
+  const d=await adminCall("/admin/users/plan",{login,plan:$("adm-plan").value,days:Number.isFinite(days)?days:30});if(!d)return;
+  const u=d.user,m=$("adm-msg");m.className="m-msg ok";
+  m.textContent=`${u.email||u.phone}: ${planTxt(u.plan)}`;
+  const text=u.plan?`Таны ${u.plan.name.toUpperCase()} багц идэвхжлээ (${u.plan.expires} хүртэл).\nСайт: ${location.origin+location.pathname} → ${u.email||u.phone} бүртгэлээрээ нэвтэрнэ.`:"";
+  $("adm-out").innerHTML=text?`<div class="btn-row"><button class="btn btn-ghost" type="button" data-copy="${esc(text)}">Мессеж хуулах</button></div>`:"";
+}
+async function adminResetPw(){
+  const login=$("adm-login").value.trim();
+  if(!login){const m=$("adm-msg");m.className="m-msg err";m.textContent="Хэрэглэгчийн имэйл эсвэл утсыг оруулна уу.";return;}
+  const pw=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
+  const d=await adminCall("/admin/users/password",{login,password:pw});if(!d)return;
+  const m=$("adm-msg");m.className="m-msg ok";m.textContent=`Шинэ нууц үг: ${pw}`;
+  $("adm-out").innerHTML=`<div class="btn-row"><button class="btn btn-ghost" type="button" data-copy="${esc(`Таны шинэ нууц үг: ${pw}\nНэвтэрсний дараа "Миний бүртгэл" → "Нууц үг солих" хэсгээс сольж болно.`)}">Мессеж хуулах</button></div>`;
+}
+/* login / register / password forms */
+async function submitAuth(form){
+  const kind=form.dataset.form,f=Object.fromEntries(new FormData(form)),msg=$("au-msg"),btn=form.querySelector("button[type=submit]");
+  const err=t=>{msg.className="m-msg err";msg.textContent=t;};
+  if(kind!=="password"&&!String(f.login||"").trim())return err("Имэйл эсвэл утасны дугаараа оруулна уу.");
+  if(kind==="register"&&f.password!==f.password2)return err("Нууц үг таарахгүй байна.");
+  const pw=kind==="password"?f.new:f.password;
+  if(String(pw||"").length<(kind==="login"?1:6))return err(kind==="login"?"Нууц үгээ оруулна уу.":"Нууц үг дор хаяж 6 тэмдэгттэй байна.");
+  msg.className="m-msg";msg.textContent="Түр хүлээнэ үү…";btn.disabled=true;
+  try{
+    const body=kind==="password"?{old:f.old,new:f.new}:{login:String(f.login).trim(),password:f.password};
+    const headers={"Content-Type":"application/json",...(kind==="password"?{"Authorization":"Bearer "+ACCESS.token}:{})};
+    const r=await fetch(`${API}/auth/${kind}`,{method:"POST",headers,body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
+    setSession(d.token,d.user);
+    msg.className="m-msg ok";msg.textContent=kind==="register"?"Бүртгэл үүслээ ✓":kind==="login"?"Нэвтэрлээ ✓":"Нууц үг солигдлоо ✓";
+    applyAccess();
+    const next=PENDING_PAY;PENDING_PAY=null;
+    setTimeout(()=>{if(next)openModal("pay",next);else if(kind==="register"&&!ACCESS.info)openModal("plans");else closeModal();},700);
+  }catch(e){err(e.message==="Failed to fetch"?NET_ERR:e.message);}
+  finally{btn.disabled=false;}
+}
+let PENDING_PAY=null;                                      // plan picked before logging in
 async function copyText(t,btn){
   try{await navigator.clipboard.writeText(t);}catch(_){const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(__){}ta.remove();}
   if(btn){const o=btn.textContent;btn.textContent="Хууллаа ✓";setTimeout(()=>{btn.textContent=o;},1200);}
 }
 document.addEventListener("click",e=>{
   const o=e.target.closest("[data-open]");if(o){e.preventDefault();openModal(o.dataset.open);return;}
-  const pay=e.target.closest("[data-pay]");if(pay){openModal("pay",pay.dataset.pay);return;}
+  const pay=e.target.closest("[data-pay]");
+  if(pay){
+    if(!ACCESS.user){PENDING_PAY=pay.dataset.pay;openModal("register","Багц авахын тулд эхлээд бүртгүүлнэ үү (бүртгэлтэй бол нэвтэрнэ).");return;}
+    openModal("pay",pay.dataset.pay);return;
+  }
+  const pick=e.target.closest("[data-pick]");if(pick){$("adm-login").value=pick.dataset.pick;return;}
   const cp=e.target.closest("[data-copy]");if(cp){copyText(cp.dataset.copy,cp);return;}
   const act=e.target.closest("[data-act]");if(!act)return;
   if(act.dataset.act==="redeem")redeem();
-  else if(act.dataset.act==="mint")mint();
-  else if(act.dataset.act==="logout"){ACCESS.code="";ACCESS.info=null;try{localStorage.removeItem("fxa_code");}catch(_){}closeModal();applyAccess();}
+  else if(act.dataset.act==="give")adminGive();
+  else if(act.dataset.act==="users")adminUsers();
+  else if(act.dataset.act==="resetpw")adminResetPw();
+  else if(act.dataset.act==="logout"){setSession("",null);ACCESS.code="";lsSet("fxa_code","");ACCESS.info=null;closeModal();applyAccess();}
 });
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!$("modal").hidden)closeModal();
   if(e.key==="Enter"&&e.target.id==="code-in")redeem();
 });
+document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form]");if(f){e.preventDefault();submitAuth(f);}});
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
 $("modal-x").addEventListener("click",closeModal);
-$("plan-btn").addEventListener("click",()=>openModal(ACCESS.info?"account":"plans"));
+$("plan-btn").addEventListener("click",()=>openModal(ACCESS.info||ACCESS.user?"account":"login"));
 function openAdminFromHash(){
   if(location.hash!=="#admin")return;
   openModal("admin");
@@ -1915,11 +2030,12 @@ draw();
 if(S.symbol!=="xau"||goldMarketOpen())wsStart();
 openAdminFromHash();
 loadData();
-if(ACCESS.code){
-  $("plan-btn").innerHTML=`<span class="full">Багц шалгаж байна…</span><span class="short">…</span>`;
+if(ACCESS.token||ACCESS.code){
+  $("plan-btn").innerHTML=`<span class="full">Шалгаж байна…</span><span class="short">…</span>`;
   initAccess().then(()=>{renderAccess();if(ACCESS.info)applyAccess();});
 }
-setInterval(()=>{if(ACCESS.code)checkAccess().then(r=>{if(!r.ok&&!ACCESS.info)applyAccess();});},10*60000);   // plan expiry
+setInterval(()=>{if(ACCESS.token||ACCESS.code){const had=!!ACCESS.info;checkAccess().then(()=>{if(had!==!!ACCESS.info)applyAccess();});}},10*60000);   // plan given / expired
+
 setInterval(loadData,30000);
 setInterval(tick,TICK_MS);
 loadNews();setInterval(loadNews,30*60000);
