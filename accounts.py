@@ -27,6 +27,7 @@ import re
 import secrets
 import threading
 import time
+from urllib.parse import quote_plus, unquote_plus
 from datetime import date, timedelta
 
 import licensing
@@ -56,6 +57,21 @@ def configured():
     return bool(os.getenv("MONGODB_URI")) and len(secret()) >= 16
 
 
+def clean_uri(uri):
+    """Accept the Atlas string however the password was pasted: raw ($, @, : ...) or already
+    percent-encoded; also drop spaces, quotes and the <db_password> brackets around it."""
+    uri = str(uri or "").strip().strip('"').strip("'").strip()
+    m = re.match(r"^(mongodb(?:\+srv)?://)(.*)@([^@]*)$", uri)
+    if not m or ":" not in m.group(2):
+        return uri
+    user, pw = m.group(2).split(":", 1)
+    pw = pw.strip()
+    if pw.startswith("<") and pw.endswith(">"):
+        pw = pw[1:-1]
+    q = lambda v: quote_plus(unquote_plus(v))
+    return f"{m.group(1)}{q(user.strip())}:{q(pw)}@{m.group(3).strip()}"
+
+
 def users():
     """The users collection (connects on first use, creates the unique indexes once)."""
     global _coll
@@ -65,7 +81,7 @@ def users():
                 if not configured():
                     raise AuthError("Бүртгэлийн систем хараахан тохируулагдаагүй байна (MONGODB_URI).", 503)
                 from pymongo import MongoClient, ASCENDING
-                client = MongoClient(os.getenv("MONGODB_URI"), serverSelectionTimeoutMS=8000, connectTimeoutMS=8000)
+                client = MongoClient(clean_uri(os.getenv("MONGODB_URI")), serverSelectionTimeoutMS=8000, connectTimeoutMS=8000)
                 c = client[os.getenv("MONGODB_DB", "fxa")]["users"]
                 for f in ("email", "phone"):
                     c.create_index([(f, ASCENDING)], unique=True, name=f"{f}_unique",
