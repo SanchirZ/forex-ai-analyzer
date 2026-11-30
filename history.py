@@ -363,8 +363,10 @@ def page(symbol, interval, before, limit, live=None, cache=True):
             pts, done, nxt = coinbase_page("BTC-USD", interval, before, limit)
             source = "Coinbase"
         else:
-            pts, done, nxt, source = _token_history(symbol, interval, before, limit, live)
+            pts, done, nxt, source, notes = _token_history(symbol, interval, before, limit, live)
         result = {"points": pts, "done": bool(done), "next_before": int(nxt), "source": source}
+        if symbol != "btc" and notes:
+            result["note"] = "; ".join(notes)        # why the history stops here
         if cache:
             _pages.put(key, result)
         return result
@@ -381,6 +383,7 @@ def _token_history(symbol, interval, before, limit, live):
         recent = []
     pts = [p for p in recent if p["t"] < before][-limit:]
     sources = ["live"] if pts else []
+    notes = []
     edge = min([before] + [p["t"] for p in recent[:1]])
     done = False
     if len(pts) < limit:
@@ -398,6 +401,7 @@ def _token_history(symbol, interval, before, limit, live):
                 older = [r for r in yahoo_daily(symbol) if r[0] < edge]
             except Exception as exc:                 # Yahoo unreachable: daily history ends with the proxy
                 print(f"history {symbol}: Yahoo daily failed: {type(exc).__name__}: {exc}")
+                notes.append(f"{tok['yahoo']} daily unavailable ({type(exc).__name__}: {str(exc)[:100]})")
                 older = []
             take = older[-(limit - len(pts)):]
             if take:
@@ -406,4 +410,6 @@ def _token_history(symbol, interval, before, limit, live):
             done = len(older) <= len(take)
             edge = take[0][0] if take else edge
     nxt = pts[0]["t"] if pts else edge
-    return pts, done, nxt, " + ".join(sources) or tok["pair"]
+    if symbol == "xau" and done and time.time() < _bn_down[0]:
+        notes.append("Binance PAXGUSDT unavailable from this server")
+    return pts, done, nxt, " + ".join(sources) or tok["pair"], notes
