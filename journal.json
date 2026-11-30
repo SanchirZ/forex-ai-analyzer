@@ -1,6 +1,8 @@
 {
  "started": 1795291635,
- "updated": 1796025620,
+ "updated": 1796048554,
+ "rules": 2,
+ "rules_since": 1796048553,
  "signals": [
   {
    "id": "btc-5m-1795308600",
