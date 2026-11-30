@@ -1,7 +1,10 @@
 """
 Live signal journal + Telegram alerts.
 
-Runs every 5 minutes from GitHub Actions (.github/workflows/signals.yml).
+Runs from GitHub Actions (.github/workflows/signals.yml). GitHub runs its
+"every 5 minutes" schedule only every few hours, so cron-job.org starts the
+workflow every 5 minutes through the API (workflow_dispatch); the schedule
+stays as a backup.
 Uses the backend's data functions (main.get_candles / main.get_news) and the
 website's own trend signals (engine.trend_signals), so alerts and chart agree:
 
@@ -51,6 +54,7 @@ LOOKBACK = 90 * 60                           # scan at least this far back
 MAX_LOOKBACK = 3 * 86400                     # ... and at most this far (GitHub often runs the job hours late)
 ALERT_MAX_AGE = 30 * 60                      # do not alert signals older than this (4H: a quarter candle)
 EXPIRE_BARS = 120                            # give up on a trade after this many candles (at least 48h)
+PUBLISH_EVERY = 30 * 60                      # rewrite an unchanged public journal at most this often
 
 
 def expire_after(tf):
@@ -248,21 +252,30 @@ def _write(path, data):
 
 
 def save_journal(data):
-    data["updated"] = int(time.time())
+    now = int(time.time())
+    data["checked"] = now                        # this run: the next one looks back to here
     data["signals"] = data["signals"][-500:]
     if not STATE:
+        data["updated"] = now
         _write(JOURNAL, data)
         return
-    _write(STATE, data)
-    public = {k: v for k, v in data.items() if k != "signals"}
+    public = {k: v for k, v in data.items() if k not in ("signals", "checked")}
     public["signals"] = [{k: v for k, v in s.items() if k != "alerted"}
                          for s in data["signals"] if s.get("status") != "open"]
-    _write(JOURNAL, public)
+    old = _read(JOURNAL)
+    same = old is not None and ({k: v for k, v in old.items() if k != "updated"} ==
+                                {k: v for k, v in public.items() if k != "updated"})
+    if same and now - old.get("updated", 0) < PUBLISH_EVERY:
+        data["updated"] = old["updated"]         # nothing new: leave the public file (no commit)
+    else:
+        data["updated"] = public["updated"] = now
+        _write(JOURNAL, public)
+    _write(STATE, data)
 
 
 def run():
     journal = load_journal()
-    last_run = journal.get("updated")
+    last_run = journal.get("checked") or journal.get("updated")
     if journal.get("rules", 1) < RULES:
         journal["rules"] = RULES
         journal["rules_since"] = int(time.time())

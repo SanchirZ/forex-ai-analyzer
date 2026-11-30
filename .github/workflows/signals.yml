@@ -2,7 +2,9 @@ name: Signal alerts
 
 on:
   schedule:
-    - cron: "*/5 * * * *"      # every 5 minutes (GitHub may delay a few minutes)
+    - cron: "*/5 * * * *"      # backup only: GitHub runs this every few hours at best
+  # the real 5-minute timer: cron-job.org POSTs to the workflow_dispatch API
+  # (fine-grained token with Actions: Read and write on this repository)
   workflow_dispatch:
     inputs:
       mode:
