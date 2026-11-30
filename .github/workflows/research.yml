@@ -3,6 +3,10 @@ name: Research data
 # Manual only: downloads candle history for backtests into the `bt-data` branch.
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: "research/<script> to run: fetch_long.py (years, chart history sources) or fetch_data.py"
+        default: fetch_long.py
 
 permissions:
   contents: write
@@ -10,7 +14,7 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,14 +22,16 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: Download candles
-        run: python research/fetch_data.py out
-      - name: Publish to the bt-data branch
+        run: python "research/${{ inputs.script || 'fetch_long.py' }}" out
+      - name: Publish to the bt-data branch (keeps the files already there)
         run: |
           git config --global user.name "research-bot"
           git config --global user.email "research-bot@users.noreply.github.com"
           mkdir pub && cd pub
           git init -q -b bt-data
-          cp ../out/*.json .
-          echo "Candle history for backtests (research/fetch_data.py)" > README.md
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth 1 origin bt-data; then git checkout -q -B bt-data FETCH_HEAD; fi
+          cp ../out/* .
+          echo "Candle history for backtests (research/fetch_long.py, research/fetch_data.py)" > README.md
           git add -A && git commit -qm "Candle history $(date -u +%F)"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bt-data
+          git push -q origin bt-data
