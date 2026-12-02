@@ -53,7 +53,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.03-reset"
+APP_VERSION = "2026.12.03-admin"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -1045,6 +1045,11 @@ async def auth_password(request: Request):
 
 
 def require_admin(request):
+    if bearer(request):                                # logged in as admin on the site
+        doc = current_user(request)
+        if doc and doc.get("admin"):
+            return
+        raise HTTPException(status_code=401, detail="Админаар нэвтэрнэ үү.")
     ip = client_ip(request)
     if ADMIN_FAILS.blocked(ip):
         raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 15 минутын дараа дахин оролдоно уу.")
@@ -1073,6 +1078,15 @@ async def admin_user_plan(request: Request):
     doc = _auth_call(accounts.admin_set_plan, body.get("login"), str(body.get("plan", "")), days)
     print(f"admin: plan={doc.get('plan')} until={doc.get('plan_expires')}")
     return {"user": accounts.public(doc)}
+
+
+@app.post("/admin/users/delete")
+async def admin_user_delete(request: Request):
+    require_admin(request)
+    body = await _body(request)
+    doc = _auth_call(accounts.admin_delete, body.get("login"))
+    print("admin: account deleted")
+    return {"ok": True, "deleted": doc.get("email") or doc.get("phone")}
 
 
 @app.post("/admin/users/password")

@@ -1864,7 +1864,11 @@ function initAccountUI(){
 /* ---------- Access: accounts (and old plan codes) ---------- */
 function renderAccess(){
   const b=$("plan-btn"),i=ACCESS.info;
-  if(i){
+  if(ACCESS.user&&ACCESS.user.admin){
+    b.className="plan-btn paid premium";
+    b.innerHTML=`<span class="full">ADMIN</span><span class="short">ADMIN</span>`;
+    b.title="Админ";
+  }else if(i){
     b.className="plan-btn paid "+i.plan;
     b.innerHTML=`<span class="full">${esc(i.name.toUpperCase())} · ${i.days_left} хоног</span><span class="short">${esc(i.name.toUpperCase())}</span>`;
     b.title=`${i.name} багц · ${i.expires} хүртэл`;
@@ -2039,12 +2043,12 @@ const VIEWS={
   admin:()=>`<h2 class="m-title">Хэрэглэгчид (админ)</h2>
     <p class="m-sub">Төлбөр баталгаажсаны дараа хэрэглэгчийн имэйл эсвэл утсаар багц идэвхжүүлнэ.</p>
     <div class="admin-grid">
-      <div class="field" style="grid-column:1/-1"><label for="adm-key">Админ нууц үг (Render дээрх ADMIN_KEY)</label><input id="adm-key" type="password" autocomplete="off"></div>
+      ${ACCESS.user&&ACCESS.user.admin?`<input id="adm-key" type="hidden" value="">`:`<div class="field" style="grid-column:1/-1"><label for="adm-key">Админ нууц үг (Render дээрх ADMIN_KEY)</label><input id="adm-key" type="password" autocomplete="off"></div>`}
       <div class="field" style="grid-column:1/-1"><label for="adm-login">Хэрэглэгчийн имэйл эсвэл утас</label><input id="adm-login" autocomplete="off" spellcheck="false"></div>
       <div class="field"><label for="adm-plan">Багц</label><select id="adm-plan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}">${v.name} · ${mnt(v.price)}</option>`).join("")}</select></div>
       <div class="field"><label for="adm-days">Хоног (0 = багц хасах)</label><input id="adm-days" type="number" min="0" max="3660" value="30"></div>
     </div>
-    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button><button class="btn btn-ghost" type="button" data-act="pushinfo">🔔 Мэдэгдэл</button></div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button><button class="btn btn-ghost" type="button" data-act="pushinfo">🔔 Мэдэгдэл</button><button class="btn btn-ghost" type="button" data-act="deluser" style="color:var(--red)">Хэрэглэгч устгах</button></div>
     <p class="m-msg" id="adm-msg" role="status"></p><div id="adm-out"></div>`,
 };
 async function redeem(){
@@ -2057,12 +2061,13 @@ async function redeem(){
   else{ACCESS.code=ACCESS.code||prev;msg.className="m-msg err";msg.textContent=res.msg||"Код буруу байна.";}
 }
 async function adminCall(path,body){
-  const key=$("adm-key").value,msg=$("adm-msg");
-  if(!key){msg.className="m-msg err";msg.textContent="Админ нууц үгээ оруулна уу.";return null;}
-  try{sessionStorage.setItem("fxa_admin",key);}catch(_){}
+  const asAdmin=!!(ACCESS.user&&ACCESS.user.admin),key=asAdmin?"":$("adm-key").value,msg=$("adm-msg");
+  if(!asAdmin&&!key){msg.className="m-msg err";msg.textContent="Админ нууц үгээ оруулна уу.";return null;}
+  if(key)try{sessionStorage.setItem("fxa_admin",key);}catch(_){}
+  const auth=asAdmin?{"Authorization":"Bearer "+ACCESS.token}:{"X-Admin-Key":key};
   msg.className="m-msg";msg.textContent="Түр хүлээнэ үү…";
   try{
-    const r=await fetch(`${API}${path}`,body?{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Key":key},body:JSON.stringify(body)}:{headers:{"X-Admin-Key":key}});
+    const r=await fetch(`${API}${path}`,body?{method:"POST",headers:{"Content-Type":"application/json",...auth},body:JSON.stringify(body)}:{headers:auth});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
     msg.textContent="";return d;
@@ -2090,6 +2095,13 @@ async function adminResetPw(){
   const d=await adminCall("/admin/users/password",{login,password:pw});if(!d)return;
   const m=$("adm-msg");m.className="m-msg ok";m.textContent=`Шинэ нууц үг: ${pw}`;
   $("adm-out").innerHTML=`<div class="btn-row"><button class="btn btn-ghost" type="button" data-copy="${esc(`Таны шинэ нууц үг: ${pw}\nНэвтэрсний дараа "Миний бүртгэл" → "Нууц үг солих" хэсгээс сольж болно.`)}">Мессеж хуулах</button></div>`;
+}
+async function adminDelete(){
+  const login=$("adm-login").value.trim(),m=$("adm-msg");
+  if(!login){m.className="m-msg err";m.textContent="Устгах хэрэглэгчийн имэйл эсвэл утсыг оруулна уу.";return;}
+  if(!confirm(`${login} бүртгэлийг бүрмөсөн устгах уу? Багц, мэдэгдлийн тохиргоо нь хамт устна. Буцаах боломжгүй.`))return;
+  const d=await adminCall("/admin/users/delete",{login});if(!d)return;
+  m.className="m-msg ok";m.textContent=`${d.deleted} устгагдлаа ✓`;$("adm-out").innerHTML="";
 }
 async function adminPushInfo(){
   const d=await adminCall("/admin/push");if(!d)return;
@@ -2155,6 +2167,7 @@ document.addEventListener("click",e=>{
   else if(act.dataset.act==="users")adminUsers();
   else if(act.dataset.act==="resetpw")adminResetPw();
   else if(act.dataset.act==="pushinfo")adminPushInfo();
+  else if(act.dataset.act==="deluser")adminDelete();
   else if(act.dataset.act==="logout"){setSession("",null);ACCESS.code="";lsSet("fxa_code","");ACCESS.info=null;closeModal();applyAccess();}
 });
 document.addEventListener("keydown",e=>{
@@ -2164,7 +2177,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form]");if(f){e.preventDefault();submitAuth(f);}});
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
 $("modal-x").addEventListener("click",closeModal);
-$("plan-btn").addEventListener("click",()=>openModal(ACCESS.info||ACCESS.user?"account":"login"));
+$("plan-btn").addEventListener("click",()=>openModal(ACCESS.user&&ACCESS.user.admin?"admin":ACCESS.info||ACCESS.user?"account":"login"));
 function openAdminFromHash(){
   if(location.hash!=="#admin")return;
   openModal("admin");
@@ -2583,6 +2596,11 @@ function renderProfile(){
   if(!u&&!i){
     el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">?</div><div><b>Нэвтрээгүй байна</b><span>Багцаа хадгалж, бүх төхөөрөмж дээрээ ашиглахын тулд нэвтэрнэ үү.</span></div></div>
       <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="login">Нэвтрэх</button><button class="btn btn-ghost" type="button" data-open="register">Бүртгүүлэх</button></div></div>`;
+    return;
+  }
+  if(u&&u.admin){
+    el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">A</div><div><b>Админ</b><span>Бүх сигнал, бүх хэрэгсэл нээлттэй</span></div></div>
+      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Админ самбар</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>`;
     return;
   }
   const name=u?who(u):"Хуучин код";

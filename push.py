@@ -198,7 +198,8 @@ def check(signals_for, now=None):
                 if sym not in d.get("syms", []) or tf not in d.get("tfs", []):
                     continue
                 if d["uid"] not in users:
-                    users[d["uid"]] = accounts.plan_info(accounts._get(d["uid"], fresh=True))
+                    users[d["uid"]] = accounts.plan_info(accounts.admin_doc() if d["uid"] == accounts.ADMIN_ID
+                                                         else accounts._get(d["uid"], fresh=True))
                 plan = users[d["uid"]]
                 if not plan or not engine.visible(sym, tf, e.get("kind", "trend"), e["t"], plan["share"]):
                     continue

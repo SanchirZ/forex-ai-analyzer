@@ -162,6 +162,33 @@ def _read_token(token):
         return None
 
 
+# ---------- the site owner ----------
+ADMIN_ID = "admin"
+
+
+def admin_ver():
+    """Changes when ADMIN_KEY changes, so old admin logins stop working."""
+    return "a" + hashlib.sha256(licensing.admin_key().encode()).hexdigest()[:12]
+
+
+def admin_doc():
+    return {"_id": ADMIN_ID, "email": "admin", "phone": None, "tv": admin_ver(), "admin": True,
+            "plan": "premium", "plan_expires": "2099-12-31"}
+
+
+def is_admin_login(name):
+    return str(name or "").strip().lower() == ADMIN_ID
+
+
+def admin_login(password):
+    key = licensing.admin_key()
+    if len(key) < 8:
+        raise AuthError("Render дээр ADMIN_KEY (8+ тэмдэгт) тохируулна уу.", 503)
+    if not hmac.compare_digest(str(password or "").encode(), key.encode()):
+        raise AuthError("Имэйл/утас эсвэл нууц үг буруу байна.", 401)
+    return admin_doc()
+
+
 # ---------- users ----------
 def _get(uid, fresh=False):
     now = time.time()
@@ -189,6 +216,8 @@ def user_from_token(token):
     data = _read_token(token)
     if not data:
         return None
+    if data["u"] == ADMIN_ID:
+        return admin_doc() if len(licensing.admin_key()) >= 8 and data["v"] == admin_ver() else None
     doc = _get(data["u"])
     if not doc or doc.get("tv", 0) != data["v"]:
         return None
@@ -215,7 +244,7 @@ def plan_info(doc):
 
 def public(doc):
     """What the browser may see about a user."""
-    return {"email": doc.get("email"), "phone": doc.get("phone"), "plan": plan_info(doc)}
+    return {"email": doc.get("email"), "phone": doc.get("phone"), "plan": plan_info(doc), "admin": bool(doc.get("admin"))}
 
 
 def find(login):
@@ -240,6 +269,8 @@ def register(login, password):
 
 
 def login(login_name, password):
+    if is_admin_login(login_name):
+        return admin_login(password)
     doc = find(login_name)
     if not doc or not check_pw(str(password or ""), doc.get("pw", "")):
         raise AuthError("Имэйл/утас эсвэл нууц үг буруу байна.", 401)
@@ -247,6 +278,8 @@ def login(login_name, password):
 
 
 def change_password(doc, old, new):
+    if doc.get("admin"):
+        raise AuthError("Админы нууц үг нь Render дээрх ADMIN_KEY. Тэндээс солино.", 400)
     if not check_pw(str(old or ""), doc.get("pw", "")):
         raise AuthError("Одоогийн нууц үг буруу байна.", 401)
     return set_password(doc, new)
@@ -320,6 +353,16 @@ def admin_list(q="", limit=30):
         out.append({"email": d.get("email"), "phone": d.get("phone"), "created": d.get("created"),
                     "plan": plan_info(d)})
     return out
+
+
+def admin_delete(login_name):
+    doc = find(login_name)
+    if not doc:
+        raise AuthError("Хэрэглэгч олдсонгүй.", 404)
+    users().delete_one({"_id": doc["_id"]})
+    users().database["push"].delete_many({"uid": doc["_id"]})
+    _forget(doc["_id"])
+    return doc
 
 
 def admin_set_plan(login_name, plan, days):
