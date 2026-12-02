@@ -1,17 +1,57 @@
 {
- "checked": "2026-12-02 14:49 UTC",
- "xaus": {
-  "last_t": "14:38",
-  "last": 3670.9,
-  "day_high": 3706,
-  "day_low": 3594.8,
+ "checked": "2026-12-02 14:55 UTC",
+ "ours": {
+  "last_t": "14:45",
+  "last": 3658.969971,
+  "day_high": 3682.341026054628,
+  "day_low": 3576.383546311468,
   "tail": [
    [
     "13:30",
-    3706,
-    3671,
-    3705.6
+    3682.34,
+    3646.82,
+    3679.91
    ],
+   [
+    "13:45",
+    3680.19,
+    3662.09,
+    3662.09
+   ],
+   [
+    "14:00",
+    3664.2,
+    3651.0,
+    3651.0
+   ],
+   [
+    "14:15",
+    3654.08,
+    3648.19,
+    3648.5
+   ],
+   [
+    "14:30",
+    3653.57,
+    3647.1,
+    3650.56
+   ],
+   [
+    "14:45",
+    3666.49,
+    3652.97,
+    3658.97
+   ]
+  ],
+  "version": "2026.12.02-gold-spot",
+  "price": 3658.97
+ },
+ "xaus": {
+  "last_t": "14:45",
+  "last": 3678.8,
+  "day_high": 3706,
+  "day_low": 3594.8,
+  "tail": [
    [
     "13:45",
     3706,
@@ -32,15 +72,21 @@
    ],
    [
     "14:30",
-    3677.2,
-    3670.7,
-    3671.2
+    3677.4,
+    3670.4,
+    3677.1
    ],
    [
-    "14:38",
-    3670.9,
-    3670.9,
-    3670.9
+    "14:45",
+    3682.6,
+    3677,
+    3680.5
+   ],
+   [
+    "14:45",
+    3678.8,
+    3678.8,
+    3678.8
    ]
   ],
   "meta": {
@@ -51,34 +97,34 @@
    "currency": "USD",
    "data_state": {
     "status": "fresh",
-    "as_of": "2026-12-02T14:38:56.000Z",
+    "as_of": "2026-12-02T14:45:11.000Z",
     "source": "upstream",
     "age_seconds": 0
    }
   },
   "spot": {
    "xau": {
-    "price": 3658.13,
+    "price": 3658.97,
     "currency": "USD",
     "unit": "troy_oz"
    },
-   "spot_usd_oz": 3658.129883,
-   "per_gram_usd": 117.6116,
-   "per_kg_usd": 117611.61,
-   "silver_usd_oz": 44.389999,
-   "gold_silver_ratio": 82.41,
+   "spot_usd_oz": 3658.969971,
+   "per_gram_usd": 117.6386,
+   "per_kg_usd": 117638.62,
+   "silver_usd_oz": 44.771999,
+   "gold_silver_ratio": 81.72,
    "silver_source": "xaus.com",
-   "xaut_usd": 3644.97,
-   "paxg_usd": 3643.82,
-   "xaut_gold_ratio": 0.9964,
-   "paxg_gold_ratio": 0.9961,
-   "btc_usd": 59446,
-   "btc_gold_oz": 16.25,
-   "btc_gold_kg": 0.505,
-   "btc_market_cap_usd": 1195696424718.2925,
-   "gold_market_cap_usd": 25861616215615,
-   "btc_vs_gold_mcap_pct": 4.62,
-   "bitcoin_gold_parity_usd": 1285752,
+   "xaut_usd": 3649.39,
+   "paxg_usd": 3651.39,
+   "xaut_gold_ratio": 0.9974,
+   "paxg_gold_ratio": 0.9979,
+   "btc_usd": 59744,
+   "btc_gold_oz": 16.33,
+   "btc_gold_kg": 0.508,
+   "btc_market_cap_usd": 1202662927489.442,
+   "gold_market_cap_usd": 25867555324979,
+   "btc_vs_gold_mcap_pct": 4.65,
+   "bitcoin_gold_parity_usd": 1285008,
    "gold_supply_tonnes": 219890,
    "annual_production_tonnes": 3672,
    "underground_reserves_tonnes": 64000,
@@ -92,15 +138,15 @@
    "fx_rate": 1,
    "fx_source": "xaus.com",
    "fx_stale": false,
-   "updated_at": "2026-12-02T14:48:48.552Z",
+   "updated_at": "2026-12-02T14:55:46.432Z",
    "data_state": {
     "status": "fresh",
-    "as_of": "2026-12-02T14:48:48.173Z",
+    "as_of": "2026-12-02T14:55:30.481Z",
     "source": "upstream",
-    "age_seconds": 0
+    "age_seconds": 16
    },
    "stale": false,
-   "price_as_of": "2026-12-02T14:48:48.173Z",
+   "price_as_of": "2026-12-02T14:55:30.481Z",
    "source": "xaus.com",
    "price_source": "xaus.com",
    "docs": "https://xaus.com/api"
@@ -108,7 +154,7 @@
  },
  "kraken_PAXGUSD": {
   "last_t": "14:45",
-  "last": 3647.49,
+  "last": 3646.05,
   "day_high": 3668.2,
   "day_low": 3564.75,
   "tail": [
@@ -144,15 +190,15 @@
    ],
    [
     "14:45",
-    3647.49,
+    3653.71,
     3642.0,
-    3647.49
+    3646.05
    ]
   ]
  },
  "kraken_XAUTUSD": {
   "last_t": "14:45",
-  "last": 3647.3,
+  "last": 3648.8,
   "day_high": 3666.8,
   "day_low": 3566.3,
   "tail": [
@@ -188,15 +234,15 @@
    ],
    [
     "14:45",
-    3647.8,
+    3653.0,
     3642.3,
-    3647.3
+    3648.8
    ]
   ]
  },
  "coinbase_PAXG-USD": {
   "last_t": "14:45",
-  "last": 3648.25,
+  "last": 3650.93,
   "day_high": 3669.57,
   "day_low": 3563.98,
   "tail": [
@@ -232,25 +278,19 @@
    ],
    [
     "14:45",
-    3648.7,
+    3653.77,
     3640.3,
-    3648.25
+    3650.93
    ]
   ]
  },
  "yahoo_XAUUSD=X": "TypeError: 'NoneType' object is not subscriptable",
  "yahoo_GC=F": {
-  "last_t": "14:39",
-  "last": 3671.39990234375,
+  "last_t": "14:45",
+  "last": 3681.10009765625,
   "day_high": 3706.0,
   "day_low": 3594.800048828125,
   "tail": [
-   [
-    "13:30",
-    3706.0,
-    3671.0,
-    3705.6
-   ],
    [
     "13:45",
     3706.0,
@@ -271,23 +311,29 @@
    ],
    [
     "14:30",
-    3677.2,
-    3670.7,
-    3673.1
+    3677.4,
+    3670.4,
+    3677.1
    ],
    [
-    "14:39",
-    3671.4,
-    3671.4,
-    3671.4
+    "14:45",
+    3682.6,
+    3677.0,
+    3680.5
+   ],
+   [
+    "14:45",
+    3681.1,
+    3681.1,
+    3681.1
    ]
   ]
  },
  "swissquote_spot": {
-  "bid": 3658.616,
-  "ask": 3659.274,
-  "mid": 3658.9449999999997,
-  "ts": 1796222977710
+  "bid": 3659.046,
+  "ask": 3659.704,
+  "mid": 3659.375,
+  "ts": 1796223360787
  },
  "goldprice_spot": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
 }
