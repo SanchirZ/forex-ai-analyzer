@@ -1,12 +1,12 @@
 {
- "checked": "2026-12-02 14:26 UTC",
+ "checked": "2026-12-02 14:31 UTC",
  "health": {
   "status": "healthy",
-  "version": "2026.12.02-vp2"
+  "version": "2026.12.02-vp3"
  },
  "btc_5m": {
-  "window_from": "11-29 03:10",
-  "signals": 2,
+  "window_from": "11-29 03:15",
+  "signals": 3,
   "stats": {
    "n": 2,
    "wins": 1,
@@ -30,6 +30,14 @@
     "at": "11-30 11:55",
     "result": "BE",
     "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "kind": "trend",
+    "side": "SELL",
+    "at": "12-02 13:55",
+    "result": "open",
+    "r": null
    }
   ],
   "profile": [
@@ -43,8 +51,8 @@
   ]
  },
  "btc_15m": {
-  "window_from": "11-22 04:30",
-  "signals": 8,
+  "window_from": "11-22 04:45",
+  "signals": 9,
   "stats": {
    "n": 8,
    "wins": 7,
@@ -53,14 +61,6 @@
    "dd": -1.0
   },
   "events": [
-   {
-    "tf": "15m",
-    "kind": "vp",
-    "side": "SELL",
-    "at": "11-24 02:15",
-    "result": "BE",
-    "r": 0.25
-   },
    {
     "tf": "1h",
     "kind": "trend",
@@ -116,6 +116,14 @@
     "at": "11-30 14:00",
     "result": "BE",
     "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "kind": "trend",
+    "side": "SELL",
+    "at": "12-02 13:45",
+    "result": "open",
+    "r": null
    }
   ],
   "profile": [
