@@ -55,6 +55,14 @@ VP_VALUE_AREA = 0.70
 EDGE = {"trend": ("btc", "xau"), "lit": ("xau",), "london": ()}   # markets with a backtested edge
 CHASE_ATR = 1.25                                  # max distance of the entry from EMA20, in ATR
 COST = {"xau": 0.35, "btc": 25.0, "eur": 0.0001}        # spread paid on every trade, in price units
+COST_PCT = {"btc": 0.0003, "xau": 0.0001}   # ... as a share of the price (the backtest's spreads)
+
+
+def cost_at(symbol, price):
+    """Spread at this price: BTC's spread in dollars moves with its price."""
+    if symbol in COST_PCT and price:
+        return COST_PCT[symbol] * price
+    return COST.get(symbol, 0)
 STRONG_ADX = 25                           # "+" signals: trend strength ADX(14) at the signal candle
 TP1_R = 0.75             # first target, in R: close PART of the trade there and move the stop to entry
 TP2_R = 3.0              # final target, in R
@@ -610,7 +618,7 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
     1m-30m charts show the 1H signals (computed on h1, placed on the chart candle that
     closes with the 1H candle and followed on the chart's own candles); 5m/15m charts
     also have their own trend signals in a trending market (OWN_TFS)."""
-    cost = COST.get(symbol, 0)
+    cost = cost_at(symbol, points[-1]["c"] if points else 0)
     sec = TF_SEC[tf]
     src = SOURCE_TF.get(tf)
     note = note_for(symbol, tf, strategy)

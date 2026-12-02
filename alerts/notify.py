@@ -321,7 +321,7 @@ def run():
         # 1) follow open signals of this market
         for s in journal["signals"]:
             if s["sym"] == symbol and s["tf"] == tf and s["status"] == "open":
-                follow(s, points, sec, COST[symbol])
+                follow(s, points, sec, engine.cost_at(symbol, s["entry"]))
 
         if (symbol, tf) not in WATCH:
             continue
@@ -334,7 +334,8 @@ def run():
             continue
         # forward test: only signals that closed after these rules went live
         since = max(now - lookback(tf, last_run), journal.get("rules_since", 0))
-        for s in fresh_signals(points, tf, since, h4, d1, COST[symbol], h1, symbol):
+        cost = engine.cost_at(symbol, points[-1]["c"] if points else 0)
+        for s in fresh_signals(points, tf, since, h4, d1, cost, h1, symbol):
             sid = f"{symbol}-{tf}-{s['t']}" + ("-vp" if s["kind"] == "vp" else "")
             if sid in known:
                 continue
@@ -346,7 +347,7 @@ def run():
                 "v": RULES, "status": "open", "r": None, "news": news["title"] if news else None,
                 "alerted": False,
             }
-            follow(entry, points, sec, COST[symbol])
+            follow(entry, points, sec, cost)
             if now - s["close_t"] <= alert_max_age(tf) and entry["status"] == "open":
                 entry["alerted"] = send(message(symbol, tf, s, news))
                 alerted += entry["alerted"]
