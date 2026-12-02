@@ -1,0 +1,383 @@
+{
+ "checked": "2026-12-02 11:03 UTC",
+ "health": {
+  "status": "healthy",
+  "version": "2026.12.02-signals3"
+ },
+ "btc_5m": {
+  "window_from": "11-28 23:45",
+  "signals": 1,
+  "stats": {
+   "n": 1,
+   "wins": 1,
+   "rate": 100.0,
+   "total": 0.2,
+   "dd": 0.0
+  },
+  "events": [
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-30 11:55",
+    "result": "BE",
+    "r": 0.25
+   }
+  ]
+ },
+ "btc_15m": {
+  "window_from": "11-22 01:15",
+  "signals": 5,
+  "stats": {
+   "n": 5,
+   "wins": 3,
+   "rate": 60.0,
+   "total": -1.4,
+   "dd": -1.8
+  },
+  "events": [
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-22 03:45",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-24 08:45",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "15m",
+    "side": "SELL",
+    "at": "11-25 14:45",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "15m",
+    "side": "SELL",
+    "at": "11-28 19:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-30 11:45",
+    "result": "BE",
+    "r": 0.25
+   }
+  ]
+ },
+ "btc_1h": {
+  "window_from": "10-21 20:00",
+  "signals": 16,
+  "stats": {
+   "n": 16,
+   "wins": 13,
+   "rate": 81.25,
+   "total": 9.9,
+   "dd": -2.0
+  },
+  "events": [
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-17 06:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-17 15:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-18 12:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-20 09:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-21 06:00",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-22 03:00",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-24 08:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-30 11:00",
+    "result": "BE",
+    "r": 0.25
+   }
+  ]
+ },
+ "btc_4h": {
+  "window_from": "09-18 12:00",
+  "signals": 9,
+  "stats": {
+   "n": 8,
+   "wins": 6,
+   "rate": 75.0,
+   "total": -0.6,
+   "dd": -1.0
+  },
+  "events": [
+   {
+    "tf": "4h",
+    "side": "BUY",
+    "at": "09-29 08:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "BUY",
+    "at": "09-30 08:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "BUY",
+    "at": "10-01 08:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "BUY",
+    "at": "10-02 20:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "BUY",
+    "at": "10-04 08:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "11-24 16:00",
+    "result": "open",
+    "r": null
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "11-28 00:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "11-30 12:00",
+    "result": "SL",
+    "r": -1.0
+   }
+  ]
+ },
+ "xau_5m": {
+  "window_from": "11-27 14:30",
+  "signals": 1,
+  "stats": {
+   "n": 1,
+   "wins": 0,
+   "rate": 0.0,
+   "total": -1.0,
+   "dd": -1.0
+  },
+  "events": [
+   {
+    "tf": "5m",
+    "side": "SELL",
+    "at": "12-02 02:35",
+    "result": "SL",
+    "r": -1.0
+   }
+  ]
+ },
+ "xau_15m": {
+  "window_from": "11-27 14:30",
+  "signals": 0,
+  "stats": {
+   "n": 0,
+   "wins": 0,
+   "rate": 0,
+   "total": 0.0,
+   "dd": 0.0
+  },
+  "events": []
+ },
+ "xau_1h": {
+  "window_from": "09-30 15:00",
+  "signals": 14,
+  "stats": {
+   "n": 14,
+   "wins": 12,
+   "rate": 85.71428571428571,
+   "total": 12.9,
+   "dd": -2.0
+  },
+  "events": [
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "10-29 09:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "10-29 23:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-03 04:00",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-17 13:00",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-17 18:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-18 13:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-24 08:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "side": "SELL",
+    "at": "11-24 13:00",
+    "result": "TP2",
+    "r": 2.25
+   }
+  ]
+ },
+ "xau_4h": {
+  "window_from": "09-02 08:00",
+  "signals": 9,
+  "stats": {
+   "n": 8,
+   "wins": 5,
+   "rate": 62.5,
+   "total": 2.2,
+   "dd": -2.0
+  },
+  "events": [
+   {
+    "tf": "4h",
+    "side": "BUY",
+    "at": "09-21 08:00",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "10-02 20:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "10-06 00:00",
+    "result": "SL",
+    "r": -1.0
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "10-07 08:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "10-13 12:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "10-19 12:00",
+    "result": "TP2",
+    "r": 2.25
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "10-29 16:00",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "4h",
+    "side": "SELL",
+    "at": "12-01 20:00",
+    "result": "open",
+    "r": null
+   }
+  ]
+ }
+}
