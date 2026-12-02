@@ -462,6 +462,11 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       <p class="note" style="margin:6px 0 0;font-size:11px">5m · 15m · 1H-ийн чиглэл. Арилжааны сигнал биш: entry, stop, TP-г графикийн BUY/SELL сигналаас авна.</p>
     </section>
 
+    <section class="card" id="setup-card">
+      <div class="card-head"><h2>Сигналын урьдчилсан анхааруулга</h2><span class="sub" id="setup-tf"></span></div>
+      <div id="setup-out"><p class="note">Ачаалж байна…</p></div>
+    </section>
+
     <section class="card plan-card" id="plan-card" data-locked>
       <div class="card-head"><h2>Арилжааны төлөвлөгөө</h2></div>
       <div class="lock">
@@ -772,6 +777,25 @@ function buildPlan(){
     src:(raw.src||S.tf).toUpperCase()};
 }
 
+// heads-up before a signal: which side, which rules are met, where price may pull back to
+function renderSetup(){
+  const el=$("setup-out");if(!el)return;
+  $("setup-tf").textContent=`${SYM[S.symbol].name} · ${S.tf.toUpperCase()}`;
+  if(!ACCESS.info){el.innerHTML=`<p class="note">🔒 Сигнал гарахаас өмнөх анхааруулгыг харахын тулд <button class="btn-inline" type="button" data-open="plans">багц сонгоно уу</button>.</p>`;return;}
+  const raw=S.sigRaw;
+  if(!raw||raw.interval!==S.tf||raw.symbol!==SYM[S.symbol].name){el.innerHTML=`<p class="note">Ачаалж байна…</p>`;return;}
+  if(raw.note){el.innerHTML=`<p class="note">${esc(raw.note)}</p>`;return;}
+  const st=raw.setup;
+  if(!st){el.innerHTML=`<p class="note">Энэ стратегид урьдчилсан анхааруулга байхгүй. Trend дээр харна уу.</p>`;return;}
+  const badge=st.side?`<span class="badge ${st.side}">${st.side==="BUY"?"▲ BUY":"▼ SELL"} тал</span>`:`<span class="badge WAIT">WAIT</span>`;
+  const hot=st.stage==="ready";
+  const met=st.checks.filter(c=>c.ok).length;
+  el.innerHTML=`<div class="card-head" style="margin-bottom:6px">${badge}<span class="sub">${met}/${st.checks.length} нөхцөл</span></div>
+    <div class="${hot?"warn":"tip"}" style="margin:0 0 8px">${esc(st.headline||"")}</div>
+    <ul style="list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.7">${st.checks.map(c=>`<li><b class="${c.ok?"pos":"neg"}">${c.ok?"✓":"✗"}</b> ${esc(c.text)}</li>`).join("")}</ul>`+
+    (st.zones&&st.zones.length?`<p class="note" style="margin:8px 0 0">Анхаарах түвшин: ${st.zones.map(z=>z.kind==="FVG"?`gap (FVG) <b>${fmt(z.lo)}–${fmt(z.hi)}</b>`:`${z.kind} <b>${fmt(z.lo)}</b>`).join(" · ")}</p>`:"")+
+    `<p class="note" style="margin:6px 0 0;font-size:11px">Энэ нь сигнал биш, бэлтгэл. Арилжааг зөвхөн графикт BUY/SELL сигнал гарсны дараа нээнэ.</p>`;
+}
 function renderPlan(){
   const p=S.plan,out=$("plan-out");
   if(!p){
@@ -1634,9 +1658,9 @@ function remapSignals(){
 }
 async function loadSignals(){
   const req=S.sigReq=(S.sigReq||0)+1;
-  if(!ACCESS.info){S.sigRaw=null;S.sigStats=null;remapSignals();renderSigStats();draw();return;}
+  if(!ACCESS.info){S.sigRaw=null;S.sigStats=null;remapSignals();renderSigStats();renderSetup();draw();return;}
   const sym=S.symbol,tf=S.tf,strat=S.strategy;
-  S.sigLoading=true;renderSigStats();
+  S.sigLoading=true;renderSigStats();renderSetup();
   try{
     const r=await fetch(api("/signals",{interval:tf,strategy:strat,limit:CHART_N}),{headers:authHeaders()});
     if(r.status===401){onAccessLost();return;}
@@ -1647,7 +1671,7 @@ async function loadSignals(){
   }catch(err){
     if(req===S.sigReq)$("message").textContent="Сигнал ачаалсангүй: "+err.message;
   }finally{
-    if(req===S.sigReq){S.sigLoading=false;renderSigStats();refreshPlan();}
+    if(req===S.sigReq){S.sigLoading=false;renderSigStats();renderSetup();refreshPlan();}
   }
 }
 
@@ -1873,7 +1897,7 @@ async function initAccess(tries=0){
   if(tries<10)await new Promise(res=>setTimeout(res,12000)).then(()=>initAccess(tries+1));
 }
 function applyAccess(){                                     // after the plan changes
-  renderAccess();renderSigStats();
+  renderAccess();renderSigStats();renderSetup();
   if(!ACCESS.info){S.overall="WAIT";S.sigs=[];setOverall("WAIT",[]);S.plan=null;}
   loadSignals();loadData();refreshPlan();
 }
@@ -2602,7 +2626,7 @@ S.smcShow.news=PREFS.news;S.smcShow.sess=PREFS.sess;S.smcShow.vp=PREFS.vp;S.smcS
 if(PREFS.tf!==S.tf&&TF_SEC[PREFS.tf]){S.tf=PREFS.tf;[...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.tf===S.tf)));}
 view.count=defaultCount();view.offset=defaultOffset();
 applySymbolUI();
-renderAccess();renderSigStats();
+renderAccess();renderSigStats();renderSetup();
 renderMTF();renderPlan();
 draw();
 if(S.symbol!=="xau"||goldMarketOpen())wsStart();

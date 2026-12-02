@@ -45,6 +45,13 @@ SOURCE_TF = {"1m": "1h", "5m": "1h", "15m": "1h", "30m": "1h", "1h": "1h", "4h":
 # Dec 2 2026, with spreads and the daily trend: gold 5m +0.05R, 15m +0.06R, BTC 5m +0.08R,
 # 15m +0.09R per trade, 61-70% of trades in profit; without it all four lose)
 OWN_TFS = {"5m": 25, "15m": 25}
+OWN_ADX = {("btc", "5m"): 18}           # BTC 5m: ADX >= 18 kept its edge with 2-3x the signals
+                                        # (+0.03R, 63%, ~16 a month, every year positive); gold 5m lost below 25
+
+
+def own_adx(symbol, tf):
+    """ADX(14) a 5m/15m chart needs for its own trend signals (None: no own signals)."""
+    return OWN_ADX.get((symbol, tf), OWN_TFS.get(tf))
 # volume profile: a close beyond the previous UTC day's value area (70% of its volume), on 1.5x the
 # average volume, with the daily and H4 trend. Backtest Dec 2 2026 (with spreads): BTC 15m
 # +0.10R per trade, 61% in profit, ~8 a month, both halves and 4 of 5 years positive; gold 5m/15m
@@ -591,6 +598,119 @@ def _chart_index(points, sec, close_t, span):
     return k
 
 
+def fair_value_gaps(p, upto, look=150):
+    """Unfilled three-candle gaps (FVG) before candle `upto`: [{"lo", "hi", "dir"}], newest first.
+    dir 1: gap left by a move up (support below price), -1: by a move down (resistance above)."""
+    out = []
+    for k in range(max(1, upto - look), upto - 1):
+        a, c = p[k - 1], p[k + 1]
+        if c["l"] > a["h"]:
+            lo, hi, d = a["h"], c["l"], 1
+        elif c["h"] < a["l"]:
+            lo, hi, d = c["h"], a["l"], -1
+        else:
+            continue
+        later = p[k + 2:upto + 1]
+        if d > 0 and any(x["l"] <= lo for x in later):
+            continue                                # filled
+        if d < 0 and any(x["h"] >= hi for x in later):
+            continue
+        out.append({"lo": lo, "hi": hi, "dir": d, "t": p[k]["t"]})
+    return out[::-1]
+
+
+def setup_state(points, tf, symbol, h1=None, h4=None, d1=None, last=None):
+    """Plain-language heads-up before a trend signal: which way signals may come, which rules are
+    met now, and where price may pull back to (EMA20, unfilled gap, previous day's value area).
+    `last`: the newest signal on the chart (to tell when one is already open)."""
+    n = len(points)
+    if n < 60:
+        return None
+    sec = TF_SEC[tf]
+    i = n - 2                                           # the last closed candle
+    tc = points[i]["t"] + sec
+    cl = [c["c"] for c in points]
+    e20, e50 = ema(cl, 20), ema(cl, 50)
+    mc = [x - y for x, y in zip(ema(cl, 12), ema(cl, 26))]
+    sg = ema(mc, 9)
+    r, at, ax = rsi(cl), atr(points), adx(points)
+    if r[i] is None or at[i] is None:
+        return None
+    D1 = build_htf(d1, 86400) if d1 else None
+    H4 = build_htf(h4, 14400) if h4 and tf in H4_TFS else None
+    H1 = build_htf(h1) if h1 and tf in HTF_TFS else None
+    dd = htf_dir_at(tc, D1) if D1 else 0
+    word = {1: "өсөх ↑", -1: "буурах ↓", 0: "тодорхойгүй"}
+    checks = [{"ok": dd != 0, "text": f"Өдрийн тренд: {word[dd]}"}]
+    agree = dd != 0
+    for name, H in (("H4", H4), ("H1", H1)):
+        if H is None:
+            continue
+        hd = htf_dir_at(tc, H)
+        ok = dd != 0 and hd in (0, dd)
+        agree = agree and ok
+        checks.append({"ok": ok, "text": f"{name} тренд: {word[hd]}" + ("" if ok or dd == 0 else " (өдрийнхтэй зөрж байна)")})
+    side = "BUY" if dd > 0 else "SELL" if dd < 0 else None
+    res = {"side": side if agree else None, "stage": "wait", "checks": checks, "zones": [],
+           "price": cl[i], "ema20": e20[i], "adx": None if ax[i] is None else round(ax[i], 1), "need_adx": None}
+    if last and last.get("result") in ("open", "TP1"):
+        res["stage"] = "open"
+    if not agree:
+        res["headline"] = "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+        return res
+    d = dd
+    need = own_adx(symbol, tf)
+    if need:
+        res["need_adx"] = need
+        ok = ax[i] is not None and ax[i] >= need
+        checks.append({"ok": ok, "text": f"Тренд хүч ADX {ax[i] or 0:.0f} (хэрэгтэй {need}+)" +
+                       ("" if ok else f": сул, энэ {tf}-ийн сигнал гарахгүй, 1H сигнал гарч болно")})
+    ema_ok = (e20[i] - e50[i]) * d > 0
+    macd_ok = (mc[i] - sg[i]) * d > 0
+    rsi_ok = (50 < r[i] < 75) if d > 0 else (25 < r[i] < 50)
+    dist = abs(cl[i] - e20[i]) / at[i]
+    near = dist <= CHASE_ATR
+    checks.append({"ok": ema_ok, "text": "EMA20 " + (">" if d > 0 else "<") + " EMA50" + ("" if ema_ok else ": хараахан биш")})
+    checks.append({"ok": macd_ok, "text": "MACD " + ("дээшээ" if d > 0 else "доошоо") + (" эргэсэн" if macd_ok else " эргээгүй")})
+    checks.append({"ok": rsi_ok, "text": f"RSI {r[i]:.0f} (" + ("50–75" if d > 0 else "25–50") + " хэрэгтэй)"})
+    checks.append({"ok": near, "text": f"Үнэ EMA20-оос {dist:.1f} ATR" + ("" if near else ": хэт хол, хөөж орохгүй")})
+    # where price may pull back to before the next signal: unfilled gaps and the previous day's value area
+    gaps = [g for g in fair_value_gaps(points, i) if (g["lo"] > cl[i] if d < 0 else g["hi"] < cl[i])]
+    gaps = sorted(gaps, key=lambda g: abs((g["lo"] + g["hi"]) / 2 - cl[i]))[:2]
+    res["zones"] = [{"kind": "FVG", "lo": g["lo"], "hi": g["hi"]} for g in gaps]
+    if sec <= 3600:
+        prof = day_profiles(points, sec).get(tc // 86400 - 1)
+        if prof:
+            for name, v in zip(("POC", "VAH", "VAL"), prof):
+                if (v > cl[i]) if d < 0 else (v < cl[i]):
+                    res["zones"].append({"kind": name, "lo": v, "hi": v})
+    pull = "өгсөж" if d < 0 else "уруудаж"
+    f2 = lambda v: f"{v:,.2f}"                          # noqa: E731
+    where = [f"EMA20 ({f2(e20[i])})"] + [f"gap {f2(z['lo'])}–{f2(z['hi'])}" for z in res["zones"] if z["kind"] == "FVG"] \
+        + [f"{z['kind']} {f2(z['lo'])}" for z in res["zones"] if z["kind"] != "FVG"][:1]
+    if res["stage"] == "open":
+        res["headline"] = f"{last['side']} сигнал нээлттэй. Шинийг нь энэ арилжаа хаагдсаны дараа хүлээнэ."
+    elif need and (ax[i] or 0) < need and tf != "1h":
+        res["stage"] = "weak"
+        res["headline"] = f"{side} талдаа, гэхдээ тренд сул (ADX {ax[i] or 0:.0f}). {tf} сигнал хүлээгдэхгүй; 1H сигнал гарвал энд харагдана."
+    elif not ema_ok:
+        res["stage"] = "counter"
+        res["headline"] = (f"Өдрийн тренд {side} талдаа, гэхдээ {tf} дээр одоо эсрэгээрээ хөдөлж байна. "
+                           f"EMA20 EMA50-ыг {'доош' if d < 0 else 'дээш'} огтлоход {side} сигнал гарч эхэлнэ.")
+    elif not near:
+        res["stage"] = "far"
+        res["headline"] = f"{side} талдаа, гэхдээ үнэ хэт холдсон. Үнэ {pull} " + " / ".join(where[:2]) + f" орчим очиход {side} сигнал гарах магадлалтай."
+    elif not macd_ok:
+        res["stage"] = "ready"
+        res["headline"] = f"⚠️ {side} сигнал ойрхон: MACD " + ("дээш" if d > 0 else "доош") + f" эргэхэд {side} гарна. Үнэ " + " / ".join(where[:2]) + f" орчим {pull} очвол илүү сайн entry."
+    elif rsi_ok:
+        res["stage"] = "late"
+        res["headline"] = f"{side} хөдөлгөөн явагдаж байна. Шинэ сигнал дараагийн pullback-ийн дараа: үнэ {pull} " + " / ".join(where[:2]) + " орчим очоод эргэхэд."
+    else:
+        res["headline"] = f"{side} талдаа. RSI {r[i]:.0f}: " + ("50–75" if d > 0 else "25–50") + f" болоход {side} сигнал гарч болно; хүлээ."
+    return res
+
+
 def chart_profile(points, tf):
     """Previous-day POC / VAH / VAL for each day on intraday charts (levels to watch that day)."""
     sec = TF_SEC[tf]
@@ -646,7 +766,7 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
         if not h1 or H4 is None or len(points) < 60:
             raise ValueError("not enough higher-timeframe candles for the signal filters")
         ev = trend_signals(points, tf, build_htf(h1), True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1,
-                           min_adx=OWN_TFS[tf])
+                           min_adx=own_adx(symbol, tf))
         groups.append((points, tf, ev, [], strategy))
     if strategy == "trend" and (symbol, tf) in VP_MARKETS:   # volume-profile breakouts
         groups.append((points, tf, vp_signals(points, tf, H4=H4, D1=D1, cost=cost), [], "vp"))
@@ -684,6 +804,11 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
     res = {"events": out, "marks": keep_marks, "ranges": [], "stats": stats(out, cost), "note": None,
            "src": src, "own": tf if own else None, "vp": strategy == "trend" and (symbol, tf) in VP_MARKETS,
            "rules": rules(), "profile": chart_profile(points, tf)}
+    if strategy == "trend":
+        try:
+            res["setup"] = setup_state(points, tf, symbol, h1=h1, h4=h4, d1=d1, last=out[-1] if out else None)
+        except Exception as exc:                        # a heads-up must never break the signals
+            print("setup failed:", type(exc).__name__, exc)
     if src != tf and not own:                          # signals start where the 1H candles allow
         res["from"] = max(points[0]["t"], base[50]["t"] + TF_SEC[src] - sec) if points else None
     return res

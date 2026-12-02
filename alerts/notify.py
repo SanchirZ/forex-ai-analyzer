@@ -117,7 +117,7 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
     D1 = engine.build_htf(d1, 86400) if d1 else None
     H = engine.build_htf(h1) if h1 and tf in engine.OWN_TFS else None
     ev = engine.trend_signals(points, tf, H, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True,
-                              min_adx=engine.OWN_TFS.get(tf))
+                              min_adx=engine.own_adx(symbol, tf) if symbol else engine.OWN_TFS.get(tf))
     if symbol in [s for s, t in engine.VP_MARKETS if t == tf]:      # volume-profile breakouts (BTC 15m)
         ev += [{**e, "kind": "vp"} for e in engine.vp_signals(points, tf, H4=H4, D1=D1, cost=cost, closed=True)]
     r = engine.rsi([c["c"] for c in points])
