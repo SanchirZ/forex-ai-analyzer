@@ -1,49 +1,69 @@
 {
- "checked": "2026-12-02 11:03 UTC",
+ "checked": "2026-12-02 14:21 UTC",
  "health": {
   "status": "healthy",
-  "version": "2026.12.02-signals3"
+  "version": "2026.12.02-vp1"
  },
  "btc_5m": {
-  "window_from": "11-28 23:45",
-  "signals": 1,
+  "window_from": "11-29 03:05",
+  "signals": 2,
   "stats": {
-   "n": 1,
+   "n": 2,
    "wins": 1,
-   "rate": 100.0,
-   "total": 0.2,
-   "dd": 0.0
+   "rate": 50.0,
+   "total": -0.8,
+   "dd": -1.1
   },
   "events": [
    {
-    "tf": "1h",
+    "tf": "5m",
+    "kind": "trend",
     "side": "SELL",
-    "at": "11-30 11:55",
-    "result": "BE",
-    "r": 0.25
-   }
-  ]
- },
- "btc_15m": {
-  "window_from": "11-22 01:15",
-  "signals": 5,
-  "stats": {
-   "n": 5,
-   "wins": 3,
-   "rate": 60.0,
-   "total": -1.4,
-   "dd": -1.8
-  },
-  "events": [
-   {
-    "tf": "1h",
-    "side": "SELL",
-    "at": "11-22 03:45",
+    "at": "11-29 12:40",
     "result": "SL",
     "r": -1.0
    },
    {
     "tf": "1h",
+    "kind": "trend",
+    "side": "SELL",
+    "at": "11-30 11:55",
+    "result": "BE",
+    "r": 0.25
+   }
+  ],
+  "profile": [
+   {
+    "from": 1796169600,
+    "to": 1796255700,
+    "poc": 60447.7921,
+    "vah": 61028.30525,
+    "val": 60164.978
+   }
+  ]
+ },
+ "btc_15m": {
+  "window_from": "11-22 04:30",
+  "signals": 8,
+  "stats": {
+   "n": 8,
+   "wins": 7,
+   "rate": 87.5,
+   "total": 0.5,
+   "dd": -1.0
+  },
+  "events": [
+   {
+    "tf": "15m",
+    "kind": "vp",
+    "side": "SELL",
+    "at": "11-24 02:15",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-24 08:45",
     "result": "BE",
@@ -51,6 +71,7 @@
    },
    {
     "tf": "15m",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-25 14:45",
     "result": "SL",
@@ -58,23 +79,58 @@
    },
    {
     "tf": "15m",
+    "kind": "vp",
+    "side": "SELL",
+    "at": "11-27 14:30",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
+    "tf": "15m",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-28 19:00",
     "result": "BE",
     "r": 0.25
    },
    {
+    "tf": "15m",
+    "kind": "vp",
+    "side": "SELL",
+    "at": "11-29 08:15",
+    "result": "BE",
+    "r": 0.25
+   },
+   {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-30 11:45",
     "result": "BE",
     "r": 0.25
+   },
+   {
+    "tf": "15m",
+    "kind": "vp",
+    "side": "SELL",
+    "at": "11-30 14:00",
+    "result": "BE",
+    "r": 0.25
+   }
+  ],
+  "profile": [
+   {
+    "from": 1796169600,
+    "to": 1796255100,
+    "poc": 60418.0222,
+    "vah": 61028.30525,
+    "val": 60135.2081
    }
   ]
  },
  "btc_1h": {
-  "window_from": "10-21 20:00",
-  "signals": 16,
+  "window_from": "10-21 23:00",
+  "signals": 17,
   "stats": {
    "n": 16,
    "wins": 13,
@@ -85,13 +141,7 @@
   "events": [
    {
     "tf": "1h",
-    "side": "SELL",
-    "at": "11-17 06:00",
-    "result": "BE",
-    "r": 0.25
-   },
-   {
-    "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-17 15:00",
     "result": "TP2",
@@ -99,6 +149,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-18 12:00",
     "result": "BE",
@@ -106,6 +157,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-20 09:00",
     "result": "TP2",
@@ -113,6 +165,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-21 06:00",
     "result": "SL",
@@ -120,6 +173,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-22 03:00",
     "result": "SL",
@@ -127,6 +181,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-24 08:00",
     "result": "BE",
@@ -134,10 +189,28 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-30 11:00",
     "result": "BE",
     "r": 0.25
+   },
+   {
+    "tf": "1h",
+    "kind": "trend",
+    "side": "SELL",
+    "at": "12-02 13:00",
+    "result": "open",
+    "r": null
+   }
+  ],
+  "profile": [
+   {
+    "from": 1796169600,
+    "to": 1796252400,
+    "poc": 60566.87172,
+    "vah": 61117.61496,
+    "val": 60135.2081
    }
   ]
  },
@@ -154,6 +227,7 @@
   "events": [
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "BUY",
     "at": "09-29 08:00",
     "result": "BE",
@@ -161,6 +235,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "BUY",
     "at": "09-30 08:00",
     "result": "BE",
@@ -168,6 +243,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "BUY",
     "at": "10-01 08:00",
     "result": "BE",
@@ -175,6 +251,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "BUY",
     "at": "10-02 20:00",
     "result": "BE",
@@ -182,6 +259,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "BUY",
     "at": "10-04 08:00",
     "result": "BE",
@@ -189,6 +267,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-24 16:00",
     "result": "open",
@@ -196,6 +275,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-28 00:00",
     "result": "BE",
@@ -203,12 +283,14 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-30 12:00",
     "result": "SL",
     "r": -1.0
    }
-  ]
+  ],
+  "profile": []
  },
  "xau_5m": {
   "window_from": "11-27 14:30",
@@ -223,10 +305,20 @@
   "events": [
    {
     "tf": "5m",
+    "kind": "trend",
     "side": "SELL",
     "at": "12-02 02:35",
     "result": "SL",
     "r": -1.0
+   }
+  ],
+  "profile": [
+   {
+    "from": 1796169600,
+    "to": 1796255700,
+    "poc": 3629.7079,
+    "vah": 3672.539,
+    "val": 3619.6836
    }
   ]
  },
@@ -240,10 +332,19 @@
    "total": 0.0,
    "dd": 0.0
   },
-  "events": []
+  "events": [],
+  "profile": [
+   {
+    "from": 1796169600,
+    "to": 1796255100,
+    "poc": 3631.5305,
+    "vah": 3670.7164,
+    "val": 3619.6836
+   }
+  ]
  },
  "xau_1h": {
-  "window_from": "09-30 15:00",
+  "window_from": "09-30 19:00",
   "signals": 14,
   "stats": {
    "n": 14,
@@ -255,6 +356,7 @@
   "events": [
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-29 09:00",
     "result": "TP2",
@@ -262,6 +364,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-29 23:00",
     "result": "TP2",
@@ -269,6 +372,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-03 04:00",
     "result": "SL",
@@ -276,6 +380,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-17 13:00",
     "result": "SL",
@@ -283,6 +388,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-17 18:00",
     "result": "TP2",
@@ -290,6 +396,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-18 13:00",
     "result": "TP2",
@@ -297,6 +404,7 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-24 08:00",
     "result": "BE",
@@ -304,15 +412,25 @@
    },
    {
     "tf": "1h",
+    "kind": "trend",
     "side": "SELL",
     "at": "11-24 13:00",
     "result": "TP2",
     "r": 2.25
    }
+  ],
+  "profile": [
+   {
+    "from": 1796169600,
+    "to": 1796252400,
+    "poc": 3633.3531,
+    "vah": 3674.3616,
+    "val": 3621.5062
+   }
   ]
  },
  "xau_4h": {
-  "window_from": "09-02 08:00",
+  "window_from": "09-02 12:00",
   "signals": 9,
   "stats": {
    "n": 8,
@@ -324,6 +442,7 @@
   "events": [
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "BUY",
     "at": "09-21 08:00",
     "result": "SL",
@@ -331,6 +450,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-02 20:00",
     "result": "TP2",
@@ -338,6 +458,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-06 00:00",
     "result": "SL",
@@ -345,6 +466,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-07 08:00",
     "result": "BE",
@@ -352,6 +474,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-13 12:00",
     "result": "BE",
@@ -359,6 +482,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-19 12:00",
     "result": "TP2",
@@ -366,6 +490,7 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "10-29 16:00",
     "result": "BE",
@@ -373,11 +498,13 @@
    },
    {
     "tf": "4h",
+    "kind": "trend",
     "side": "SELL",
     "at": "12-01 20:00",
     "result": "open",
     "r": null
    }
-  ]
+  ],
+  "profile": []
  }
 }
