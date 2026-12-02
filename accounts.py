@@ -260,6 +260,53 @@ def set_password(doc, new):
     return {**doc, "tv": tv}
 
 
+# ---------- forgotten password ----------
+RESET_MINUTES = 15
+
+
+def reset_request(login_name):
+    """E-mail a 6-digit code to the account (only e-mail accounts; phone accounts ask the admin).
+    Returns "email" when a code went out or the address is unknown (do not tell which), "phone"
+    for a phone login."""
+    import mail
+    kind, value = parse_login(login_name)
+    if kind == "phone":
+        return "phone"
+    if not mail.configured():
+        raise AuthError("Имэйлээр сэргээх хараахан тохируулагдаагүй байна. Админтай холбогдоно уу.", 503)
+    doc = users().find_one({"email": value})
+    if not doc:
+        return "email"
+    now = int(time.time())
+    if now - int(doc.get("reset_sent", 0)) < 60:
+        raise AuthError("Код саяхан илгээгдсэн. 1 минутын дараа дахин оролдоно уу.", 429)
+    code = f"{secrets.randbelow(10 ** 6):06d}"
+    users().update_one({"_id": doc["_id"]}, {"$set": {
+        "reset_hash": hashlib.sha256((doc["_id"] + code).encode()).hexdigest(),
+        "reset_until": now + RESET_MINUTES * 60, "reset_sent": now, "reset_tries": 0}})
+    mail.send(value, f"Нууц үг сэргээх код: {code}",
+              f"Сайн байна уу,\n\nForex AI Analyzer дээрх нууц үгээ сэргээх код: {code}\n\n"
+              f"Код {RESET_MINUTES} минут хүчинтэй. Та хүсэлт гаргаагүй бол энэ имэйлийг үл тоомсорлоно уу.\n")
+    return "email"
+
+
+def reset_confirm(login_name, code, new_password):
+    kind, value = parse_login(login_name)
+    doc = users().find_one({kind: value}) if kind == "email" else None
+    bad = AuthError("Код буруу эсвэл хугацаа нь дууссан байна.", 400)
+    if not doc or not doc.get("reset_hash") or int(doc.get("reset_until", 0)) < time.time():
+        raise bad
+    if int(doc.get("reset_tries", 0)) >= 5:
+        raise AuthError("Хэт олон буруу оролдлого. Шинэ код авна уу.", 429)
+    want = hashlib.sha256((doc["_id"] + str(code or "").strip()).encode()).hexdigest()
+    if not hmac.compare_digest(want, doc["reset_hash"]):
+        users().update_one({"_id": doc["_id"]}, {"$inc": {"reset_tries": 1}})
+        raise bad
+    doc = set_password(doc, new_password)
+    users().update_one({"_id": doc["_id"]}, {"$set": {"reset_hash": None, "reset_until": 0}})
+    return doc
+
+
 # ---------- admin ----------
 def admin_list(q="", limit=30):
     q = str(q or "").strip().lower()

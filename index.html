@@ -1988,7 +1988,25 @@ const VIEWS={
     </form>
     <div class="m-foot"><span class="muted">Бүртгэлгүй юу?</span><button class="link" type="button" data-open="register">Бүртгүүлэх</button></div>
     <div class="m-foot" style="margin-top:4px"><button class="link" type="button" data-open="code" style="color:var(--muted)">Хуучин багцын код байгаа</button></div>
-    <p class="m-note">Нууц үгээ мартсан бол бидэнтэй холбогдоно уу, шинэ нууц үг тохируулж өгнө.</p>`,
+    <div class="m-foot" style="margin-top:4px"><button class="link" type="button" data-open="forgot">Нууц үгээ мартсан уу?</button></div>`,
+  forgot:()=>`<button class="back" type="button" data-open="login">← Нэвтрэх</button>
+    <h2 class="m-title">Нууц үг сэргээх</h2>
+    <p class="m-sub">Бүртгэлтэй имэйлээ оруулахад 6 оронтой код имэйлээр очно.</p>
+    <form class="auth" data-form="forgot" novalidate>
+      <div class="field"><label for="au-login">Имэйл (эсвэл утас)</label><input id="au-login" name="login" autocomplete="username" inputmode="email" spellcheck="false" required></div>
+      <button class="btn btn-primary" type="submit">Код илгээх</button>
+      <p class="m-msg" id="au-msg" role="status"></p>
+    </form>`,
+  reset:login=>`<button class="back" type="button" data-open="forgot">← Буцах</button>
+    <h2 class="m-title">Шинэ нууц үг</h2>
+    <p class="m-sub"><b>${esc(login||"")}</b> руу илгээсэн кодыг оруулна уу. Имэйл ирэхгүй бол Spam хавтсаа шалгаарай.</p>
+    <form class="auth" data-form="reset" novalidate>
+      <input type="hidden" name="login" value="${esc(login||"")}">
+      <div class="field"><label for="au-code">Код</label><input id="au-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
+      <div class="field"><label for="au-pw">Шинэ нууц үг (6+ тэмдэгт)</label><input id="au-pw" name="password" type="password" autocomplete="new-password" required></div>
+      <button class="btn btn-primary" type="submit">Нууц үг солих</button>
+      <p class="m-msg" id="au-msg" role="status"></p>
+    </form>`,
   register:msg=>`<h2 class="m-title">Бүртгүүлэх</h2>
     <p class="m-sub">${msg?esc(msg):"Имэйл эсвэл утасны дугаараар бүртгүүлнэ."}</p>
     <form class="auth" data-form="register" novalidate>
@@ -2084,19 +2102,33 @@ async function adminPushInfo(){
 async function submitAuth(form){
   const kind=form.dataset.form,f=Object.fromEntries(new FormData(form)),msg=$("au-msg"),btn=form.querySelector("button[type=submit]");
   const err=t=>{msg.className="m-msg err";msg.textContent=t;};
-  if(kind!=="password"&&!String(f.login||"").trim())return err("Имэйл эсвэл утасны дугаараа оруулна уу.");
+  if(kind==="forgot"){
+    const login=String(f.login||"").trim();if(!login)return err("Имэйлээ оруулна уу.");
+    msg.className="m-msg";msg.textContent="Илгээж байна…";btn.disabled=true;
+    try{
+      const r=await fetch(`${API}/auth/forgot`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
+      if(d.sent==="phone")return err("Утсаар бүртгүүлсэн бол бидэнтэй холбогдоно уу, шинэ нууц үг тохируулж өгнө.");
+      openModal("reset",login);
+    }catch(e){err(e.message==="Failed to fetch"?NET_ERR:e.message);}
+    finally{btn.disabled=false;}
+    return;
+  }
+  if(kind==="reset"&&!/^\d{6}$/.test(String(f.code||"").trim()))return err("6 оронтой кодоо оруулна уу.");
+  if(kind!=="password"&&kind!=="reset"&&!String(f.login||"").trim())return err("Имэйл эсвэл утасны дугаараа оруулна уу.");
   if(kind==="register"&&f.password!==f.password2)return err("Нууц үг таарахгүй байна.");
   const pw=kind==="password"?f.new:f.password;
   if(String(pw||"").length<(kind==="login"?1:6))return err(kind==="login"?"Нууц үгээ оруулна уу.":"Нууц үг дор хаяж 6 тэмдэгттэй байна.");
   msg.className="m-msg";msg.textContent="Түр хүлээнэ үү…";btn.disabled=true;
   try{
-    const body=kind==="password"?{old:f.old,new:f.new}:{login:String(f.login).trim(),password:f.password};
+    const body=kind==="password"?{old:f.old,new:f.new}:kind==="reset"?{login:f.login,code:String(f.code).trim(),password:f.password}:{login:String(f.login).trim(),password:f.password};
     const headers={"Content-Type":"application/json",...(kind==="password"?{"Authorization":"Bearer "+ACCESS.token}:{})};
     const r=await fetch(`${API}/auth/${kind}`,{method:"POST",headers,body:JSON.stringify(body)});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
     setSession(d.token,d.user);
-    msg.className="m-msg ok";msg.textContent=kind==="register"?"Бүртгэл үүслээ ✓":kind==="login"?"Нэвтэрлээ ✓":"Нууц үг солигдлоо ✓";
+    msg.className="m-msg ok";msg.textContent=kind==="register"?"Бүртгэл үүслээ ✓":kind==="login"?"Нэвтэрлээ ✓":kind==="reset"?"Нууц үг солигдож, нэвтэрлээ ✓":"Нууц үг солигдлоо ✓";
     applyAccess();
     const next=PENDING_PAY;PENDING_PAY=null;
     setTimeout(()=>{if(next)openModal("pay",next);else if(kind==="register"&&!ACCESS.info)openModal("plans");else closeModal();},700);

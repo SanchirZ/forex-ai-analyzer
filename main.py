@@ -53,7 +53,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.02-history"
+APP_VERSION = "2026.12.03-reset"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -978,6 +978,41 @@ async def auth_login(request: Request):
         doc = _auth_call(accounts.login, body.get("login"), body.get("password"))
     except HTTPException as exc:
         if exc.status_code == 401:
+            AUTH_FAILS.fail(ip)
+        raise
+    return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
+
+
+RESETS = licensing.Limiter(6, 3600)            # reset codes asked per IP per hour
+
+
+@app.post("/auth/forgot")
+async def auth_forgot(request: Request):
+    ip = client_ip(request)
+    if RESETS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон оролдлого. 1 цагийн дараа дахин оролдоно уу.")
+    body = await _body(request)
+    RESETS.fail(ip)
+    try:
+        kind = accounts.reset_request(body.get("login"))
+    except accounts.AuthError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except Exception as exc:
+        print("auth: reset mail failed:", type(exc).__name__, exc)
+        raise HTTPException(status_code=502, detail="Имэйл илгээж чадсангүй. Дахин оролдоно уу.")
+    return {"sent": kind}
+
+
+@app.post("/auth/reset")
+async def auth_reset(request: Request):
+    ip = client_ip(request)
+    if AUTH_FAILS.blocked(ip):
+        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 10 минутын дараа дахин оролдоно уу.")
+    body = await _body(request)
+    try:
+        doc = _auth_call(accounts.reset_confirm, body.get("login"), body.get("code"), body.get("password"))
+    except HTTPException as exc:
+        if exc.status_code == 400:
             AUTH_FAILS.fail(ip)
         raise
     return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
