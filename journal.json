@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1796119177,
+ "updated": 1796197925,
  "rules": 2,
  "rules_since": 1796048553,
  "signals": [
@@ -717,6 +717,29 @@
    "news": null,
    "tp1_hit": false,
    "closed_t": 1795959000
+  },
+  {
+   "id": "btc-4h-1796040000",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "4h",
+   "side": "SELL",
+   "t": 1796040000,
+   "close_t": 1796054400,
+   "entry": 58813.38,
+   "sl": 61161.72,
+   "tps": [
+    57052.13,
+    54410.25,
+    51768.37
+   ],
+   "part": 0.3333,
+   "v": 2,
+   "status": "SL",
+   "r": -1.01,
+   "news": null,
+   "tp1_hit": false,
+   "closed_t": 1796126400
   }
  ]
 }
