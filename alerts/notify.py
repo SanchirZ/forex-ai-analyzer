@@ -8,8 +8,8 @@ stays as a backup.
 Uses the backend's data functions (main.get_candles / main.get_news) and the
 website's own trend signals (engine.trend_signals), so alerts and chart agree:
 
-  markets : BTCUSD and XAUUSD, 1H and 4H (the long backtest of Nov 30 2026
-            found no edge below 1H after spreads)
+  markets : BTCUSD and XAUUSD on 5m, 15m, 1H and 4H; 5m/15m only in a trending
+            market (ADX >= 25 on the chart, engine.OWN_TFS), as on the website
   signal  : EMA20/EMA50 trend + MACD(12,26,9) + RSI(14) agree, on the
             closed candle where all three first agree
   filter  : the daily trend (and the H4 trend for 1H) must agree, the close
@@ -46,7 +46,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import main  # noqa: E402
 import engine  # noqa: E402
 
-WATCH = [("btc", "1h"), ("btc", "4h"), ("xau", "1h"), ("xau", "4h")]
+WATCH = [("btc", "5m"), ("btc", "15m"), ("btc", "1h"), ("btc", "4h"),
+         ("xau", "5m"), ("xau", "15m"), ("xau", "1h"), ("xau", "4h")]
 RULES = 2                                    # journal entries carry the rule set they were made with
 TF_SECONDS = engine.TF_SEC
 COST = engine.COST                           # approx. spread per trade, in price units (as the chart)
@@ -104,8 +105,9 @@ def news_near(events, ts, window_min=30):
 
 
 # ---------------------------------------------------------------- signals
-def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0):
-    """The website's trend signals (engine.trend_signals) on candles that closed after `since`."""
+def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None):
+    """The website's trend signals (engine.trend_signals) on candles that closed after `since`;
+    5m/15m (engine.OWN_TFS) also need the H1 candles and a trending market."""
     sec = TF_SECONDS[tf]
     if points and points[-1]["t"] + sec > time.time():
         points = points[:-1]                 # drop the forming candle
@@ -113,7 +115,9 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0):
         return []
     H4 = engine.build_htf(h4, 14400) if h4 else None
     D1 = engine.build_htf(d1, 86400) if d1 else None
-    ev = engine.trend_signals(points, tf, None, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True)
+    H = engine.build_htf(h1) if h1 and tf in engine.OWN_TFS else None
+    ev = engine.trend_signals(points, tf, H, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True,
+                              min_adx=engine.OWN_TFS.get(tf))
     r = engine.rsi([c["c"] for c in points])
     out = []
     for e in ev:
@@ -321,12 +325,13 @@ def run():
         # 2) record new signals (only with every filter available, as on the chart)
         d1 = higher(symbol, "1d", 300)
         h4 = higher(symbol, "4h", 300) if tf in engine.H4_TFS else None
-        if not d1 or (tf in engine.H4_TFS and not h4):
+        h1 = higher(symbol, "1h", 600) if tf in engine.OWN_TFS else None
+        if not d1 or (tf in engine.H4_TFS and not h4) or (tf in engine.OWN_TFS and not h1):
             print(f"{symbol} {tf}: filters unavailable, no new signals this run")
             continue
         # forward test: only signals that closed after these rules went live
         since = max(now - lookback(tf, last_run), journal.get("rules_since", 0))
-        for s in fresh_signals(points, tf, since, h4, d1, COST[symbol]):
+        for s in fresh_signals(points, tf, since, h4, d1, COST[symbol], h1):
             sid = f"{symbol}-{tf}-{s['t']}"
             if sid in known:
                 continue
@@ -357,6 +362,6 @@ def run():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "test":
         ok = send("✅ Forex AI Analyzer: Telegram мэдэгдэл ажиллаж байна.\n"
-                  "Шинэ BUY/SELL сигнал гарахад энд мессеж ирнэ (BTCUSD, XAUUSD · H1, H4).")
+                  "Шинэ BUY/SELL сигнал гарахад энд мессеж ирнэ (BTCUSD, XAUUSD · M5, M15, H1, H4).")
         sys.exit(0 if ok else 1)
     run()

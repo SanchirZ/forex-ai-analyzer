@@ -16,8 +16,10 @@ in the browser (index.html), and must give the same results:
 
 Long backtest (Nov 30 2026: BTC 2015-2026, gold 2020-2026, EUR 2016-2026, with
 spreads), which set the rules below:
-  * 1m-30m signals lose after spreads, even with every filter tried, so those
-    charts show the 1H signals (SOURCE_TF); only 1H and 4H make signals
+  * 1m-30m signals lose after spreads as they were; 5m and 15m keep an edge
+    only in a trending market (ADX(14) >= 25 on the chart, OWN_TFS), so they
+    make their own signals then, and every 1m-30m chart also shows the 1H
+    signals (SOURCE_TF)
   * the daily trend (EMA20 vs EMA50 of daily closes) must agree, and the stop
     must be at least MIN_RISK_COST spreads wide
   * TP1 at 0.75R (close a third, stop to entry), TP2 at 3R: about 62-65% of
@@ -39,6 +41,10 @@ H4_TFS = ("1m", "5m", "15m", "30m", "1h")       # charts that must also follow t
 # timeframe whose signals each chart shows: the long backtest found no edge below 1H,
 # so 1m-30m charts show the 1H signals; 1D charts show none
 SOURCE_TF = {"1m": "1h", "5m": "1h", "15m": "1h", "30m": "1h", "1h": "1h", "4h": "4h"}
+# 5m/15m trend signals of their own, only when ADX(14) on the chart is at least this (backtest
+# Dec 2 2026, with spreads and the daily trend: gold 5m +0.05R, 15m +0.06R, BTC 5m +0.08R,
+# 15m +0.09R per trade, 61-70% of trades in profit; without it all four lose)
+OWN_TFS = {"5m": 25, "15m": 25}
 EDGE = {"trend": ("btc", "xau"), "lit": ("xau",), "london": ()}   # markets with a backtested edge
 CHASE_ATR = 1.25                                  # max distance of the entry from EMA20, in ATR
 COST = {"xau": 0.35, "btc": 25.0, "eur": 0.0001}        # spread paid on every trade, in price units
@@ -217,10 +223,12 @@ def manage_trade(p, i, d, entry, sl, tps):
 
 
 # ------------------------------------------------------------------ strategies
-def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=None, closed=False):
+def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=None, closed=False,
+                  min_adx=None):
     """H: H1 trend, H4: H4 trend, D1: daily trend (build_htf), chase: max |close - EMA20| in ATR
     (None = off), cost: the spread, in price (trades with a stop under MIN_RISK_COST spreads are
-    skipped), closed: the last candle is closed too (otherwise it is taken as still forming)."""
+    skipped), closed: the last candle is closed too (otherwise it is taken as still forming),
+    min_adx: only when ADX(14) at the signal candle is at least this (None = off)."""
     n = len(p)
     use_h = H is not None and tf in HTF_TFS
     use_h4 = H4 is not None and tf in H4_TFS
@@ -233,6 +241,7 @@ def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=
     sg = ema(m, 9)
     r = rsi(cl)
     at = atr(p)
+    ax = adx(p) if min_adx else None
     ev = []
     last = prev = None
     busy_until = -1
@@ -264,6 +273,8 @@ def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=
             continue                                # only with the daily trend
         if chase is not None and abs(cl[i] - e20[i]) > chase * at[i]:
             continue                                # price ran away from EMA20: do not chase it
+        if ax is not None and (ax[i] is None or ax[i] < min_adx):
+            continue                                # no clear trend on this chart
         entry = p[i]["c"]
         sl = structure_stop(p, i, d, at[i])
         risk = abs(entry - sl)
@@ -499,7 +510,8 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
     """Signals for one chart, in real time; cheaper plans (`share` < 1) see only part
     of them. Candle indices are converted to candle times. h1/h4/d1: closed candles.
     1m-30m charts show the 1H signals (computed on h1, placed on the chart candle that
-    closes with the 1H candle and followed on the chart's own candles)."""
+    closes with the 1H candle and followed on the chart's own candles); 5m/15m charts
+    also have their own trend signals in a trending market (OWN_TFS)."""
     cost = COST.get(symbol, 0)
     sec = TF_SEC[tf]
     src = SOURCE_TF.get(tf)
@@ -516,41 +528,51 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
         return {"events": [], "marks": [], "ranges": [], "stats": stats([], cost), "note": note,
                 "src": src, "rules": rules()}
 
-    base = points if src == tf else (h1 or [])
-    span = TF_SEC[src]
-    H = None                                           # the H1 filter is for 1m-30m signals, which are off
     H4 = build_htf(h4, 14400) if h4 else None
     D1 = build_htf(d1, 86400) if d1 else None
+    base = points if src == tf else (h1 or [])
     if D1 is None or (src in H4_TFS and H4 is None) or len(base) < 60:
         raise ValueError("not enough higher-timeframe candles for the signal filters")
-    if strategy == "lit":
-        ev, marks = lit_signals(base, src, H, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
+    groups = []                                        # (candles, timeframe, events, swept levels)
+    own = strategy == "trend" and tf in OWN_TFS
+    if own:                                            # 5m/15m: their own signals in a trending market
+        if not h1 or H4 is None or len(points) < 60:
+            raise ValueError("not enough higher-timeframe candles for the signal filters")
+        ev = trend_signals(points, tf, build_htf(h1), True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1,
+                           min_adx=OWN_TFS[tf])
+        groups.append((points, tf, ev, []))
+    if strategy == "lit":                              # the H1 filter is only for 1m-30m signals
+        ev, marks = lit_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
     else:
-        ev, marks = trend_signals(base, src, H, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1), []
-    strength = adx(base)
-    tb = lambda i: base[i]["t"]                        # noqa: E731
-    for k, e in enumerate(ev):
-        if not visible(symbol, src, strategy, tb(e["i"]), share):
-            continue
-        if src == tf:
-            i, mt = e["i"], e
-        else:                                          # place the 1H signal on this chart
-            i = _chart_index(points, sec, tb(e["i"]) + span, span)
-            if i is None:
+        ev, marks = trend_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1), []
+    groups.append((base, src, ev, marks))
+    for base_c, gtf, ev, marks in groups:
+        span = TF_SEC[gtf]
+        strength = adx(base_c)
+        tb = lambda i, b=base_c: b[i]["t"]             # noqa: E731
+        for k, e in enumerate(ev):
+            if not visible(symbol, gtf, strategy, tb(e["i"]), share):
                 continue
-            mt = manage_trade(points, i, e["dir"], e["entry"], e["sl"], e["tps"])
-        a = strength[e["i"]]
-        out.append({"t": t(i), "side": e["side"], "dir": e["dir"],
-                    "entry": e["entry"], "sl": e["sl"], "tps": e["tps"],
-                    "result": mt["result"], "r": mt["r"],
-                    "exit_t": t(mt["exit"]) if mt["exit"] < len(points) else None,   # candle where the trade ended
-                    "strong": bool(a is not None and a >= STRONG_ADX),
-                    "adx": None if a is None else round(a, 1)})
-        if marks:                                      # LIT: one swept level per signal
-            m = marks[k]
-            keep_marks.append({"from": tb(m["from"]), "to": tb(m["to"]), "price": m["price"], "dir": m["dir"]})
+            if gtf == tf:
+                i, mt = e["i"], e
+            else:                                      # place the 1H signal on this chart
+                i = _chart_index(points, sec, tb(e["i"]) + span, span)
+                if i is None:
+                    continue
+                mt = manage_trade(points, i, e["dir"], e["entry"], e["sl"], e["tps"])
+            a = strength[e["i"]]
+            out.append({"t": t(i), "tf": gtf, "side": e["side"], "dir": e["dir"],
+                        "entry": e["entry"], "sl": e["sl"], "tps": e["tps"],
+                        "result": mt["result"], "r": mt["r"],
+                        "exit_t": t(mt["exit"]) if mt["exit"] < len(points) else None,   # candle where the trade ended
+                        "strong": bool(a is not None and a >= STRONG_ADX),
+                        "adx": None if a is None else round(a, 1)})
+            if marks:                                  # LIT: one swept level per signal
+                m = marks[k]
+                keep_marks.append({"from": tb(m["from"]), "to": tb(m["to"]), "price": m["price"], "dir": m["dir"]})
+    out.sort(key=lambda e: e["t"])
     res = {"events": out, "marks": keep_marks, "ranges": [], "stats": stats(out, cost), "note": None,
-           "src": src, "rules": rules()}
-    if src != tf:                                      # signals start where the 1H candles allow
-        res["from"] = max(points[0]["t"], base[50]["t"] + span - sec) if points else None
+           "src": src, "own": tf if own else None, "rules": rules()}
+    if src != tf and not own:                          # signals start where the 1H candles allow
+        res["from"] = max(points[0]["t"], base[50]["t"] + TF_SEC[src] - sec) if points else None
     return res

@@ -420,7 +420,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       </div>
       <div class="toolbar-right">
         <div class="seg" role="group" aria-label="Стратеги" id="strat-pills">
-          <button type="button" data-strat="trend" aria-pressed="true" title="EMA/MACD/RSI · 1H ба 4H · өдрийн ба H4 чиглэлээр · хөөж орохгүй · BTCUSD, XAUUSD">Trend</button>
+          <button type="button" data-strat="trend" aria-pressed="true" title="EMA/MACD/RSI · 5m, 15m (ADX 25+), 1H, 4H · өдрийн ба H4 чиглэлээр · хөөж орохгүй · BTCUSD, XAUUSD">Trend</button>
           <button type="button" data-strat="london" aria-pressed="false" title="Азийн range-ийн Лондоны breakout (алт) · сигнал түр зогссон: туршилтад тогтвортой ашиг өгөөгүй">London</button>
           <button type="button" data-strat="lit" aria-pressed="false" title="Liquidity sweep → CHoCH баталгаа · 1H ба 4H · өдрийн чиглэлээр · зөвхөн XAUUSD">LIT</button>
         </div>
@@ -507,7 +507,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
     <section class="card">
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
-        <li><span>Сигнал зөвхөн <b>1H</b> ба <b>4H</b> дээр гарна: олон жилийн туршилтад ашигтай гарсан нь эдгээр. 1m–30m график дээр 1H сигнал харагдана.</span></li>
+        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. <b>1H, 4H</b>-ийн сигнал 1m–30m график дээр ч харагдана. Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
         <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
         <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
         <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
@@ -589,7 +589,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 1H, 4H сигнал","1m–30m график дээр ч 1H сигнал харагдана","Entry, Stop loss, TP1, TP2 түвшин","Trend (BTC, алт), LIT (алт) стратеги","Чиглэлийн тойм ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H, 4H сигнал","5m/15m график дээр 1H сигнал ч харагдана","Entry, Stop loss, TP1, TP2 түвшин","Trend (BTC, алт), LIT (алт) стратеги","Чиглэлийн тойм ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
 const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
@@ -746,7 +746,8 @@ function renderSigStats(){
   if(S.sigLoading&&!ev.length){el.innerHTML=lag+"Сигнал ачаалж байна…";return;}
   const raw=S.sigRaw;
   if(raw&&raw.note){el.innerHTML=lag+esc(raw.note);return;}
-  const via=raw&&raw.src&&raw.src!==S.tf?`<b title="1m–30m-ийн өөрийн сигнал олон жилийн туршилтад spread-ийн дараа алдагдалтай гарсан тул энд 1H сигналыг харуулна">${esc(raw.src.toUpperCase())} сигнал</b> · `:"";
+  const via=raw&&raw.own?`<b title="${esc(raw.own)}-ийн сигнал зөвхөн тодорхой тренд байхад (ADX 25+) гарна; 1H сигнал ч энд харагдана">${esc(raw.own)} + ${esc((raw.src||"1h").toUpperCase())} сигнал</b> · `
+    :raw&&raw.src&&raw.src!==S.tf?`<b title="Энэ timeframe-ийн өөрийн сигнал олон жилийн туршилтад spread-ийн дараа алдагдалтай гарсан тул энд 1H сигналыг харуулна">${esc(raw.src.toUpperCase())} сигнал</b> · `:"";
   if(!ev.length||!st){el.innerHTML=lag+via+"Энэ хугацаанд сигнал гараагүй байна.";return;}
   const last=ev[ev.length-1];
   const state=last.result==="open"?"идэвхтэй":last.result==="TP1"?"TP1 авсан":last.result;
@@ -1123,11 +1124,12 @@ function draw(){
       });
     }
     // labels on candles (1m-30m charts show the 1H signals: "BUY 1H")
-    const via=S.sigRaw&&S.sigRaw.src&&S.sigRaw.src!==S.tf?" "+S.sigRaw.src.toUpperCase():"";
+    const via0=S.sigRaw&&S.sigRaw.src&&S.sigRaw.src!==S.tf?" "+S.sigRaw.src.toUpperCase():"";
+    const via=e=>e.tf?(e.tf!==S.tf?" "+e.tf.toUpperCase():""):via0;
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const c=p[e.i],xx=x(e.i),buy=e.side==="BUY",col=buy?"#089981":"#F23645";
-      const txt=e.side+(e.strong?"+":"")+via;
+      const txt=e.side+(e.strong?"+":"")+via(e);
       ctx.font="bold 10px Inter, Arial";
       const lw=Math.round(ctx.measureText(txt).width)+14,lh=17,gap=6;
       const ty=buy?y(c.l)+gap:y(c.h)-gap;
@@ -1700,13 +1702,13 @@ function renderJournal(j){
   const total=done.reduce((a,s)=>a+s.r,0),wins=done.filter(s=>s.r>0).length;
   const since=(cur>1&&JR.rules_since?new Date(JR.rules_since*1000):JR.started?new Date(JR.started*1000):null)?.toLocaleDateString()||"";
   const oldR=old.reduce((a,s)=>a+s.r,0),oldW=old.filter(s=>s.r>0).length;
-  const oldLine=old.length?`<p class="note" style="margin:8px 0 0">Өмнөх дүрэм (5m/15m сигнал, TP1 1R): ${old.length} хаагдсан · ${Math.round(oldW/old.length*100)}% ашигтай · ${oldR>=0?"+":""}${oldR.toFixed(1)}R. 2026-11-30-аас сигнал зөвхөн 1H/4H дээр, шинэ дүрмээр гарна.</p>`:"";
+  const oldLine=old.length?`<p class="note" style="margin:8px 0 0">Өмнөх дүрэм (5m/15m сигнал, TP1 1R): ${old.length} хаагдсан · ${Math.round(oldW/old.length*100)}% ашигтай · ${oldR>=0?"+":""}${oldR.toFixed(1)}R. 2026-11-30-аас шинэ дүрмээр: 1H/4H, 12-р сарын 2-оос 5m/15m (ADX 25+).</p>`:"";
   const riskUsd=ACC.balance>0?ACC.balance*(ACC.riskPct||1)/100:null;
   const usd=r=>riskUsd?` (${sgnMoney(r*riskUsd)})`:"";
   const st={TP2:'<b class="pos">✓ TP2</b>',TP:'<b class="pos">✓ TP2</b>',BE:'<b class="pos">TP1+BE</b>',SL:'<b class="neg">✗ SL</b>',EXPIRED:'<b>⌛ хугацаа</b>',open:'<b class="WAIT">● нээлттэй</b>'};
   const name={all:"Бүх зах",btc:"BTCUSD",xau:"XAUUSD"}[JR_FILTER];
   $("jr-tag").textContent=JR.updated?new Date(JR.updated*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):"LIVE";
-  if(!list.length){$("jr-out").innerHTML=`<p class="note">${name}-д шинэ дүрмээр (1H/4H) бүртгэгдсэн сигнал хараахан алга.</p>`+oldLine;return;}
+  if(!list.length){$("jr-out").innerHTML=`<p class="note">${name}-д шинэ дүрмээр бүртгэгдсэн сигнал хараахан алга.</p>`+oldLine;return;}
   const last10=done.slice(0,10),l10=last10.reduce((a,s)=>a+s.r,0),l10w=last10.filter(s=>s.r>0).length;
   $("jr-out").innerHTML=`<div class="stats">
     <div><span>Эхэлсэн</span><b>${since||"—"}</b></div>

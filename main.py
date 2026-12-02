@@ -51,7 +51,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.11.30-accounts2-signals2"
+APP_VERSION = "2026.12.02-signals3"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -1071,7 +1071,7 @@ def signals(request: Request, symbol: str = "xau", interval: str = "5m", strateg
     try:
         points = _clean_points(get_candles(interval, symbol, pages_needed(interval, limit))[-limit:])
         h1 = h4 = d1 = None
-        if live and src != interval:                   # 1m-30m charts show the 1H signals
+        if live and (src != interval or interval in engine.OWN_TFS):   # 1H signals / 1H trend filter
             h1 = _clean_points(get_candles("1h", symbol, pages_needed("1h", 600))[-600:])[:-1]   # closed H1 candles
         if live and src in engine.H4_TFS:
             h4 = _clean_points(get_candles("4h", symbol, pages_needed("4h", 300))[-300:])[:-1]   # closed H4 candles
