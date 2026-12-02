@@ -453,8 +453,9 @@ def london_signals(p, tf):
     return ev, ranges
 
 
-def lit_signals(p, tf, H=None, active=True, K=3, H4=None, chase=None, cost=0.0, D1=None):
-    """chase: max |close - EMA20| in ATR at the confirmation candle (None = off), D1: daily trend."""
+def lit_signals(p, tf, H=None, active=True, K=3, H4=None, chase=None, cost=0.0, D1=None, closed=False):
+    """chase: max |close - EMA20| in ATR at the confirmation candle (None = off), D1: daily trend,
+    closed: the last candle is closed too (otherwise it is taken as still forming)."""
     n = len(p)
     ev, marks = [], []
     if n < 60:
@@ -467,7 +468,7 @@ def lit_signals(p, tf, H=None, active=True, K=3, H4=None, chase=None, cost=0.0, 
     hi_p, lo_p = [], []                                 # confirmed swing points
     setup = None
     busy_until = -1
-    for i in range(2 * K, n - 1):                       # closed candles only
+    for i in range(2 * K, n if closed else n - 1):      # closed candles only
         c = i - K                                       # pivot candidate confirmed at i
         is_h = is_l = True
         for k in range(c - K, c + K + 1):
@@ -649,10 +650,11 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
         groups.append((points, tf, ev, [], strategy))
     if strategy == "trend" and (symbol, tf) in VP_MARKETS:   # volume-profile breakouts
         groups.append((points, tf, vp_signals(points, tf, H4=H4, D1=D1, cost=cost), [], "vp"))
+    done = base is not points                          # h1 holds closed candles only: use the last one too
     if strategy == "lit":                              # the H1 filter is only for 1m-30m signals
-        ev, marks = lit_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
+        ev, marks = lit_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1, closed=done)
     else:
-        ev, marks = trend_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1), []
+        ev, marks = trend_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1, closed=done), []
     groups.append((base, src, ev, marks, strategy))
     for base_c, gtf, ev, marks, kind in groups:
         span = TF_SEC[gtf]
