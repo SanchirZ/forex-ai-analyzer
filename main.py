@@ -15,6 +15,7 @@ import engine
 import history
 import licensing
 import accounts
+import push
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -52,7 +53,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.02-gold-spot"
+APP_VERSION = "2026.12.02-push"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -1085,6 +1086,87 @@ def _clean_points(points):
             c["v"] = v if math.isfinite(v) and v > 0 else 0.0   # volume: for the volume profile
             out.append(c)
     return out
+
+
+def signals_for_push(symbol, interval):
+    """Signals of one chart as a Premium user sees them (for push notifications)."""
+    limit = 300
+    src = engine.SOURCE_TF.get(interval)
+    points = _clean_points(get_candles(interval, symbol, pages_needed(interval, limit))[-limit:])
+    h1 = h4 = None
+    if src != interval or interval in engine.OWN_TFS:
+        h1 = _clean_points(get_candles("1h", symbol, pages_needed("1h", 600))[-600:])[:-1]
+    if src in engine.H4_TFS:
+        h4 = _clean_points(get_candles("4h", symbol, pages_needed("4h", 300))[-300:])[:-1]
+    d1 = _clean_points(get_candles("1d", symbol, pages_needed("1d", 300))[-300:])[:-1]
+    return engine.compute(points, interval, symbol, "trend", h1=h1, share=1.0, h4=h4, d1=d1)
+
+
+@app.on_event("startup")
+def _start_push():
+    push.start(signals_for_push)
+
+
+@app.get("/push/key")
+def push_key():
+    if not accounts.configured():
+        raise HTTPException(status_code=503, detail="Мэдэгдэл хараахан тохируулагдаагүй.")
+    return {"key": _auth_call(push.keys)[0]}
+
+
+@app.post("/push/subscribe")
+async def push_subscribe(request: Request):
+    doc = current_user(request)
+    if not doc:
+        raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
+    if not accounts.plan_info(doc):
+        raise HTTPException(status_code=403, detail="Сигналын мэдэгдэл авахын тулд багц хэрэгтэй.")
+    body = await _body(request)
+    return {"ok": True, **_auth_call(push.subscribe, doc, body.get("subscription"), body.get("syms"), body.get("tfs"))}
+
+
+@app.post("/push/unsubscribe")
+async def push_unsubscribe(request: Request):
+    body = await _body(request)
+    _auth_call(push.unsubscribe, body.get("subscription"))
+    return {"ok": True}
+
+
+@app.post("/push/status")
+async def push_status(request: Request):
+    body = await _body(request)
+    return _auth_call(push.prefs, body.get("subscription"))
+
+
+@app.post("/push/test")
+def push_test(request: Request):
+    doc = current_user(request)
+    if not doc:
+        raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
+    return {"sent": _auth_call(push.test, doc)}
+
+
+@app.get("/cron/push")
+def cron_push(key: str = ""):
+    """For an outside 5-minute timer (cron-job.org): runs the signal check and keeps the server awake."""
+    if not accounts.configured():
+        raise HTTPException(status_code=503, detail="MongoDB not configured")
+    if not key or not hmac.compare_digest(key.encode(), _auth_call(push.cron_key).encode()):
+        raise HTTPException(status_code=401, detail="bad key")
+    def run():
+        try:
+            push.check(signals_for_push)
+        except Exception as exc:
+            print(f"push: cron check failed: {type(exc).__name__}: {exc}")
+    threading.Thread(target=run, daemon=True).start()   # answer at once: timers give up after ~30 s
+    return {"ok": True}
+
+
+@app.get("/admin/push")
+def admin_push(request: Request):
+    require_admin(request)
+    return {"subscribers": _auth_call(push.count),
+            "cron_url": f"{str(request.base_url).rstrip('/').replace('http://', 'https://')}/cron/push?key={_auth_call(push.cron_key)}"}
 
 
 @app.get("/signals")

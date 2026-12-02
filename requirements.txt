@@ -2,3 +2,4 @@ fastapi
 uvicorn
 requests
 pymongo[srv]>=4.6
+pywebpush>=2.0

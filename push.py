@@ -1,0 +1,226 @@
+"""
+Web push notifications for new signals (the browser's own notifications: phone lock
+screen, desktop), for logged-in users with an active plan.
+
+- Keys: the VAPID key pair is made on first use and kept in MongoDB (collection `meta`),
+  so nothing has to be set up by hand.
+- Subscriptions: collection `push`, one document per browser:
+    _id   sha256 of the push endpoint
+    uid   user id (accounts)
+    sub   the browser's PushSubscription JSON
+    syms  ["xau", "btc", "eur"]  markets wanted
+    tfs   ["5m", "15m", "1h", "4h"]  timeframes wanted
+- Checker: every CHECK_EVERY seconds (a background thread while the server is awake, and
+  /cron/push for an outside timer that also keeps a free Render server awake) the signals
+  of every watched chart are computed as the website does; a signal newer than the last
+  one sent for that chart goes to each subscriber whose plan shows it (engine.visible).
+  A lock document in MongoDB stops two servers from sending the same signal twice.
+"""
+import base64
+import hashlib
+import json
+import secrets
+import threading
+import time
+
+import accounts
+import engine
+
+MARKETS = [(s, tf) for s in ("xau", "btc", "eur") for tf in ("5m", "15m", "1h", "4h")]
+CHECK_EVERY = 60
+NAMES = {"xau": "XAUUSD", "btc": "BTCUSD", "eur": "EURUSD"}
+DP = {"xau": 2, "btc": 2, "eur": 5}
+SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
+
+_keys = None
+_keys_lock = threading.Lock()
+
+
+def _b64(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def db(name):
+    return accounts.users().database[name]
+
+
+def keys():
+    """(public key for the browser, private key for pywebpush), made once and stored."""
+    global _keys
+    if _keys:
+        return _keys
+    with _keys_lock:
+        if _keys:
+            return _keys
+        meta = db("meta")
+        doc = meta.find_one({"_id": "vapid"})
+        if not doc:
+            from cryptography.hazmat.primitives import serialization
+            from cryptography.hazmat.primitives.asymmetric import ec
+            k = ec.generate_private_key(ec.SECP256R1())
+            priv = _b64(k.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8,
+                                        serialization.NoEncryption()))
+            pub = _b64(k.public_key().public_bytes(serialization.Encoding.X962,
+                                                   serialization.PublicFormat.UncompressedPoint))
+            try:
+                meta.insert_one({"_id": "vapid", "public": pub, "private": priv,
+                                 "cron": secrets.token_urlsafe(18)})
+            except Exception:                 # another server made them first
+                pass
+            doc = meta.find_one({"_id": "vapid"})
+        _keys = (doc["public"], doc["private"])
+        return _keys
+
+
+def cron_key():
+    keys()
+    return db("meta").find_one({"_id": "vapid"}).get("cron", "")
+
+
+def sub_id(sub):
+    return hashlib.sha256(str(sub.get("endpoint", "")).encode()).hexdigest()[:32]
+
+
+def clean_prefs(syms, tfs):
+    syms = [s for s in (syms or []) if s in NAMES] or list(NAMES)
+    tfs = [t for t in (tfs or []) if t in ("5m", "15m", "1h", "4h")] or ["5m", "15m", "1h", "4h"]
+    return syms, tfs
+
+
+def subscribe(user, sub, syms=None, tfs=None):
+    if not isinstance(sub, dict) or not str(sub.get("endpoint", "")).startswith("https://") \
+            or not isinstance(sub.get("keys"), dict):
+        raise accounts.AuthError("Мэдэгдлийн бүртгэл буруу байна.")
+    syms, tfs = clean_prefs(syms, tfs)
+    db("push").update_one({"_id": sub_id(sub)},
+                          {"$set": {"uid": user["_id"], "sub": sub, "syms": syms, "tfs": tfs,
+                                    "updated": int(time.time())}}, upsert=True)
+    return {"syms": syms, "tfs": tfs}
+
+
+def unsubscribe(sub):
+    db("push").delete_one({"_id": sub_id(sub or {})})
+
+
+def prefs(sub):
+    d = db("push").find_one({"_id": sub_id(sub or {})})
+    return {"on": bool(d), "syms": d["syms"], "tfs": d["tfs"]} if d else {"on": False}
+
+
+def count():
+    return db("push").count_documents({})
+
+
+# ---------------------------------------------------------------- sending
+def fmt(sym, v):
+    return f"{v:,.{DP.get(sym, 2)}f}"
+
+
+def message(sym, e):
+    tps = e.get("tps") or []
+    tf = e["tf"].upper() if e["tf"] in ("1h", "4h") else e["tf"]
+    title = f"{'🟢 BUY' if e['dir'] > 0 else '🔴 SELL'} {NAMES[sym]} · {tf}"
+    body = f"Entry {fmt(sym, e['entry'])} · SL {fmt(sym, e['sl'])}"
+    if tps:
+        body += f" · TP1 {fmt(sym, tps[0])}"
+    if len(tps) > 1:
+        body += f" · TP2 {fmt(sym, tps[-1])}"
+    if e.get("kind") == "vp":
+        body += " · Volume profile"
+    return {"title": title, "body": body, "tag": f"{sym}-{e['tf']}-{e['t']}",
+            "url": f"{SITE}?sym={sym}&tf={e['tf']}"}
+
+
+def send(sub, payload):
+    """True if delivered; False if the browser dropped the subscription (remove it)."""
+    from pywebpush import webpush, WebPushException
+    _, priv = keys()
+    try:
+        webpush(subscription_info=sub, data=json.dumps(payload, ensure_ascii=False),
+                vapid_private_key=priv, vapid_claims={"sub": "mailto:admin@forex-ai-analyzer.app"}, ttl=1800)
+        return True
+    except WebPushException as exc:
+        code = getattr(getattr(exc, "response", None), "status_code", None)
+        if code in (404, 410):
+            return False
+        print(f"push: send failed {code}: {exc}")
+        return True
+
+
+def test(user):
+    subs = list(db("push").find({"uid": user["_id"]}))
+    for d in subs:
+        if not send(d["sub"], {"title": "🔔 Мэдэгдэл ажиллаж байна", "body": "Шинэ сигнал гарахад энд ирнэ.",
+                               "tag": "test", "url": SITE}):
+            db("push").delete_one({"_id": d["_id"]})
+    return len(subs)
+
+
+def _lock(now):
+    """Only one checker per CHECK_EVERY across all servers."""
+    meta = db("meta")
+    meta.update_one({"_id": "push_lock"}, {"$setOnInsert": {"at": 0, "last": {}}}, upsert=True)
+    doc = meta.find_one_and_update({"_id": "push_lock", "at": {"$lt": now - CHECK_EVERY + 5}},
+                                   {"$set": {"at": now}})
+    return doc
+
+
+def check(signals_for, now=None):
+    """signals_for(symbol, tf) -> engine.compute() result with share 1. Returns signals sent."""
+    now = now or time.time()
+    lock = _lock(now)
+    if lock is None:
+        return 0
+    last = dict(lock.get("last") or {})
+    first_run = not last
+    subs = list(db("push").find({}))
+    users = {}
+    sent = 0
+    for sym, tf in MARKETS:
+        key = f"{sym}_{tf}"
+        try:
+            res = signals_for(sym, tf)
+        except Exception as exc:
+            print(f"push: {sym} {tf} skipped: {type(exc).__name__}: {exc}")
+            continue
+        own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "lit")]
+        newest = max([e["t"] for e in own], default=last.get(key, 0))
+        fresh = [e for e in own if e["t"] > last.get(key, 0)
+                 and e["t"] + engine.TF_SEC[tf] >= now - 2 * engine.TF_SEC[tf] - 600]
+        last[key] = max(newest, last.get(key, 0))
+        if first_run:
+            continue                                   # start from now: no old signals
+        for e in fresh:
+            payload = message(sym, e)
+            for d in subs:
+                if sym not in d.get("syms", []) or tf not in d.get("tfs", []):
+                    continue
+                if d["uid"] not in users:
+                    users[d["uid"]] = accounts.plan_info(accounts._get(d["uid"], fresh=True))
+                plan = users[d["uid"]]
+                if not plan or not engine.visible(sym, tf, e.get("kind", "trend"), e["t"], plan["share"]):
+                    continue
+                if not send(d["sub"], payload):
+                    db("push").delete_one({"_id": d["_id"]})
+                    d["syms"] = []
+            sent += 1
+            print(f"push: {payload['title']} -> subscribers")
+    db("meta").update_one({"_id": "push_lock"}, {"$set": {"last": last}})
+    return sent
+
+
+def start(signals_for):
+    """Background checker while the server is awake (needs MongoDB)."""
+    if not accounts.configured():
+        return
+
+    def loop():
+        time.sleep(20)
+        while True:
+            try:
+                check(signals_for)
+            except Exception as exc:
+                print(f"push: check failed: {type(exc).__name__}: {exc}")
+            time.sleep(CHECK_EVERY)
+
+    threading.Thread(target=loop, name="push-checker", daemon=True).start()
