@@ -26,6 +26,7 @@ app.add_middleware(
 CHART_URL = "https://xaus.com/api/v1/chart"
 PRICE_URL = "https://xaus.com/api/v1/spot?compact=1"
 COINBASE_URL = "https://api.exchange.coinbase.com/products/BTC-USD"
+COINBASE_PAXG_URL = "https://api.exchange.coinbase.com/products/PAXG-USD"
 KRAKEN_URL = "https://api.kraken.com/0/public"
 HTTP_HEADERS = {"User-Agent": "forex-ai-analyzer/1.0", "Accept": "application/json"}
 # XAUS sometimes refuses unknown clients; fall back to a browser-like and a plain request
@@ -51,12 +52,12 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.02-setup1"
+APP_VERSION = "2026.12.02-gold-spot"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
 SYMBOLS = {
-    "xau": {"name": "XAUUSD", "source": "XAUS"},
+    "xau": {"name": "XAUUSD", "source": "PAXG→spot"},
     "btc": {"name": "BTCUSD", "source": "Coinbase"},
     "eur": {"name": "EURUSD", "source": "Kraken"},
 }
@@ -96,40 +97,65 @@ def aggregate(points, seconds):
     return result
 
 
-def get_xau_candles(interval):
-    ranges = {
-        "1m": "5d", "5m": "5d", "15m": "5d", "30m": "1mo",
-        "1h": "3mo", "4h": "3mo", "1d": "1y"
-    }
-    source_interval = "1h" if interval == "4h" else interval
+SWISSQUOTE_URL = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD"
+_xau_k = {"k": None, "t": 0.0}
 
-    params = {"symbol": "xau", "range": ranges[interval], "interval": source_interval}
-    last_error = None
-    points = None
-    for headers in XAUS_HEADER_SETS:
-        try:
-            response = requests.get(CHART_URL, params=params, headers=headers, timeout=8)
-            if getattr(response, "status_code", 200) == 429:
-                raise requests.HTTPError("429 Too Many Requests")   # other headers will not help
-            response.raise_for_status()
-            points = response.json().get("points", [])
-            if points:
-                break
-        except requests.HTTPError as exc:
-            last_error = exc
-            if "429" in str(exc):
-                break
-        except (requests.RequestException, ValueError) as exc:
-            last_error = exc
-    if not points:
-        raise ValueError(f"XAUS chart unavailable: {last_error}")
 
-    if interval == "4h":
-        points = aggregate(points, 14400)
-    return points
+def spot_gold():
+    """Spot XAUUSD per troy ounce: xaus.com spot, else the Swissquote bid/ask middle."""
+    try:
+        r = requests.get(PRICE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
+        r.raise_for_status()
+        v = float(r.json().get("spot_usd_oz") or 0)
+        if v > 0:
+            return v
+    except (requests.RequestException, ValueError, TypeError) as exc:
+        print("xaus spot failed:", type(exc).__name__, exc)
+    r = requests.get(SWISSQUOTE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
+    r.raise_for_status()
+    p = r.json()[0]["spreadProfilePrices"][0]
+    return (float(p["bid"]) + float(p["ask"])) / 2
+
+
+def xau_basis():
+    """Spot gold / PAXG (Coinbase): PAXG candles times this sit at the spot price. Refreshed every
+    minute while gold trades; kept through the weekend, when spot is shut and PAXG still moves."""
+    now = time.time()
+    k = _xau_k["k"]
+    if k and (now - _xau_k["t"] < 60 or history._closed(now, 18)):
+        return k
+    try:
+        tok = requests.get(f"{COINBASE_PAXG_URL}/ticker", headers=HTTP_HEADERS, timeout=8)
+        tok.raise_for_status()
+        ratio = spot_gold() / float(tok.json()["price"])
+        if 0.97 < ratio < 1.03:                      # a sane premium/discount of the token
+            _xau_k.update(k=ratio, t=now)
+            return ratio
+        print("xau basis out of range:", ratio)
+    except Exception as exc:
+        print("xau basis failed:", type(exc).__name__, exc)
+    return k or 1.0
+
+
+def get_xau_candles(interval, pages=1):
+    """Gold: Coinbase PAXG-USD candles (the token backed 1:1 by gold) scaled to the spot price, with
+    the weekend (spot gold closed) left out. Same source as the long backtest."""
+    sec = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}[interval]
+    base = get_coinbase_candles("PAXG-USD", interval, pages, aggregate_to=False)
+    base_sec = {"30m": 900, "4h": 3600}.get(interval, sec)
+    base = [p for p in base if history.in_session(p["t"], base_sec, 18)]
+    if sec != base_sec:
+        base = aggregate(base, sec)
+    k = xau_basis()
+    return [{"t": p["t"], "o": p["o"] * k, "h": p["h"] * k, "l": p["l"] * k, "c": p["c"] * k, "v": p["v"]}
+            for p in base]
 
 
 def get_btc_candles(interval, pages=1):
+    return get_coinbase_candles("BTC-USD", interval, pages)
+
+
+def get_coinbase_candles(product, interval, pages=1, aggregate_to=True):
     # Coinbase supports 60, 300, 900, 3600, 21600, 86400 seconds (max 300 candles)
     granularity = {
         "1m": 60, "5m": 300, "15m": 900, "30m": 900,
@@ -145,7 +171,7 @@ def get_btc_candles(interval, pages=1):
             params["start"] = datetime.fromtimestamp(start, timezone.utc).isoformat()
             params["end"] = datetime.fromtimestamp(end, timezone.utc).isoformat()
         response = requests.get(
-            f"{COINBASE_URL}/candles",
+            f"https://api.exchange.coinbase.com/products/{product}/candles",
             params=params,
             headers=HTTP_HEADERS,
             timeout=20
@@ -170,6 +196,8 @@ def get_btc_candles(interval, pages=1):
         key=lambda x: x["t"]
     )
 
+    if not aggregate_to:
+        return points
     if interval == "30m":
         points = aggregate(points, 1800)
     elif interval == "4h":
@@ -198,8 +226,8 @@ def get_candles(interval="5m", symbol="xau", pages=1):
     if interval not in INTERVALS:
         raise ValueError("Unsupported timeframe")
 
-    if symbol != "btc":
-        pages = 1                                    # only Coinbase pages back; others ignore it
+    if symbol == "eur":
+        pages = 1                                    # only Coinbase (BTC, gold) pages back; Kraken ignores it
     # short cache: many visitors and the alert job ask for the same candles
     key = (symbol, interval, pages)
     now = time.time()
@@ -242,7 +270,7 @@ def _fetch_candles(interval, symbol, pages):
     elif symbol == "eur":
         points = get_eur_candles(interval)
     else:
-        points = get_xau_candles(interval)
+        points = get_xau_candles(interval, pages)
 
     if len(points) < 50:
         raise ValueError("Not enough candle data")
@@ -294,10 +322,7 @@ def _fetch_price(symbol):
         data = response.json()
         return {"price": float(data["price"]), "price_as_of": data.get("time")}
 
-    response = requests.get(PRICE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
-    response.raise_for_status()
-    data = response.json()
-    return {"price": data.get("spot_usd_oz"), "price_as_of": data.get("price_as_of")}
+    return {"price": round(spot_gold(), 2), "price_as_of": datetime.now(timezone.utc).isoformat()}
 
 
 def ema(values, period):

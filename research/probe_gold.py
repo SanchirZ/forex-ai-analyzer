@@ -83,6 +83,22 @@ def goldprice():
     return r["items"][0]
 
 
+def ours():
+    base = "https://forex-ai-analyzer-3.onrender.com"
+    for _ in range(6):
+        try:
+            v = requests.get(f"{base}/health", params={"v": int(time.time())}, timeout=60).json()
+            break
+        except Exception:
+            time.sleep(15)
+    c = requests.get(f"{base}/candles", params={"symbol": "xau", "interval": "15m", "limit": 200}, timeout=60).json()["points"]
+    pr = requests.get(f"{base}/price", params={"symbol": "xau"}, timeout=30).json()
+    res = summary([(p["t"], p["o"], p["h"], p["l"], p["c"]) for p in c])
+    res["version"] = v.get("version"); res["price"] = pr.get("price")
+    return res
+
+
+probe("ours", ours)
 probe("xaus", xaus)
 probe("kraken_PAXGUSD", kraken("PAXGUSD"))
 probe("kraken_XAUTUSD", kraken("XAUTUSD"))

@@ -576,7 +576,7 @@ const MAX_VIEW=1500;      // widest zoom-out, in candles
 const TICK_MS=3000;       // live price poll
 const ANIM_MS=900;        // smooth candle movement
 
-const SYM={xau:{name:"XAUUSD",desc:"Алт / АНУ доллар",unit:"oz",src:"XAUS",def:100,cost:0.35,dp:2},
+const SYM={xau:{name:"XAUUSD",desc:"Алт / АНУ доллар",unit:"oz",src:"Spot",def:100,cost:0.35,dp:2},
   btc:{name:"BTCUSD",desc:"Bitcoin / АНУ доллар",unit:"BTC",src:"Coinbase",def:1,cost:25,dp:2},
   eur:{name:"EURUSD",desc:"Евро / АНУ доллар",unit:"EUR",src:"Kraken",def:100000,cost:0.0001,dp:5}};
 const savedSym=(()=>{try{return localStorage.getItem("fxa_symbol");}catch(_){return null;}})();
@@ -1417,8 +1417,8 @@ function rollCandle(price){
   if(view.offset>defaultOffset())view.offset+=1;   // scrolled back: keep the view still; else follow the live candle
   clearTimeout(S.sigTimer);S.sigTimer=setTimeout(loadSignals,8000);
 }
-/* Gold: the XAUS feed updates slowly, so live ticks come from PAXG (a token backed by
-   1 oz of gold, traded every second on Coinbase), shifted onto the XAUS price level. */
+/* Gold: candles are PAXG (a token backed by 1 oz of gold) scaled to spot on the server; live ticks
+   come from PAXG too, shifted onto the spot price that /price returns. */
 function goldMarketOpen(d=new Date()){
   const wd=d.getUTCDay(),h=d.getUTCHours();
   if(wd===6)return false;                 // Saturday
