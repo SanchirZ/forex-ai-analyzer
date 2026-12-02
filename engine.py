@@ -45,6 +45,13 @@ SOURCE_TF = {"1m": "1h", "5m": "1h", "15m": "1h", "30m": "1h", "1h": "1h", "4h":
 # Dec 2 2026, with spreads and the daily trend: gold 5m +0.05R, 15m +0.06R, BTC 5m +0.08R,
 # 15m +0.09R per trade, 61-70% of trades in profit; without it all four lose)
 OWN_TFS = {"5m": 25, "15m": 25}
+# volume profile: a close beyond the previous UTC day's value area (70% of its volume), on 1.5x the
+# average volume, with the daily and H4 trend. Backtest Dec 2 2026 (with spreads): BTC 15m
+# +0.10R per trade, 61% in profit, ~8 a month, both halves and 4 of 5 years positive; gold 5m/15m
+# and BTC 5m showed no edge, and buying/selling the value area edges (rejection) lost everywhere
+VP_MARKETS = {("btc", "15m")}
+VP_STEP_BP = 5                            # profile row height: 5 basis points of the day's open
+VP_VALUE_AREA = 0.70
 EDGE = {"trend": ("btc", "xau"), "lit": ("xau",), "london": ()}   # markets with a backtested edge
 CHASE_ATR = 1.25                                  # max distance of the entry from EMA20, in ATR
 COST = {"xau": 0.35, "btc": 25.0, "eur": 0.0001}        # spread paid on every trade, in price units
@@ -289,6 +296,86 @@ def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=
     return ev
 
 
+def day_profiles(p, sec):
+    """{UTC day: (poc, vah, val)} for each complete day of candles: volume spread evenly over each
+    candle's range in rows of VP_STEP_BP, POC = busiest row, value area = 70% of the volume around it."""
+    days = {}
+    for c in p:
+        days.setdefault(c["t"] // 86400, []).append(c)
+    full = 86400 // sec
+    out = {}
+    for d, cs in days.items():
+        if len(cs) < 0.8 * full and len(days) > 1 and d == min(days):
+            continue                                # the window starts in the middle of this day
+        step = cs[0]["o"] * VP_STEP_BP / 10000
+        vol = {}
+        for c in cs:
+            if not c.get("v"):
+                continue
+            lo, hi = math.floor(c["l"] / step), math.floor(c["h"] / step)
+            share = c["v"] / (hi - lo + 1)
+            for b in range(lo, hi + 1):
+                vol[b] = vol.get(b, 0.0) + share
+        if not vol:
+            continue
+        tot = sum(vol.values())
+        poc = max(vol, key=vol.get)
+        lo = hi = poc
+        acc = vol[poc]
+        while acc < VP_VALUE_AREA * tot:
+            up, dn = vol.get(hi + 1, 0.0), vol.get(lo - 1, 0.0)
+            if up == 0 and dn == 0 and hi - lo > 4000:
+                break
+            if up >= dn:
+                hi += 1
+                acc += up
+            else:
+                lo -= 1
+                acc += dn
+        out[d] = ((poc + .5) * step, (hi + 1) * step, lo * step)
+    return out
+
+
+def vp_signals(p, tf, H4=None, D1=None, cost=0.0, closed=False):
+    """Value-area breakout: the first close beyond the previous day's VAH (BUY) / VAL (SELL) that day,
+    on at least 1.5x the 20-candle average volume, with the daily and H4 trend (both required)."""
+    n, sec = len(p), TF_SEC[tf]
+    if n < 60 or D1 is None or H4 is None:
+        return []
+    prof = day_profiles(p, sec)
+    at = atr(p)
+    ev, used = [], set()
+    for i in range(30, n if closed else n - 1):
+        c, b = p[i], p[i - 1]
+        day = c["t"] // 86400
+        pr = prof.get(day - 1)
+        if pr is None or at[i] is None:
+            continue
+        _, vah, val = pr
+        avgv = sum(x.get("v") or 0 for x in p[i - 20:i]) / 20 or 1e-9
+        for d, lvl in ((1, vah), (-1, val)):
+            if (day, d) in used:
+                continue
+            if not ((d > 0 and b["c"] <= lvl < c["c"]) or (d < 0 and b["c"] >= lvl > c["c"])):
+                continue
+            if (c.get("v") or 0) < 1.5 * avgv:
+                continue
+            used.add((day, d))                      # one try per side and day
+            tc = c["t"] + sec
+            if htf_dir_at(tc, D1) != d or htf_dir_at(tc, H4) != d:
+                continue
+            entry = c["c"]
+            sl = structure_stop(p, i, d, at[i])
+            risk = abs(entry - sl)
+            if MIN_RISK_COST and risk < MIN_RISK_COST * cost:
+                continue
+            tps = targets(entry, d, risk)
+            mt = manage_trade(p, i, d, entry, sl, tps)
+            ev.append({"i": i, "side": "BUY" if d > 0 else "SELL", "dir": d, "entry": entry, "sl": sl,
+                       "tps": tps, "result": mt["result"], "r": mt["r"], "exit": mt["exit"]})
+    return ev
+
+
 def _utc_hour(t):
     return int(t // 3600) % 24
 
@@ -495,6 +582,17 @@ def _chart_index(points, sec, close_t, span):
     return k
 
 
+def chart_profile(points, tf):
+    """Previous-day POC / VAH / VAL for each day on intraday charts (levels to watch that day)."""
+    sec = TF_SEC[tf]
+    if sec > 3600 or not points:
+        return []
+    prof = day_profiles(points, sec)
+    days = sorted({c["t"] // 86400 for c in points})
+    return [{"from": d * 86400, "to": d * 86400 + 86400 - sec, "poc": round(prof[d - 1][0], 5),
+             "vah": round(prof[d - 1][1], 5), "val": round(prof[d - 1][2], 5)} for d in days if d - 1 in prof]
+
+
 def note_for(symbol, tf, strategy):
     """Why a chart gets no signals, or None if it gets them."""
     if strategy == "london":
@@ -540,18 +638,20 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
             raise ValueError("not enough higher-timeframe candles for the signal filters")
         ev = trend_signals(points, tf, build_htf(h1), True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1,
                            min_adx=OWN_TFS[tf])
-        groups.append((points, tf, ev, []))
+        groups.append((points, tf, ev, [], strategy))
+    if strategy == "trend" and (symbol, tf) in VP_MARKETS:   # volume-profile breakouts
+        groups.append((points, tf, vp_signals(points, tf, H4=H4, D1=D1, cost=cost), [], "vp"))
     if strategy == "lit":                              # the H1 filter is only for 1m-30m signals
         ev, marks = lit_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
     else:
         ev, marks = trend_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1), []
-    groups.append((base, src, ev, marks))
-    for base_c, gtf, ev, marks in groups:
+    groups.append((base, src, ev, marks, strategy))
+    for base_c, gtf, ev, marks, kind in groups:
         span = TF_SEC[gtf]
         strength = adx(base_c)
         tb = lambda i, b=base_c: b[i]["t"]             # noqa: E731
         for k, e in enumerate(ev):
-            if not visible(symbol, gtf, strategy, tb(e["i"]), share):
+            if not visible(symbol, gtf, kind, tb(e["i"]), share):
                 continue
             if gtf == tf:
                 i, mt = e["i"], e
@@ -561,7 +661,7 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
                     continue
                 mt = manage_trade(points, i, e["dir"], e["entry"], e["sl"], e["tps"])
             a = strength[e["i"]]
-            out.append({"t": t(i), "tf": gtf, "side": e["side"], "dir": e["dir"],
+            out.append({"t": t(i), "tf": gtf, "kind": kind, "side": e["side"], "dir": e["dir"],
                         "entry": e["entry"], "sl": e["sl"], "tps": e["tps"],
                         "result": mt["result"], "r": mt["r"],
                         "exit_t": t(mt["exit"]) if mt["exit"] < len(points) else None,   # candle where the trade ended
@@ -572,7 +672,8 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
                 keep_marks.append({"from": tb(m["from"]), "to": tb(m["to"]), "price": m["price"], "dir": m["dir"]})
     out.sort(key=lambda e: e["t"])
     res = {"events": out, "marks": keep_marks, "ranges": [], "stats": stats(out, cost), "note": None,
-           "src": src, "own": tf if own else None, "rules": rules()}
+           "src": src, "own": tf if own else None, "vp": strategy == "trend" and (symbol, tf) in VP_MARKETS,
+           "rules": rules(), "profile": chart_profile(points, tf)}
     if src != tf and not own:                          # signals start where the 1H candles allow
         res["from"] = max(points[0]["t"], base[50]["t"] + TF_SEC[src] - sec) if points else None
     return res

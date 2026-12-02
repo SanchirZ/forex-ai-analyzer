@@ -51,7 +51,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.02-signals3"
+APP_VERSION = "2026.12.02-vp1"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -1053,6 +1053,11 @@ def _clean_points(points):
         except (KeyError, TypeError, ValueError):
             continue
         if all(math.isfinite(c[k]) for k in ("o", "h", "l", "c")):
+            try:
+                v = float(p.get("v") or 0)
+            except (TypeError, ValueError):
+                v = 0.0
+            c["v"] = v if math.isfinite(v) and v > 0 else 0.0   # volume: for the volume profile
             out.append(c)
     return out
 

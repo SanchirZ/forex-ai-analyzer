@@ -105,7 +105,7 @@ def news_near(events, ts, window_min=30):
 
 
 # ---------------------------------------------------------------- signals
-def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None):
+def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol=None):
     """The website's trend signals (engine.trend_signals) on candles that closed after `since`;
     5m/15m (engine.OWN_TFS) also need the H1 candles and a trending market."""
     sec = TF_SECONDS[tf]
@@ -118,6 +118,8 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None):
     H = engine.build_htf(h1) if h1 and tf in engine.OWN_TFS else None
     ev = engine.trend_signals(points, tf, H, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True,
                               min_adx=engine.OWN_TFS.get(tf))
+    if symbol in [s for s, t in engine.VP_MARKETS if t == tf]:      # volume-profile breakouts (BTC 15m)
+        ev += [{**e, "kind": "vp"} for e in engine.vp_signals(points, tf, H4=H4, D1=D1, cost=cost, closed=True)]
     r = engine.rsi([c["c"] for c in points])
     out = []
     for e in ev:
@@ -135,6 +137,7 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None):
             "tps": [round(x, 2) for x in e["tps"]],
             "risk": abs(e["entry"] - e["sl"]),
             "rsi": r[i],
+            "kind": e.get("kind", "trend"),
         })
     return out
 
@@ -192,7 +195,7 @@ def message(symbol, tf, s, news):
     name = main.SYMBOLS[symbol]["name"]
     icon = "🟢" if s["side"] == "BUY" else "🔴"
     lines = [
-        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>",
+        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + (" · Volume profile" if s.get("kind") == "vp" else ""),
         f"Entry: {fmt(s['entry'])}",
         f"Stop loss: {fmt(s['sl'])}  (сүүлийн swing-ийн цаана, {fmt(s['risk'])}$)",
         f"TP1: {fmt(s['tps'][0])}  ({engine.TP1_R:g}R) → {part_text(engine.PART)} хааж, SL-ээ {fmt(s['entry'])} (entry) рүү зөө",
@@ -331,15 +334,15 @@ def run():
             continue
         # forward test: only signals that closed after these rules went live
         since = max(now - lookback(tf, last_run), journal.get("rules_since", 0))
-        for s in fresh_signals(points, tf, since, h4, d1, COST[symbol], h1):
-            sid = f"{symbol}-{tf}-{s['t']}"
+        for s in fresh_signals(points, tf, since, h4, d1, COST[symbol], h1, symbol):
+            sid = f"{symbol}-{tf}-{s['t']}" + ("-vp" if s["kind"] == "vp" else "")
             if sid in known:
                 continue
             news = news_near(events, s["close_t"])
             entry = {
                 "id": sid, "sym": symbol, "name": main.SYMBOLS[symbol]["name"], "tf": tf,
                 "side": s["side"], "t": s["t"], "close_t": s["close_t"],
-                "entry": s["entry"], "sl": s["sl"], "tps": s["tps"], "part": round(engine.PART, 4),
+                "entry": s["entry"], "sl": s["sl"], "tps": s["tps"], "part": round(engine.PART, 4), "kind": s["kind"],
                 "v": RULES, "status": "open", "r": None, "news": news["title"] if news else None,
                 "alerted": False,
             }

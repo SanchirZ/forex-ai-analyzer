@@ -507,6 +507,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
     <section class="card">
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
+        <li><span><b>BTC 15m</b> дээр volume profile-ийн сигнал (VP): өмнөх өдрийн value area-гаас их volume-тэй гарахад, өдрийн ба H4 трендийн дагуу.</span></li>
         <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. <b>1H, 4H</b>-ийн сигнал 1m–30m график дээр ч харагдана. Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
         <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
         <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
@@ -589,7 +590,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H, 4H сигнал","5m/15m график дээр 1H сигнал ч харагдана","Entry, Stop loss, TP1, TP2 түвшин","Trend (BTC, алт), LIT (алт) стратеги","Чиглэлийн тойм ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H, 4H сигнал","5m/15m график дээр 1H сигнал ч харагдана","Entry, Stop loss, TP1, TP2 түвшин","Trend (BTC, алт), LIT (алт) стратеги","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
 const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
@@ -599,10 +600,10 @@ const authHeaders=()=>ACCESS.token?{"Authorization":"Bearer "+ACCESS.token}:ACCE
 const who=u=>u?(u.email||u.phone||""):"";
 const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:null,priceAsOf:null,overall:"WAIT",sigs:[],m5:[],plan:null,
   anim:null,lastShown:null,sigEvents:[],showSig:true,news:[],mtf:{},day:{},
-  smcShow:{sess:false,news:true,vol:false,vp:false},  // clean chart: candles, news (no volume)
+  smcShow:{sess:false,news:true,vol:false,vp:true},  // candles, news, volume profile
   smcOn:(()=>{try{return localStorage.getItem("fxa_smc")!=="0";}catch(_){return true;}})(),
   active:true,strategy:(()=>{try{return (v=>["london","lit"].includes(v)?v:"trend")(localStorage.getItem("fxa_strategy"));}catch(_){return "trend";}})(),
-  ranges:[],planBlock:null,hist:newHist()};
+  ranges:[],dayVP:[],planBlock:null,hist:newHist()};
 function newHist(key=""){return {key,loading:false,done:false,next:null,retryAt:0};}
 const view={count:90,offset:0,yAuto:true,yZoom:1,yShift:0};
 function defaultCount(){                       // ~8 px per candle: about 40 on a phone, 110 on a desktop
@@ -746,7 +747,7 @@ function renderSigStats(){
   if(S.sigLoading&&!ev.length){el.innerHTML=lag+"Сигнал ачаалж байна…";return;}
   const raw=S.sigRaw;
   if(raw&&raw.note){el.innerHTML=lag+esc(raw.note);return;}
-  const via=raw&&raw.own?`<b title="${esc(raw.own)}-ийн сигнал зөвхөн тодорхой тренд байхад (ADX 25+) гарна; 1H сигнал ч энд харагдана">${esc(raw.own)} + ${esc((raw.src||"1h").toUpperCase())} сигнал</b> · `
+  const via=raw&&raw.own?`<b title="${esc(raw.own)}-ийн сигнал зөвхөн тодорхой тренд байхад (ADX 25+) гарна${raw.vp?"; VP: өмнөх өдрийн value area-гаас volume-тэй гарах":""}; 1H сигнал ч энд харагдана">${esc(raw.own)}${raw.vp?" + VP":""} + ${esc((raw.src||"1h").toUpperCase())} сигнал</b> · `
     :raw&&raw.src&&raw.src!==S.tf?`<b title="Энэ timeframe-ийн өөрийн сигнал олон жилийн туршилтад spread-ийн дараа алдагдалтай гарсан тул энд 1H сигналыг харуулна">${esc(raw.src.toUpperCase())} сигнал</b> · `:"";
   if(!ev.length||!st){el.innerHTML=lag+via+"Энэ хугацаанд сигнал гараагүй байна.";return;}
   const last=ev[ev.length-1];
@@ -1024,6 +1025,21 @@ function draw(){
     });
   }
 
+  // previous day's volume profile levels for each day: POC (gold), value area high / low (blue)
+  if(S.smcShow.vp&&S.dayVP&&S.dayVP.length){
+    ctx.font="10px system-ui";
+    S.dayVP.forEach(r=>{
+      if(r.to<i0||r.from>=i1)return;
+      const xa=x(Math.max(r.from,i0))-barW/2,xb=x(Math.min(r.to,i1-1))+barW/2;
+      [[r.vah,"rgba(91,141,239,.75)","VAH",[4,3]],[r.poc,"rgba(224,168,74,.9)","POC",[]],[r.val,"rgba(91,141,239,.75)","VAL",[4,3]]].forEach(([v,col,lab,dash])=>{
+        if(v<min||v>max)return;
+        const yy=Math.round(y(v))+.5;
+        ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(xa,yy);ctx.lineTo(xb,yy);ctx.stroke();ctx.setLineDash([]);
+        if(xb-xa>34){ctx.fillStyle=col;ctx.fillText(lab,xa+3,yy-3);}
+      });
+    });
+  }
+
   // Volume Profile of the visible candles: volume traded at each price, POC and 70% value area
   if(S.smcShow.vp&&vmax>0&&!narrow){
     const vp=volumeProfile(vis,min,max,40);
@@ -1129,7 +1145,7 @@ function draw(){
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const c=p[e.i],xx=x(e.i),buy=e.side==="BUY",col=buy?"#089981":"#F23645";
-      const txt=e.side+(e.strong?"+":"")+via(e);
+      const txt=e.side+(e.strong?"+":"")+via(e)+(e.kind==="vp"?" VP":"");
       ctx.font="bold 10px Inter, Arial";
       const lw=Math.round(ctx.measureText(txt).width)+14,lh=17,gap=6;
       const ty=buy?y(c.l)+gap:y(c.h)-gap;
@@ -1607,12 +1623,13 @@ function partLbl(){const p=sigRules().part;return Math.abs(p-.5)<.01?"½":Math.a
 function partWord(){const p=sigRules().part;return Math.abs(p-.5)<.01?"хагасыг":Math.abs(p-1/3)<.01?"1/3-ийг":Math.round(p*100)+"%-ийг";}
 function remapSignals(){
   const raw=S.sigRaw;
-  if(!raw){S.sigEvents=[];S.litMarks=[];S.ranges=[];return;}
+  if(!raw){S.sigEvents=[];S.litMarks=[];S.ranges=[];S.dayVP=[];return;}
   const idx=new Map(S.candles.map((c,i)=>[c.t,i]));
   S.sigEvents=raw.events.map(e=>({...e,i:idx.get(e.t),
     exitI:e.exit_t===undefined?undefined:e.exit_t===null?null:(idx.get(e.exit_t)??idxAtOrAfter(e.exit_t))})).filter(e=>e.i!=null);
   S.litMarks=raw.marks.map(m=>({...m,from:idxAtOrAfter(m.from),to:idx.get(m.to)??idxAtOrAfter(m.to)}));
   S.ranges=raw.ranges.map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
+  S.dayVP=(raw.profile||[]).map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
   S.sigStats=raw.stats;
 }
 async function loadSignals(){
@@ -2482,7 +2499,7 @@ function renderProfile(){
 
 /* Settings */
 const PREF_KEY="fxa_prefs";
-const PREFS=(()=>{try{return Object.assign({tf:"5m",news:true,sess:false},JSON.parse(localStorage.getItem(PREF_KEY)||"{}"));}catch(_){return {tf:"5m",news:true,sess:false};}})();
+const PREFS=(()=>{const d={tf:"5m",news:true,sess:false,vol:false,vp:true};try{return Object.assign(d,JSON.parse(localStorage.getItem(PREF_KEY)||"{}"));}catch(_){return d;}})();
 const savePrefs=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(PREFS));}catch(_){}};
 const sw=(id,on)=>`<button class="switch" type="button" role="switch" id="${id}" aria-checked="${on}"></button>`;
 function renderSettings(){
@@ -2493,6 +2510,8 @@ function renderSettings(){
     <div class="set-row"><div><b>SMC тэмдэглэгээ</b><span>Order block, BOS / CHoCH, liquidity</span></div>${sw("st-smc",S.smcOn)}</div>
     <div class="set-row"><div><b>Мэдээний шугам</b><span>Томоохон USD мэдээг график дээр харуулах</span></div>${sw("st-news",S.smcShow.news)}</div>
     <div class="set-row"><div><b>Сешн тодруулах</b><span>Лондон, Нью-Йоркийн цагийг өнгөөр</span></div>${sw("st-sess",S.smcShow.sess)}</div>
+    <div class="set-row"><div><b>Volume profile</b><span>POC, VAH, VAL: өмнөх өдрийн болон харагдаж буй лаануудын</span></div>${sw("st-vp",S.smcShow.vp)}</div>
+    <div class="set-row"><div><b>Volume</b><span>Лаа бүрийн арилжааны хэмжээ доор нь</span></div>${sw("st-vol",S.smcShow.vol)}</div>
   </div>
   <div class="card"><div class="card-head"><h2>Данс ба эрсдэл</h2></div>
     <div class="set-row"><div><b>Балансын хэмжээ ($)</b><span>Лот тооцоолоход ашиглана</span></div><input id="st-bal" type="number" min="0" step="any" inputmode="decimal" value="${ACC.balance>0?Number(ACC.balance).toFixed(2):""}" placeholder="1000"></div>
@@ -2512,6 +2531,8 @@ $("settings-out").addEventListener("click",e=>{
   if(t.id==="st-smc"){S.smcOn=on;try{localStorage.setItem("fxa_smc",on?"1":"0");}catch(_){}$("smc-toggle").setAttribute("aria-pressed",String(on));}
   if(t.id==="st-news"){S.smcShow.news=PREFS.news=on;savePrefs();}
   if(t.id==="st-sess"){S.smcShow.sess=PREFS.sess=on;savePrefs();}
+  if(t.id==="st-vp"){S.smcShow.vp=PREFS.vp=on;savePrefs();}
+  if(t.id==="st-vol"){S.smcShow.vol=PREFS.vol=on;savePrefs();}
   requestDraw();
 });
 $("settings-out").addEventListener("change",e=>{
@@ -2545,7 +2566,7 @@ $("sym-switch").addEventListener("click",e=>{
   const b=e.target.closest("button[data-sym]");if(!b||b.dataset.sym===S.symbol)return;
   S.symbol=b.dataset.sym;
   try{localStorage.setItem("fxa_symbol",S.symbol);}catch(_){}
-  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],smc:null,overall:"WAIT",sigs:[],planBlock:null,day:{},hist:newHist()});
+  Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],dayVP:[],smc:null,overall:"WAIT",sigs:[],planBlock:null,day:{},hist:newHist()});
   view.count=defaultCount();view.offset=defaultOffset();
   $("price").textContent="—";$("price").className="price";
   applySymbolUI();renderDay();renderPlan();draw();loadData();
@@ -2577,7 +2598,7 @@ if(window.ResizeObserver)new ResizeObserver(requestDraw).observe(document.queryS
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Number.isFinite(S.price)){S.anim=null;startAnim(S.price,200);}});
 
 initAccountUI();
-S.smcShow.news=PREFS.news;S.smcShow.sess=PREFS.sess;
+S.smcShow.news=PREFS.news;S.smcShow.sess=PREFS.sess;S.smcShow.vp=PREFS.vp;S.smcShow.vol=PREFS.vol;
 if(PREFS.tf!==S.tf&&TF_SEC[PREFS.tf]){S.tf=PREFS.tf;[...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.tf===S.tf)));}
 view.count=defaultCount();view.offset=defaultOffset();
 applySymbolUI();
