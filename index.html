@@ -325,6 +325,23 @@ details.lesson.done .l-num{background:var(--accent);border-color:var(--accent);c
 .switch[aria-checked="true"]{background:var(--accent)}
 .switch[aria-checked="true"]::after{transform:translateX(20px)}
 .saved{font-size:12px;color:var(--green);min-height:18px;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi span{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi b{display:block;font:700 20px var(--mono);color:#fff;margin:6px 0 2px}
+.kpi em{font-style:normal;font-size:12px;color:var(--text2)}
+.kpi.big{background:linear-gradient(135deg,rgba(212,165,55,.14),rgba(212,165,55,.03));border-color:var(--gold-line)}
+.kpi.big b{font-size:24px}.kpi.big.pos b{color:var(--green)}.kpi.big.neg b{color:var(--red)}
+.kpi b.up,.hist .up{color:var(--green)}.kpi b.down,.hist .down{color:var(--red)}
+.hist{display:flex;flex-direction:column}
+.hrow{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.h-when{font:500 11px var(--mono);color:var(--muted);line-height:1.4}
+.h-what b{display:block;font-size:14px;color:#fff;font-weight:600}
+.h-what span,.h-res span{font-size:12px;color:var(--text2)}
+.h-res{text-align:right}.h-res b{display:block;font:700 14px var(--mono);color:var(--text2)}
+.chips select{min-height:36px;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 12px Inter,sans-serif;padding:0 8px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{padding:12px 10px}.kpi b{font-size:16px}.kpi span{font-size:10px}.kpi em{font-size:11px}.kpi.big{grid-column:1/-1}.kpi.big b{font-size:24px}}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--inner);color:var(--text2);font:600 12px Inter,sans-serif;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-text)}
@@ -397,7 +414,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
     </div>
   </div>
 </header>
-<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><button type="button" data-view="chart" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>График</span></button><button type="button" data-view="news" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg><span>Мэдээ</span></button><button type="button" data-view="learn" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><button type="button" data-view="profile" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Тохиргоо</span></button></div></nav>
+<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><button type="button" data-view="chart" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>График</span></button><button type="button" data-view="history" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Түүх</span></button><button type="button" data-view="news" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg><span>Мэдээ</span></button><button type="button" data-view="learn" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><button type="button" data-view="profile" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Тохиргоо</span></button></div></nav>
 
 <div class="wrap view" data-view="chart">
 <main class="layout">
@@ -535,6 +552,12 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
     </section>
   </div>
 </main>
+</div>
+
+<!-- ===== Түүх ===== -->
+<div class="wrap view page" data-view="history" hidden>
+  <div class="page-head"><h1>Сигналын түүх</h1><p>Өнөөдрөөс (12-р сарын 2) хойш гарсан бүх сигнал автоматаар бүртгэгдэнэ. Лот эсвэл дансныхаа хэмжээг оруулахад хэдэн доллар ашиг, алдагдал гарах байсныг тооцоолно.</p></div>
+  <div id="hist-out"></div>
 </div>
 
 <!-- ===== Мэдээ ===== -->
@@ -1856,6 +1879,7 @@ function renderAccess(){
   }
   ["signal-card","plan-card"].forEach(id=>{if(i)$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
   if(document.body.dataset.view==="profile")renderProfile();
+  if(document.body.dataset.view==="history")loadHistory(true);
 }
 const NET_ERR="Сервертэй холбогдсонгүй. Render сервер сэрэхэд 30–60 секунд болж магадгүй, дахин оролдоно уу.";
 function setSession(token,user){
@@ -2117,7 +2141,7 @@ function openAdminFromHash(){
 window.addEventListener("hashchange",openAdminFromHash);
 
 /* ---------- Sections: chart, news, lessons, profile, settings ---------- */
-const VIEW_IDS=["chart","news","learn","profile","settings"];
+const VIEW_IDS=["chart","history","news","learn","profile","settings"];
 function showView(v,push=true){
   if(!VIEW_IDS.includes(v))v="chart";
   document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
@@ -2127,6 +2151,7 @@ function showView(v,push=true){
   else if(v==="learn")renderLearn();
   else if(v==="profile")renderProfile();
   else if(v==="settings")renderSettings();
+  else if(v==="history")loadHistory();
   else requestDraw();
   if(push){const want=v==="chart"?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
   window.scrollTo(0,0);
@@ -2589,6 +2614,81 @@ $("settings-out").addEventListener("change",e=>{
   flashSaved();
 });
 
+/* ---------- Signal history + profit calculator ---------- */
+const CALC=(()=>{try{return Object.assign({mode:"lot",lot:0.01,bal:1000,risk:1,sym:"all",tf:"all"},JSON.parse(localStorage.getItem("fxa_calc")||"{}"));}catch(_){return {mode:"lot",lot:0.01,bal:1000,risk:1,sym:"all",tf:"all"};}})();
+const saveCalc=()=>{try{localStorage.setItem("fxa_calc",JSON.stringify(CALC));}catch(_){}};
+const HIST={rows:null,err:"",at:0};
+const RES_TXT={TP2:"TP2 ✓",TP1:"TP1 ✓",BE:"TP1 → BE",SL:"SL ✗",EXPIRE:"Хугацаа дууссан",open:"Нээлттэй"};
+async function loadHistory(force){
+  if(!ACCESS.info){HIST.rows=null;renderHistory();return;}
+  if(!force&&HIST.rows&&Date.now()-HIST.at<60000){renderHistory();return;}
+  try{
+    const r=await fetch(`${API}/history`,{headers:authHeaders()});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
+    HIST.rows=d.signals||[];HIST.from=d.from;HIST.err="";HIST.at=Date.now();
+  }catch(e){HIST.err=e.message==="Failed to fetch"?NET_ERR:e.message;}
+  renderHistory();
+}
+const pnl=row=>{                                   // $ result of one closed signal with the calculator settings
+  if(row.r==null)return null;
+  if(CALC.mode==="risk")return row.r*CALC.bal*CALC.risk/100;
+  const c=(SYM[row.sym]||{}).def||1;
+  return row.r*Math.abs(row.entry-row.sl)*c*CALC.lot;
+};
+const usd=v=>(v<0?"−$":"+$")+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pdp=s=>(SYM[s]||{}).dp??2;
+function renderHistory(){
+  const el=$("hist-out");if(!el)return;
+  if(!ACCESS.info){el.innerHTML=`<div class="card"><p class="note" style="font-size:13px;margin:0 0 12px">Сигналын түүх, ашгийн тооцоолуур багцтай хэрэглэгчдэд нээлттэй.</p><button class="btn btn-primary" style="width:auto" type="button" data-open="${ACCESS.user?"plans":"login"}">${ACCESS.user?"Багц сонгох":"Нэвтрэх"}</button></div>`;return;}
+  if(HIST.err&&!HIST.rows){el.innerHTML=`<div class="card"><p class="note">${esc(HIST.err)}</p></div>`;return;}
+  if(!HIST.rows){el.innerHTML=`<div class="card"><p class="note">Ачаалж байна…</p></div>`;return;}
+  const rows=HIST.rows.filter(r=>(CALC.sym==="all"||r.sym===CALC.sym)&&(CALC.tf==="all"||r.tf===CALC.tf));
+  const closed=rows.filter(r=>r.result!=="open"&&r.r!=null).sort((a,b)=>a.t-b.t);
+  let tot=0,peak=0,dd=0,R=0;
+  closed.forEach(r=>{const v=pnl(r);tot+=v;R+=r.r;peak=Math.max(peak,tot);dd=Math.min(dd,tot-peak);});
+  const wins=closed.filter(r=>r.r>0).length,losses=closed.filter(r=>r.r<0).length,open=rows.length-closed.length;
+  const opt=(v,l,cur)=>`<option value="${v}"${v===cur?" selected":""}>${l}</option>`;
+  el.innerHTML=`<div class="stack">
+  <div class="card"><div class="card-head"><h2>Тооцоолуур</h2></div>
+    <div class="seg" id="calc-mode" role="group" style="margin-bottom:12px"><button type="button" data-mode="lot" aria-pressed="${CALC.mode==="lot"}">Лотын хэмжээгээр</button><button type="button" data-mode="risk" aria-pressed="${CALC.mode==="risk"}">Эрсдэлийн %-аар</button></div>
+    ${CALC.mode==="lot"
+      ?`<div class="set-row"><div><b>Лот</b><span>Сигнал бүрт ижил лот. XAU 1 лот = 100 унц, BTC = 1, EUR = 100,000</span></div><input id="calc-lot" type="number" min="0.01" step="0.01" inputmode="decimal" value="${CALC.lot}"></div>`
+      :`<div class="set-row"><div><b>Данс ($)</b><span>Эхлэх мөнгө</span></div><input id="calc-bal" type="number" min="1" step="any" inputmode="decimal" value="${CALC.bal}"></div>
+        <div class="set-row"><div><b>Эрсдэл (%)</b><span>Сигнал бүрт SL цохивол алдах хувь</span></div><input id="calc-risk" type="number" min="0.1" max="20" step="0.1" inputmode="decimal" value="${CALC.risk}"></div>`}
+    <div class="set-row"><div><b>Шүүлтүүр</b></div><div class="chips"><select id="calc-sym">${opt("all","Бүгд",CALC.sym)}${Object.entries(SYM).map(([k,v])=>opt(k,v.name,CALC.sym)).join("")}</select><select id="calc-tf">${opt("all","Бүх TF",CALC.tf)}${["5m","15m","1h","4h"].map(t=>opt(t,t.toUpperCase(),CALC.tf)).join("")}</select></div></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi big ${tot>=0?"pos":"neg"}"><span>Нийт ашиг / алдагдал</span><b>${closed.length?usd(tot):"—"}</b>${CALC.mode==="risk"&&closed.length?`<em>${(tot/CALC.bal*100).toFixed(1)}% · данс ${usd(CALC.bal+tot).replace("+","")}</em>`:""}</div>
+    <div class="kpi"><span>Хаагдсан сигнал</span><b>${closed.length}</b><em>${wins} ашигтай · ${losses} алдсан${open?` · ${open} нээлттэй`:""}</em></div>
+    <div class="kpi"><span>Нийт R</span><b class="${R>=0?"up":"down"}">${closed.length?(R>=0?"+":"")+R.toFixed(2)+"R":"—"}</b><em>${closed.length?Math.round(wins/closed.length*100)+"% ашигтай":""}</em></div>
+    <div class="kpi"><span>Хамгийн их уналт</span><b class="down">${closed.length?usd(dd).replace("+",""):"—"}</b><em>оргилоос</em></div>
+  </div>
+  <div class="card"><div class="card-head"><h2>Сигналууд</h2><span class="note" style="margin:0">${HIST.from?new Date(HIST.from*1000).toLocaleDateString()+"-аас":""}</span></div>
+    ${rows.length?`<div class="hist">${rows.map(r=>{const v=pnl(r),d=new Date(r.t*1000);
+      return `<div class="hrow"><div class="h-when">${d.toLocaleDateString([], {month:"2-digit",day:"2-digit"})}<br>${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",hour12:false})}</div>
+        <div class="h-what"><b><span class="${r.dir>0?"up":"down"}">${r.side}</span> ${SYM[r.sym]?SYM[r.sym].name:r.sym} · ${r.tf.toUpperCase()}</b><span>Entry ${fmt(r.entry,pdp(r.sym))} · SL ${fmt(r.sl,pdp(r.sym))}</span></div>
+        <div class="h-res"><b class="${r.result==="open"?"":v>0?"up":v<0?"down":""}">${r.result==="open"?"—":usd(v)}</b><span>${RES_TXT[r.result]||r.result}${r.r!=null&&r.result!=="open"?` · ${r.r>=0?"+":""}${r.r.toFixed(2)}R`:""}</span></div></div>`;}).join("")}</div>`
+      :`<p class="note" style="font-size:13px">Одоогоор бүртгэгдсэн сигнал алга. Шинэ сигнал гармагц энд автоматаар нэмэгдэнэ.</p>`}
+    <p class="note" style="font-size:12px;margin-top:12px">Тооцоо нь сигналын дүрмээр (TP1-д хэсгийг хааж, SL-ийг entry рүү зөөх, үлдсэнийг TP2 хүртэл) хийгдсэн бөгөөд spread-ийг хассан. Бодит брокерын spread, гүйцэтгэлээс хамаарч бага зэрэг зөрж болно.</p>
+  </div></div>`;
+}
+$("hist-out").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b)return;CALC.mode=b.dataset.mode;saveCalc();renderHistory();});
+$("hist-out").addEventListener("change",e=>{
+  const t=e.target,v=num(t.value);
+  if(t.id==="calc-lot"&&v>0)CALC.lot=v;
+  else if(t.id==="calc-bal"&&v>0)CALC.bal=v;
+  else if(t.id==="calc-risk"&&v>0)CALC.risk=Math.min(20,v);
+  else if(t.id==="calc-sym")CALC.sym=t.value;
+  else if(t.id==="calc-tf")CALC.tf=t.value;
+  else return;
+  saveCalc();renderHistory();
+});
+$("hist-out").addEventListener("input",e=>{                        // live totals while typing
+  const t=e.target,v=num(t.value);if(!(v>0))return;
+  if(t.id==="calc-lot")CALC.lot=v;else if(t.id==="calc-bal")CALC.bal=v;else if(t.id==="calc-risk")CALC.risk=Math.min(20,v);else return;
+  saveCalc();const pos=t.selectionStart,id=t.id;renderHistory();const n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}
+});
 /* ---------- Signal notifications (web push) ---------- */
 const PUSH={reg:null,sub:null,on:false,syms:["xau","btc","eur"],tfs:["5m","15m","1h","4h"],busy:false,msg:""};
 const pushSupported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;

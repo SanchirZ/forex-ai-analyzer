@@ -53,7 +53,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.02-push"
+APP_VERSION = "2026.12.02-history"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -1144,6 +1144,12 @@ def push_test(request: Request):
     if not doc:
         raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
     return {"sent": _auth_call(push.test, doc)}
+
+
+@app.get("/history")
+def signal_history(request: Request, since: int = 0):
+    plan = require_plan(request)
+    return {"from": push.HISTORY_FROM, "signals": _auth_call(push.history, plan["share"], since or None)}
 
 
 @app.get("/cron/push")

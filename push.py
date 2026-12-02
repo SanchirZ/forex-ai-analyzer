@@ -31,6 +31,7 @@ CHECK_EVERY = 60
 NAMES = {"xau": "XAUUSD", "btc": "BTCUSD", "eur": "EURUSD"}
 DP = {"xau": 2, "btc": 2, "eur": 5}
 SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
+HISTORY_FROM = 1796140800        # 2026-12-02 00:00 Ulaanbaatar: signals are recorded from this day on
 
 _keys = None
 _keys_lock = threading.Lock()
@@ -184,6 +185,7 @@ def check(signals_for, now=None):
             print(f"push: {sym} {tf} skipped: {type(exc).__name__}: {exc}")
             continue
         own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "lit")]
+        record(sym, tf, own)
         newest = max([e["t"] for e in own], default=last.get(key, 0))
         fresh = [e for e in own if e["t"] > last.get(key, 0)
                  and e["t"] + engine.TF_SEC[tf] >= now - 2 * engine.TF_SEC[tf] - 600]
@@ -207,6 +209,36 @@ def check(signals_for, now=None):
             print(f"push: {payload['title']} -> subscribers")
     db("meta").update_one({"_id": "push_lock"}, {"$set": {"last": last}})
     return sent
+
+
+# ---------------------------------------------------------------- history
+def record(sym, tf, events):
+    """Keep every signal from HISTORY_FROM on (collection `signals`), and follow its result
+    while it is still on the chart window; a closed result is not changed again."""
+    coll = db("signals")
+    for e in events:
+        if e["t"] < HISTORY_FROM:
+            continue
+        _id = f"{sym}_{tf}_{e['t']}"
+        old = coll.find_one({"_id": _id})
+        if old and old.get("result") not in (None, "open"):
+            continue
+        doc = {"sym": sym, "tf": tf, "t": int(e["t"]), "kind": e.get("kind", "trend"), "dir": e["dir"],
+               "side": e.get("side") or ("BUY" if e["dir"] > 0 else "SELL"), "entry": e["entry"], "sl": e["sl"],
+               "tps": e.get("tps") or [], "result": e.get("result") or "open", "r": e.get("r"),
+               "exit_t": e.get("exit_t"), "seen": old.get("seen") if old else int(time.time())}
+        coll.update_one({"_id": _id}, {"$set": doc}, upsert=True)
+
+
+def history(share, since=None, limit=500):
+    """Recorded signals a plan with `share` sees, newest first."""
+    q = {"t": {"$gte": int(since or HISTORY_FROM)}}
+    rows = []
+    for d in db("signals").find(q).sort("t", -1).limit(limit * 2):
+        if engine.visible(d["sym"], d["tf"], d.get("kind", "trend"), d["t"], share):
+            d.pop("_id", None)
+            rows.append(d)
+    return rows[:limit]
 
 
 def start(signals_for):
