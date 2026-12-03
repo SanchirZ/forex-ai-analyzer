@@ -54,7 +54,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.04-chart2"
+APP_VERSION = "2026.12.04-chart3"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -168,22 +168,56 @@ _xau_fut = {"b": None, "t": 0.0}
 
 
 def xau_futures_basis():
-    """Spot gold minus the front-month future (a few dollars of carry), refreshed every minute while
-    gold trades; None if it can't be measured yet."""
+    """PAXG-at-spot minus the front-month future, as the median over the 5m candles both have in the
+    last 3 hours (the futures feed is ~10 minutes late, so the newest prices can't be compared).
+    Refreshed every minute while gold trades; None if it can't be measured yet."""
     now = time.time()
     b = _xau_fut["b"]
     if b is not None and (now - _xau_fut["t"] < 60 or history._closed(now, 18)):
         return b
     try:
-        fut = xaus_chart("1m")[-1]["c"]
-        diff = spot_gold() - fut
-        if abs(diff) < 0.03 * fut:
-            _xau_fut.update(b=diff, t=now)
-            return diff
-        print("xau futures basis out of range:", diff)
+        fut = {p["t"]: p["c"] for p in xaus_chart("5m") if p["t"] > now - 3 * 3600}
+        tok = {p["t"]: p["c"] for p in get_paxg_spot_candles("5m", 1) if p["t"] in fut}
+        diffs = sorted(tok[t] - fut[t] for t in tok)
+        if len(diffs) >= 6:
+            diff = diffs[len(diffs) // 2]
+            if abs(diff) < 0.03 * max(fut.values()):
+                _xau_fut.update(b=diff, t=now)
+                return diff
+            print("xau futures basis out of range:", diff)
     except Exception as exc:
         print("xau futures basis failed:", type(exc).__name__, exc)
     return b
+
+
+def _live_tail(pts, interval):
+    """The futures feed is ~10 minutes late: extend its last candle and add the newer ones from PAXG
+    at spot, filling minutes without PAXG trades with flat candles so the chart has no holes."""
+    try:
+        tail = get_paxg_spot_candles(interval, 1)
+    except Exception as exc:
+        print(f"xau {interval}: live tail failed: {type(exc).__name__}: {exc}")
+        return pts
+    if not pts or not tail:
+        return pts
+    sec = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}[interval]
+    out = [dict(p) for p in pts]
+    last = out[-1]
+    by_t = {c["t"]: c for c in tail}
+    same = by_t.get(last["t"])
+    if same:                                            # the futures candle still forming: finish it live
+        last.update(h=max(last["h"], same["h"]), l=min(last["l"], same["l"]), c=same["c"])
+    for c in tail:
+        if c["t"] <= last["t"] or c["t"] > time.time():
+            continue
+        prev = out[-1]
+        t = prev["t"] + sec
+        while t < c["t"] and c["t"] - t <= 30 * sec:
+            if history.in_session(t, sec, 18):
+                out.append({"t": t, "o": prev["c"], "h": prev["c"], "l": prev["c"], "c": prev["c"], "v": 0.0})
+            t += sec
+        out.append(dict(c))
+    return out
 
 
 def get_xau_candles(interval, pages=1):
@@ -194,8 +228,9 @@ def get_xau_candles(interval, pages=1):
         b = xau_futures_basis()
         if b is None:
             raise ValueError("no spot/futures basis yet")
-        return [{"t": p["t"], "o": p["o"] + b, "h": p["h"] + b, "l": p["l"] + b, "c": p["c"] + b, "v": p["v"]}
-                for p in pts]
+        moved = [{"t": p["t"], "o": p["o"] + b, "h": p["h"] + b, "l": p["l"] + b, "c": p["c"] + b, "v": p["v"]}
+                 for p in pts]
+        return _live_tail(moved, interval)
     except Exception as exc:
         print(f"xau {interval}: futures feed failed ({type(exc).__name__}: {exc}), using PAXG")
         return get_paxg_spot_candles(interval, pages)
