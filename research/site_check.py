@@ -52,9 +52,16 @@ with sync_playwright() as pw:
         pg.click(f'button[data-sym="{sym}"]')
         pg.wait_for_timeout(4000)
         for tf in ("1m", "5m", "15m", "30m", "1h", "4h", "1d"):
+            t0 = time.time()
             pg.click(f'button[data-tf="{tf}"]')
-            pg.wait_for_timeout(5000)
+            for _ in range(40):                     # how long until the candles show
+                pg.wait_for_timeout(500)
+                if pg.evaluate(f"() => S.tf === '{tf}' && S.candles.length > 0 && S.candles.at(-1).t > Date.now()/1000 - 3*86400"):
+                    break
+            load_s = round(time.time() - t0, 1)
+            pg.wait_for_timeout(2500)
             info = pg.evaluate(CHECK)
+            info["load_s"] = load_s
             shot = f"site_{sym}_{tf}.png"
             pg.locator("#chart").screenshot(path=os.path.join(out, shot))
             info["shot"] = shot

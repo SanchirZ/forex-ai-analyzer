@@ -28,6 +28,7 @@ CHART_URL = "https://xaus.com/api/v1/chart"
 PRICE_URL = "https://xaus.com/api/v1/spot?compact=1"
 COINBASE_URL = "https://api.exchange.coinbase.com/products/BTC-USD"
 COINBASE_PAXG_URL = "https://api.exchange.coinbase.com/products/PAXG-USD"
+_CB_POOL = __import__("concurrent.futures").futures.ThreadPoolExecutor(max_workers=3)
 KRAKEN_URL = "https://api.kraken.com/0/public"
 HTTP_HEADERS = {"User-Agent": "forex-ai-analyzer/1.0", "Accept": "application/json"}
 # XAUS sometimes refuses unknown clients; fall back to a browser-like and a plain request
@@ -53,7 +54,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.04-chart1"
+APP_VERSION = "2026.12.04-chart2"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -225,26 +226,33 @@ def get_coinbase_candles(product, interval, pages=1, aggregate_to=True):
         "1h": 3600, "4h": 3600, "1d": 86400
     }[interval]
 
-    rows = []
-    end = int(time.time())
-    for _ in range(max(1, min(pages, 6))):
-        start = end - granularity * 300
+    now = int(time.time())
+    n = max(1, min(pages, 6))
+
+    def fetch(k):
+        """Page k: the 300 candles ending k*300 candles ago (newest first, as Coinbase sends them)."""
         params = {"granularity": granularity}
         if pages > 1:
-            params["start"] = datetime.fromtimestamp(start, timezone.utc).isoformat()
+            end = now - k * granularity * 300
+            params["start"] = datetime.fromtimestamp(end - granularity * 300, timezone.utc).isoformat()
             params["end"] = datetime.fromtimestamp(end, timezone.utc).isoformat()
-        response = requests.get(
-            f"https://api.exchange.coinbase.com/products/{product}/candles",
-            params=params,
-            headers=HTTP_HEADERS,
-            timeout=20
-        )
-        response.raise_for_status()
-        batch = response.json()
+        for attempt in range(3):
+            response = requests.get(f"https://api.exchange.coinbase.com/products/{product}/candles",
+                                    params=params, headers=HTTP_HEADERS, timeout=20)
+            if response.status_code == 429 and attempt < 2:
+                time.sleep(0.5 * (attempt + 1))        # Coinbase: ~10 requests a second per IP
+                continue
+            response.raise_for_status()
+            return response.json() or []
+        return []
+
+    # pages in parallel (3 at a time): a 4H or 1D chart needs 4-6 pages, one after another took seconds
+    pages_rows = list(_CB_POOL.map(fetch, range(n))) if n > 1 else [fetch(0)]
+    rows = []
+    for batch in pages_rows:
         if not batch:
-            break
+            break                                      # nothing older on Coinbase
         rows.extend(batch)
-        end = start
 
     # drop duplicates that can appear at page edges
     rows = list({int(r[0]): r for r in rows}.values())
