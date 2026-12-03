@@ -1571,10 +1571,9 @@ async function tick(){
 }
 
 /* ---------- Data loading ---------- */
-async function loadChart(){
-  const tf=S.tf;
+async function loadChart(attempt=0){
+  const tf=S.tf,sym=S.symbol;
   try{
-    const sym=S.symbol;
     const r=await fetch(api("/candles",{interval:tf,limit:CHART_N}));
     if(!r.ok)throw new Error("Candle API "+r.status);
     const data=await r.json();
@@ -1593,7 +1592,13 @@ async function loadChart(){
     if(Number.isFinite(S.lastShown))updateLastCandle(S.lastShown);
     $("message").textContent="";
     draw();
-  }catch(err){$("message").textContent="График ачаалсангүй: "+err.message;}
+  }catch(err){
+    // a dropped connection (mobile data, a Render restart) must not leave the chart empty until the next refresh
+    if(attempt<3&&tf===S.tf&&sym===S.symbol){
+      setTimeout(()=>{if(tf===S.tf&&sym===S.symbol)loadChart(attempt+1);},[1200,3000,7000][attempt]);
+      if(!S.candles.length)$("message").textContent="График ачаалж байна…";
+    }else $("message").textContent="График ачаалсангүй: "+err.message;
+  }
 }
 
 function liveStatus(){
@@ -2909,7 +2914,7 @@ loadNews();setInterval(loadNews,30*60000);
 loadMTF();setInterval(loadMTF,120000);
 loadJournal();setInterval(loadJournal,5*60000);
 setInterval(()=>{if(!S.anim)requestDraw();},1000);   // candle countdown on the price scale
-setInterval(loadChart,60000);
+setInterval(()=>loadChart(),60000);
 setInterval(()=>{if(S.plan)refreshPlan();},TICK_MS*2);
 </script>
 </body>
