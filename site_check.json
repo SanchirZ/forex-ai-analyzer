@@ -1,21 +1,22 @@
 {
- "checked": "2026-12-03 20:05 UTC",
+ "checked": "2026-12-03 20:14 UTC",
  "runs": [
   {
    "symbol": "xau",
    "tf": "1m",
-   "candles": 898,
-   "gaps": 1,
-   "maxGapCandles": 9.6,
+   "candles": 906,
+   "gaps": 0,
+   "maxGapCandles": 0,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
    "first": "2026-12-03T05:00",
-   "last": "2026-12-03T20:05",
-   "lastClose": 3760.775235915074,
-   "price": 3760.8049999999994,
+   "last": "2026-12-03T20:04",
+   "lastClose": 3757.39575,
+   "price": 3757.41075,
    "status": "",
    "message": "",
+   "load_s": 20.1,
    "shot": "site_xau_1m.png"
   },
   {
@@ -27,46 +28,49 @@
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
-   "first": "2026-11-30T05:40",
-   "last": "2026-12-03T20:05",
-   "lastClose": 3761.5364999999993,
-   "price": 3761.7914999999994,
+   "first": "2026-11-30T05:50",
+   "last": "2026-12-03T20:10",
+   "lastClose": 3757.6257499999997,
+   "price": 3757.6257499999997,
    "status": "",
    "message": "",
+   "load_s": 1.6,
    "shot": "site_xau_5m.png"
   },
   {
    "symbol": "xau",
    "tf": "15m",
-   "candles": 361,
+   "candles": 362,
    "gaps": 3,
    "maxGapCandles": 5,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
    "first": "2026-11-29T23:00",
-   "last": "2026-12-03T19:55",
-   "lastClose": 3761.592618582218,
-   "price": 3761.6014999999993,
+   "last": "2026-12-03T20:04",
+   "lastClose": 3757.59575,
+   "price": 3757.59575,
    "status": "",
    "message": "",
+   "load_s": 1.5,
    "shot": "site_xau_15m.png"
   },
   {
    "symbol": "xau",
    "tf": "30m",
-   "candles": 943,
+   "candles": 944,
    "gaps": 22,
    "maxGapCandles": 106,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
    "first": "2026-11-03T20:00",
-   "last": "2026-12-03T19:54",
-   "lastClose": 3761.4164999999994,
-   "price": 3761.6664999999994,
+   "last": "2026-12-03T20:03",
+   "lastClose": 3757.1557500000004,
+   "price": 3757.1557500000004,
    "status": "",
    "message": "",
+   "load_s": 1.0,
    "shot": "site_xau_30m.png"
   },
   {
@@ -78,12 +82,13 @@
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
-   "first": "2026-10-02T01:00",
-   "last": "2026-12-03T19:54",
-   "lastClose": 3761.9964999999993,
-   "price": 3761.9964999999993,
+   "first": "2026-10-02T02:00",
+   "last": "2026-12-03T20:04",
+   "lastClose": 3757.14075,
+   "price": 3757.14075,
    "status": "",
    "message": "",
+   "load_s": 1.0,
    "shot": "site_xau_1h.png"
   },
   {
@@ -97,10 +102,11 @@
    "hugeCandles": 0,
    "first": "2026-09-03T16:00",
    "last": "2026-12-03T20:00",
-   "lastClose": 3761.5615,
-   "price": 3761.5615,
+   "lastClose": 3756.89075,
+   "price": 3756.89075,
    "status": "",
    "message": "",
+   "load_s": 1.0,
    "shot": "site_xau_4h.png"
   },
   {
@@ -114,25 +120,26 @@
    "hugeCandles": 0,
    "first": "2025-12-03T05:00",
    "last": "2026-12-03T05:00",
-   "lastClose": 3761.5595189331602,
-   "price": 3761.5414999999994,
+   "lastClose": 3756.49075,
+   "price": 3756.51075,
    "status": "",
    "message": "",
+   "load_s": 1.0,
    "shot": "site_xau_1d.png"
   },
   {
    "symbol": "xau",
    "tf": "15m",
-   "candles": 1361,
+   "candles": 1362,
    "gaps": 6,
    "maxGapCandles": 197,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
    "first": "2026-11-13T10:00",
-   "last": "2026-12-03T19:55",
-   "lastClose": 3759.7364999999995,
-   "price": 3759.8614999999995,
+   "last": "2026-12-03T20:04",
+   "lastClose": 3756.6957500000003,
+   "price": 3757.09075,
    "status": "",
    "message": "",
    "after": "scrolled back 2400 candles"
@@ -146,12 +153,13 @@
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
-   "first": "2026-12-03T03:27",
-   "last": "2026-12-03T20:06",
-   "lastClose": 51131.29258028208,
-   "price": 51131.29,
+   "first": "2026-12-03T03:36",
+   "last": "2026-12-03T20:15",
+   "lastClose": 52912.53135032767,
+   "price": 52905.31,
    "status": "",
    "message": "",
+   "load_s": 2.0,
    "shot": "site_btc_1m.png"
   },
   {
@@ -162,13 +170,14 @@
    "maxGapCandles": 0,
    "outOfOrder": 0,
    "broken": 0,
-   "hugeCandles": 3,
-   "first": "2026-11-30T08:50",
-   "last": "2026-12-03T20:05",
-   "lastClose": 51134.55,
-   "price": 51134.55,
+   "hugeCandles": 4,
+   "first": "2026-11-30T09:00",
+   "last": "2026-12-03T20:15",
+   "lastClose": 52960.17005036543,
+   "price": 52956.32,
    "status": "",
    "message": "",
+   "load_s": 2.6,
    "shot": "site_btc_5m.png"
   },
   {
@@ -180,29 +189,31 @@
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 1,
-   "first": "2026-11-23T10:15",
-   "last": "2026-12-03T20:00",
-   "lastClose": 51110.84400548693,
-   "price": 51110.39,
+   "first": "2026-11-23T10:30",
+   "last": "2026-12-03T20:15",
+   "lastClose": 52976.58766435452,
+   "price": 52971.13,
    "status": "",
    "message": "",
+   "load_s": 0.5,
    "shot": "site_btc_15m.png"
   },
   {
    "symbol": "btc",
    "tf": "30m",
-   "candles": 901,
+   "candles": 900,
    "gaps": 0,
    "maxGapCandles": 0,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
-   "first": "2026-11-15T02:00",
+   "first": "2026-11-15T02:30",
    "last": "2026-12-03T20:00",
-   "lastClose": 51112.30066979624,
-   "price": 51112.3,
+   "lastClose": 52816.69038268274,
+   "price": 52821.35,
    "status": "",
    "message": "",
+   "load_s": 2.5,
    "shot": "site_btc_30m.png"
   },
   {
@@ -216,59 +227,62 @@
    "hugeCandles": 0,
    "first": "2026-10-23T05:00",
    "last": "2026-12-03T20:00",
-   "lastClose": 51090.45905215271,
-   "price": 51093.78,
+   "lastClose": 52805.47000283392,
+   "price": 52799.54,
    "status": "",
    "message": "",
+   "load_s": 1.5,
    "shot": "site_btc_1h.png"
   },
   {
    "symbol": "btc",
    "tf": "4h",
-   "candles": 0,
+   "candles": 451,
    "gaps": 0,
    "maxGapCandles": 0,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
-   "first": null,
-   "last": null,
-   "lastClose": null,
-   "price": 51084.26,
+   "first": "2026-09-19T20:00",
+   "last": "2026-12-03T20:00",
+   "lastClose": 52649.895494398115,
+   "price": 52641.34,
    "status": "",
    "message": "",
+   "load_s": 3.0,
    "shot": "site_btc_4h.png"
   },
   {
    "symbol": "btc",
    "tf": "1d",
-   "candles": 0,
+   "candles": 1000,
    "gaps": 0,
    "maxGapCandles": 0,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 0,
-   "first": null,
-   "last": null,
-   "lastClose": null,
-   "price": 51103.61,
+   "first": "2024-03-09T00:00",
+   "last": "2026-12-03T00:00",
+   "lastClose": 52813.332132998075,
+   "price": 52805.57,
    "status": "",
    "message": "",
+   "load_s": 2.5,
    "shot": "site_btc_1d.png"
   },
   {
    "symbol": "btc",
    "tf": "15m",
-   "candles": 2000,
+   "candles": 3000,
    "gaps": 0,
    "maxGapCandles": 0,
    "outOfOrder": 0,
    "broken": 0,
    "hugeCandles": 1,
-   "first": "2026-11-13T00:15",
-   "last": "2026-12-03T20:00",
-   "lastClose": 51193.23,
-   "price": 51192.21,
+   "first": "2026-11-02T14:30",
+   "last": "2026-12-03T20:15",
+   "lastClose": 52689.43428985782,
+   "price": 52676.87,
    "status": "",
    "message": "",
    "after": "scrolled back 2400 candles"
@@ -276,68 +290,71 @@
  ],
  "live_gold_5m": [
   [
-   3757.775,
-   3757.68846908988,
-   1796328300
+   3754.89,
+   3754.89,
+   1796328322
   ],
   [
-   3757.695,
-   3757.675730952437,
-   1796328300
+   3757.81,
+   3757.105,
+   1796328900
   ],
   [
-   3757.795,
-   3757.65,
-   1796328300
+   3757.89,
+   3758.2849351193345,
+   1796328900
   ],
   [
-   3757.61,
-   3757.61210827008,
-   1796328300
+   3758.425,
+   3758.42,
+   1796328900
   ],
   [
-   3757.7000000000003,
-   3757.7000000000003,
-   1796328300
+   3758.4900000000002,
+   3758.485,
+   1796328900
   ],
   [
-   3757.9750000000004,
-   3757.7450000000003,
-   1796328300
+   3758.345,
+   3758.34,
+   1796328900
   ],
   [
-   3758.2850000000003,
-   3758.2850000000003,
-   1796328300
+   3758.43,
+   3758.425,
+   1796328900
   ],
   [
-   3758.7150000000006,
-   3758.714083721377,
-   1796328300
+   3757.77,
+   3757.77,
+   1796328900
   ],
   [
-   3758.76,
-   3758.765628757505,
-   1796328300
+   3757.59,
+   3757.5800000000004,
+   1796328900
   ],
   [
-   3758.965,
-   3759.1142495414133,
-   1796328300
+   3757.965,
+   3757.585,
+   1796328900
   ],
   [
-   3758.81,
-   3758.815,
-   1796328300
+   3757.8750000000005,
+   3757.85,
+   1796328900
   ],
   [
-   3758.555,
-   3758.4607354560007,
-   1796328300
+   3757.925,
+   3757.905,
+   1796328900
   ]
  ],
  "errors": [
-  "console.error: WebSocket connection to 'wss://stream.binance.com:9443/ws/paxgusdt@bookTicker' failed: Error during WebSocket handshake: Unexpected response code: 451"
+  "console.error: WebSocket connection to 'wss://stream.binance.com:9443/ws/paxgusdt@bookTicker' failed: Error during WebSocket handshake: Unexpected response code: 451",
+  "console.error: Failed to load resource: net::ERR_QUIC_PROTOCOL_ERROR"
  ],
- "failed_requests": []
+ "failed_requests": [
+  "failed https://forex-ai-analyzer-3.onrender.com/candles?symbol=xau&interval=1m&limit=1000 net::ERR_QUIC_PROTOCOL_ERROR"
+ ]
 }
