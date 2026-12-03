@@ -932,7 +932,7 @@ function draw(){
   const live=S.lastShown;
   const futureVisible=endSlot>n;
   const extra=[];
-  if(Number.isFinite(live))extra.push(live);
+  if(Number.isFinite(live)&&i1>=n)extra.push(live);       // scrolled back: don't squash the candles to fit today's price
   if(S.plan&&futureVisible)extra.push(S.plan.tp,S.plan.sl);
   const lastSig=S.showSig&&S.sigEvents.length?S.sigEvents[S.sigEvents.length-1]:null;
   const running=lastSig&&(lastSig.result==="open"||lastSig.result==="TP1");   // trade still open
@@ -1449,8 +1449,8 @@ function rollCandle(price){
   if(view.offset>defaultOffset())view.offset+=1;   // scrolled back: keep the view still; else follow the live candle
   clearTimeout(S.sigTimer);S.sigTimer=setTimeout(loadSignals,8000);
 }
-/* Gold: candles are PAXG (a token backed by 1 oz of gold) scaled to spot on the server; live ticks
-   come from PAXG too, shifted onto the spot price that /price returns. */
+/* Gold: candles are COMEX futures moved to the spot price on the server; live ticks come from
+   PAXG (a token backed by 1 oz of gold), shifted onto the spot price that /price returns. */
 function goldMarketOpen(d=new Date()){
   const wd=d.getUTCDay(),h=d.getUTCHours();
   if(wd===6)return false;                 // Saturday

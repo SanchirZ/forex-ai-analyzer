@@ -53,12 +53,12 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.03-admin"
+APP_VERSION = "2026.12.04-chart1"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
 SYMBOLS = {
-    "xau": {"name": "XAUUSD", "source": "PAXG→spot"},
+    "xau": {"name": "XAUUSD", "source": "COMEX→spot"},
     "btc": {"name": "BTCUSD", "source": "Coinbase"},
     "eur": {"name": "EURUSD", "source": "Kraken"},
 }
@@ -138,9 +138,71 @@ def xau_basis():
     return k or 1.0
 
 
+def xaus_chart(interval):
+    """COMEX gold futures candles (front month, as xaus.com serves them), unshifted."""
+    ranges = {"1m": "5d", "5m": "5d", "15m": "5d", "30m": "1mo", "1h": "3mo", "4h": "3mo", "1d": "1y"}
+    params = {"symbol": "xau", "range": ranges[interval], "interval": "1h" if interval == "4h" else interval}
+    last_error = None
+    for headers in XAUS_HEADER_SETS:
+        try:
+            response = requests.get(CHART_URL, params=params, headers=headers, timeout=8)
+            if getattr(response, "status_code", 200) == 429:
+                raise requests.HTTPError("429 Too Many Requests")
+            response.raise_for_status()
+            points = response.json().get("points", [])
+            if points:
+                pts = [{"t": int(p["t"]), "o": float(p["o"]), "h": float(p["h"]), "l": float(p["l"]),
+                        "c": float(p["c"]), "v": float(p.get("v") or 0)} for p in points]
+                return aggregate(pts, 14400) if interval == "4h" else pts
+        except requests.HTTPError as exc:
+            last_error = exc
+            if "429" in str(exc):
+                break
+        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            last_error = exc
+    raise ValueError(f"XAUS chart unavailable: {last_error}")
+
+
+_xau_fut = {"b": None, "t": 0.0}
+
+
+def xau_futures_basis():
+    """Spot gold minus the front-month future (a few dollars of carry), refreshed every minute while
+    gold trades; None if it can't be measured yet."""
+    now = time.time()
+    b = _xau_fut["b"]
+    if b is not None and (now - _xau_fut["t"] < 60 or history._closed(now, 18)):
+        return b
+    try:
+        fut = xaus_chart("1m")[-1]["c"]
+        diff = spot_gold() - fut
+        if abs(diff) < 0.03 * fut:
+            _xau_fut.update(b=diff, t=now)
+            return diff
+        print("xau futures basis out of range:", diff)
+    except Exception as exc:
+        print("xau futures basis failed:", type(exc).__name__, exc)
+    return b
+
+
 def get_xau_candles(interval, pages=1):
+    """Gold at the spot price: COMEX futures candles (liquid, smooth, like TradingView) moved by
+    spot - future; if those are unavailable, PAXG candles scaled to spot."""
+    try:
+        pts = xaus_chart(interval)
+        b = xau_futures_basis()
+        if b is None:
+            raise ValueError("no spot/futures basis yet")
+        return [{"t": p["t"], "o": p["o"] + b, "h": p["h"] + b, "l": p["l"] + b, "c": p["c"] + b, "v": p["v"]}
+                for p in pts]
+    except Exception as exc:
+        print(f"xau {interval}: futures feed failed ({type(exc).__name__}: {exc}), using PAXG")
+        return get_paxg_spot_candles(interval, pages)
+
+
+def get_paxg_spot_candles(interval, pages=1):
     """Gold: Coinbase PAXG-USD candles (the token backed 1:1 by gold) scaled to the spot price, with
-    the weekend (spot gold closed) left out. Same source as the long backtest."""
+    the weekend (spot gold closed) left out. Same source as the long backtest; thin on 1m."""
     sec = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}[interval]
     base = get_coinbase_candles("PAXG-USD", interval, pages, aggregate_to=False)
     base_sec = {"30m": 900, "4h": 3600}.get(interval, sec)
