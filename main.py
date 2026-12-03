@@ -54,7 +54,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.04-chart3"
+APP_VERSION = "2026.12.04-chart4"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -154,7 +154,11 @@ def xaus_chart(interval):
             if points:
                 pts = [{"t": int(p["t"]), "o": float(p["o"]), "h": float(p["h"]), "l": float(p["l"]),
                         "c": float(p["c"]), "v": float(p.get("v") or 0)} for p in points]
-                return aggregate(pts, 14400) if interval == "4h" else pts
+                if interval == "4h":
+                    return aggregate(pts, 14400)
+                if interval != "1d":                 # the forming candle carries its last trade's time
+                    pts = aggregate(pts, {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600}[interval])
+                return pts
         except requests.HTTPError as exc:
             last_error = exc
             if "429" in str(exc):
