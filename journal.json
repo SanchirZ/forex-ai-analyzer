@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1796197925,
+ "updated": 1796291020,
  "rules": 2,
  "rules_since": 1796048553,
  "signals": [
@@ -740,6 +740,54 @@
    "news": null,
    "tp1_hit": false,
    "closed_t": 1796126400
+  },
+  {
+   "id": "btc-1h-1796216400",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "1h",
+   "side": "SELL",
+   "t": 1796216400,
+   "close_t": 1796220000,
+   "entry": 59773.14,
+   "sl": 60771.98,
+   "tps": [
+    59024.01,
+    57900.31,
+    56776.61
+   ],
+   "part": 0.3333,
+   "kind": "trend",
+   "v": 2,
+   "status": "TP2",
+   "r": 2.23,
+   "news": null,
+   "closed_t": 1796277600,
+   "tp1_hit": true
+  },
+  {
+   "id": "btc-5m-1796278800",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1796278800,
+   "close_t": 1796279100,
+   "entry": 57126.53,
+   "sl": 57795.46,
+   "tps": [
+    56624.83,
+    55872.28,
+    55119.74
+   ],
+   "part": 0.3333,
+   "kind": "trend",
+   "v": 2,
+   "status": "TP2",
+   "r": 2.23,
+   "news": null,
+   "closed_t": 1796290200,
+   "tp1_hit": true
   }
  ]
 }
