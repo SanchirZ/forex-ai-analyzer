@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1796399477,
+ "updated": 1796424922,
  "rules": 2,
  "rules_since": 1796048553,
  "signals": [
@@ -933,6 +933,30 @@
    "closed_t": 1796373300
   },
   {
+   "id": "xau-4h-1796356800-lit",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "4h",
+   "side": "SELL",
+   "t": 1796356800,
+   "close_t": 1796371200,
+   "entry": 3657.21,
+   "sl": 3810.95,
+   "tps": [
+    3541.91,
+    3368.96,
+    3196.0
+   ],
+   "part": 0.3333,
+   "kind": "lit",
+   "v": 2,
+   "status": "SL",
+   "r": -1.0,
+   "news": null,
+   "closed_t": 1796414400,
+   "tp1_hit": false
+  },
+  {
    "id": "btc-5m-1796383500",
    "sym": "btc",
    "name": "BTCUSD",
@@ -955,6 +979,30 @@
    "news": null,
    "closed_t": 1796387100,
    "tp1_hit": false
+  },
+  {
+   "id": "btc-5m-1796416200",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1796416200,
+   "close_t": 1796416500,
+   "entry": 48464.66,
+   "sl": 49222.26,
+   "tps": [
+    47896.46,
+    47044.16,
+    46191.86
+   ],
+   "part": 0.3333,
+   "kind": "trend",
+   "v": 2,
+   "status": "BE",
+   "r": 0.23,
+   "news": null,
+   "closed_t": 1796418000,
+   "tp1_hit": true
   }
  ]
 }
