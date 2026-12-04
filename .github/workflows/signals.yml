@@ -83,4 +83,5 @@ jobs:
           git add -A
           git diff --cached --quiet && exit 0
           git commit -qm "Journal update"
-          git push origin data
+          for i in 1 2 3; do git push origin data && exit 0; git pull --rebase -q origin data; done
+          exit 1

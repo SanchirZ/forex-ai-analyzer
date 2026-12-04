@@ -260,6 +260,19 @@ footer{max-width:1440px;margin:0 auto;padding:0 16px 24px;text-align:center;font
 .tabs-in{max-width:1440px;margin:0 auto;padding:0 16px;display:flex;gap:4px}
 .tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer}
 .tabs button:hover{color:var(--text)}
+.tabs button[hidden]{display:none}
+.staff{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
+.staff .card h3{margin:0;font-size:15px}
+.staff .role{color:var(--muted);font-size:12px;margin:2px 0 10px}
+.staff ul{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.65}
+.staff li{display:flex;gap:6px}
+.staff li b{flex:0 0 14px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.d-ok{background:#22c55e}.dot.d-warn{background:#f5b301}.dot.d-error{background:#f23645}
+.lvl-ok{color:#22c55e}.lvl-warn{color:#f5b301}.lvl-error{color:#f23645}.lvl-info{color:var(--muted)}
+.mk{width:100%;border-collapse:collapse;font-size:12px}
+.mk th,.mk td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.mk th{color:var(--muted);font-weight:600}
 .tabs button[aria-current="page"]{color:var(--gold-text);border-bottom-color:var(--accent)}
 .view[hidden]{display:none}
 .page{max-width:920px}
@@ -414,7 +427,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
     </div>
   </div>
 </header>
-<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><button type="button" data-view="chart" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>График</span></button><button type="button" data-view="history" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Түүх</span></button><button type="button" data-view="news" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg><span>Мэдээ</span></button><button type="button" data-view="learn" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><button type="button" data-view="profile" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Тохиргоо</span></button></div></nav>
+<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><button type="button" data-view="chart" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg><span>График</span></button><button type="button" data-view="history" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Түүх</span></button><button type="button" data-view="news" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg><span>Мэдээ</span></button><button type="button" data-view="learn" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><button type="button" data-view="profile" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Тохиргоо</span></button><button type="button" data-view="team" aria-current="false" id="tab-team" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg><span>Админ</span></button></div></nav>
 
 <div class="wrap view" data-view="chart">
 <main class="layout">
@@ -584,6 +597,12 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 <div class="wrap view page" data-view="settings" hidden>
   <div class="page-head"><h1>Тохиргоо</h1><p>Энэ төхөөрөмж дээр хадгалагдана.</p></div>
   <div id="settings-out"></div>
+</div>
+
+<!-- ===== Админ: AI ажилтнууд ===== -->
+<div class="wrap view page" data-view="team" hidden>
+  <div class="page-head"><h1>Админ · AI ажилтнууд</h1><p>Сайтыг цаг тутам шалгадаг AI ажилтнуудын тайлан. Зөвхөн админд харагдана.</p></div>
+  <div id="team-out"></div>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -1868,6 +1887,7 @@ function initAccountUI(){
 
 /* ---------- Access: accounts (and old plan codes) ---------- */
 function renderAccess(){
+  syncAdminTab();
   const b=$("plan-btn"),i=ACCESS.info;
   if(ACCESS.user&&ACCESS.user.admin){
     b.className="plan-btn paid premium";
@@ -2169,6 +2189,8 @@ document.addEventListener("click",e=>{
   const act=e.target.closest("[data-act]");if(!act)return;
   if(act.dataset.act==="redeem")redeem();
   else if(act.dataset.act==="give")adminGive();
+  else if(act.dataset.act==="team-refresh")renderTeam(true);
+  else if(act.dataset.act==="go-team")showView("team");
   else if(act.dataset.act==="users")adminUsers();
   else if(act.dataset.act==="resetpw")adminResetPw();
   else if(act.dataset.act==="pushinfo")adminPushInfo();
@@ -2191,9 +2213,9 @@ function openAdminFromHash(){
 window.addEventListener("hashchange",openAdminFromHash);
 
 /* ---------- Sections: chart, news, lessons, profile, settings ---------- */
-const VIEW_IDS=["chart","history","news","learn","profile","settings"];
+const VIEW_IDS=["chart","history","news","learn","profile","settings","team"];
 function showView(v,push=true){
-  if(!VIEW_IDS.includes(v))v="chart";
+  if(!VIEW_IDS.includes(v)||(v==="team"&&!isAdmin()))v="chart";
   document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));
   document.body.dataset.view=v;
@@ -2202,6 +2224,7 @@ function showView(v,push=true){
   else if(v==="profile")renderProfile();
   else if(v==="settings")renderSettings();
   else if(v==="history")loadHistory();
+  else if(v==="team")renderTeam();
   else requestDraw();
   if(push){const want=v==="chart"?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
   window.scrollTo(0,0);
@@ -2595,6 +2618,32 @@ $("learn-out").addEventListener("click",e=>{
   if(d.has(i)){const nx=document.querySelector(`details.lesson[data-l="${i+1}"]`);if(nx){nx.open=true;nx.scrollIntoView({behavior:"smooth",block:"start"});}}
 });
 
+/* Admin: the AI staff report (admin/status.json, written every hour by .github/workflows/monitor.yml) */
+const STATUS_URL="https://raw.githubusercontent.com/SanchirZ/forex-ai-analyzer/data/admin/status.json";
+function isAdmin(){return !!(ACCESS.user&&ACCESS.user.admin);}
+function syncAdminTab(){const t=$("tab-team");if(t)t.hidden=!isAdmin();if(!isAdmin()&&document.body.dataset.view==="team")showView("chart");}
+async function renderTeam(force=false){
+  const el=$("team-out");if(!el)return;
+  if(!isAdmin()){el.innerHTML=`<div class="card"><p class="note">Зөвхөн админд.</p></div>`;return;}
+  if(!el.innerHTML||force)el.innerHTML=`<div class="card"><p class="note">Тайланг ачаалж байна…</p></div>`;
+  let d;
+  try{const r=await fetch(`${STATUS_URL}?t=${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);d=await r.json();}
+  catch(err){el.innerHTML=`<div class="card"><p class="note">Тайлан хараахан алга (${esc(String(err.message||err))}). Анхны тайлан нэг цагийн дотор гарна.</p></div>`;return;}
+  const when=new Date(d.updated*1000),age=Math.round((Date.now()/1000-d.updated)/60);
+  const lv={ok:"Хэвийн",warn:"Анхаар",error:"Алдаа"};
+  const card=e=>`<div class="card"><div class="card-head"><h3><span class="dot d-${e.status}"></span>${esc(e.name)}</h3><span class="sub lvl-${e.status}">${lv[e.status]||""}</span></div>
+    <p class="role">${esc(e.role)} · ${esc(e.every)}</p>
+    <ul>${e.items.map(i=>`<li><b class="lvl-${i.level}">${i.level==="ok"?"✓":i.level==="info"?"•":i.level==="warn"?"!":"✗"}</b><span>${esc(i.text)}</span></li>`).join("")}</ul></div>`;
+  const an=d.employees.find(e=>e.id==="analyst");
+  const table=an&&an.markets&&an.markets.length?`<div class="card"><div class="card-head"><h3>Сигнал зах зээл бүрээр (Premium)</h3></div><div style="overflow-x:auto"><table class="mk">
+    <tr><th>График</th><th>Хугацаа</th><th>Сигнал</th><th>Ашигтай</th><th>Нийт</th><th>Анхааруулга</th></tr>
+    ${an.markets.map(m=>`<tr><td><b>${esc(m.market)}</b></td><td>${m.days} хоног</td><td>${m.signals}</td><td>${m.closed?`${m.wins}/${m.closed}`:"–"}</td><td class="${m.total_r>=0?"pos":"neg"}">${m.total_r>=0?"+":""}${m.total_r}R</td><td>${esc(m.headline||"")}</td></tr>`).join("")}
+    </table></div></div>`:"";
+  el.innerHTML=`<div class="card-head" style="margin:0 0 10px"><span class="sub">Сүүлийн тайлан: ${when.toLocaleString([], {month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} (${age} мин өмнө)</span>
+      <span class="btn-row" style="margin:0"><button class="btn btn-ghost" type="button" data-act="team-refresh">Шинэчлэх</button><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Хэрэглэгч, багц</button></span></div>
+    <div class="staff">${d.employees.map(card).join("")}</div>${table}`;
+}
+
 /* Profile */
 function renderProfile(){
   const el=$("profile-out"),u=ACCESS.user,i=ACCESS.info;
@@ -2605,7 +2654,7 @@ function renderProfile(){
   }
   if(u&&u.admin){
     el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">A</div><div><b>Админ</b><span>Бүх сигнал, бүх хэрэгсэл нээлттэй</span></div></div>
-      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Админ самбар</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>`;
+      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Админ самбар</button><button class="btn btn-ghost" type="button" data-act="go-team">AI ажилтнууд</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>`;
     return;
   }
   const name=u?who(u):"Хуучин код";
