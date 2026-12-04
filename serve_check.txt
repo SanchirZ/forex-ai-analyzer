@@ -1,19 +1,23 @@
-DEPLOYED /health 500 {'Date': 'Fri, 04 Dec 2026 21:44:49 GMT', 'Content-Type': 'text/plain; charset=utf-8', 'Transfer-Encoding': 'chunked', 'Connection': 'keep-alive', 'cf-cache-status': 'DYNAMIC', 'rndr-id': '10da0eff-abbf-4745', 'Server': 'cloudflare', 'vary': 'Accept-Encoding', 'x-render-origin-server': 'uvicorn', 'CF-RAY': 'a64dfe9ca82c76dc-SEA', 'alt-svc': 'h3=":443"; ma=86400'} Internal Server Error
-DEPLOYED /candles?symbol=btc&interval=5m 500 {'Date': 'Fri, 04 Dec 2026 21:44:50 GMT', 'Content-Type': 'text/plain; charset=utf-8', 'Transfer-Encoding': 'chunked', 'Connection': 'keep-alive', 'rndr-id': '81a5ff04-50f2-4bf2', 'Server': 'cloudflare', 'vary': 'Accept-Encoding', 'x-render-origin-server': 'uvicorn', 'cf-cache-status': 'DYNAMIC', 'CF-RAY': 'a64dfe9e191d5875-SEA', 'alt-svc': 'h3=":443"; ma=86400'} Internal Server Error
-LOCAL /health 200 {"status":"healthy","version":"2026.12.05-all-signals"}
-LOCAL /candles?symbol=btc&interval=5m 200 {"symbol":"BTCUSD","timeframe":"5m","points":[{"t":1796360700,"l":51452.18,"h":51649.63,"o":51565.01,"c":51470.9,"v":108.47925654},{"t":1796361000,"l":51307.0,"h":51537.64,"o":51469.62,"c":51342.8,"v"
-LOCAL /candles?symbol=xau&interval=1h 200 {"symbol":"XAUUSD","timeframe":"1h","points":[{"t":1795194000,"o":3522.7616207507176,"h":3522.7616207507176,"l":3496.6616207507172,"c":3507.1616207507172,"v":12320.0},{"t":1795197600,"o":3506.06162075
+DEPLOYED /health 21:48:19 500 Internal Server Error
+DEPLOYED /health 21:48:50 200 {"status":"healthy","version":"2026.12.05-all-signals2"}
+DEPLOYED /candles?symbol=btc&interval=5m 200 0.4s {"symbol":"BTCUSD","timeframe":"5m","points":[{"t":1796361000,"l":51307.0,"h":51537.64,"o":51469.62,"c":51342.8,"v":122.78538498},{"t":1796361300,"l":
+DEPLOYED /candles?symbol=xau&interval=1h 200 2.6s {"symbol":"XAUUSD","timeframe":"1h","points":[{"t":1795194000,"o":3519.7100416112603,"h":3519.7100416112603,"l":3493.61004161126,"c":3504.11004161126,
+DEPLOYED /price?symbol=xau 200 1.2s {"symbol":"XAUUSD","price":3789.46,"currency":"USD","source":"COMEX→spot","price_as_of":"2026-12-04T21:48:54.319360+00:00"}
+DEPLOYED /signals?symbol=btc&interval=5m 401 0.2s {"detail":"BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана."}
+LOCAL /health 200 {"status":"healthy","version":"2026.12.05-all-signals2"}
+LOCAL /candles?symbol=btc&interval=5m 200 {"symbol":"BTCUSD","timeframe":"5m","points":[{"t":1796361000,"l":51307.0,"h":51537.64,"o":51469.62,"c":51342.8,"v":122.78538498},{"t":1796361300,"l":51300.0,"h":51601.28,"o":51341.77,"c":51561.72,"v"
+LOCAL /candles?symbol=xau&interval=1h 200 {"symbol":"XAUUSD","timeframe":"1h","points":[{"t":1795194000,"o":3519.7100416112603,"h":3519.7100416112603,"l":3493.61004161126,"c":3504.11004161126,"v":12320.0},{"t":1795197600,"o":3503.01004161126,
 LOCAL /signals?symbol=btc&interval=5m 401 {"detail":"BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана."}
 SERVER LOG:
-INFO:     Started server process [2462]
+INFO:     Started server process [2262]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-INFO:     127.0.0.1:36510 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36524 - "GET /candles?symbol=btc&interval=5m HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36536 - "GET /candles?symbol=xau&interval=1h HTTP/1.1" 200 OK
-INFO:     127.0.0.1:36542 - "GET /signals?symbol=btc&interval=5m HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:54146 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54150 - "GET /candles?symbol=btc&interval=5m HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54160 - "GET /candles?symbol=xau&interval=1h HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54162 - "GET /signals?symbol=btc&interval=5m HTTP/1.1" 401 Unauthorized
 INFO:     Shutting down
 INFO:     Waiting for application shutdown.
 INFO:     Application shutdown complete.
-INFO:     Finished server process [2462]
+INFO:     Finished server process [2262]
