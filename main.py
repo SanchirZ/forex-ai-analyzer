@@ -54,7 +54,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.05-all-signals"
+APP_VERSION = "2026.12.05-all-signals2"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -595,7 +595,7 @@ def news():
 
 
 @app.get("/health")
-def health():
+async def health():                                  # async: answers even when every worker thread is busy
     return {"status": "healthy", "version": APP_VERSION}
 
 
@@ -1254,34 +1254,42 @@ SOURCE_LIMIT = 1000                      # candles per signal timeframe (= the w
 MARKET_TTL = 10
 _MARKET = {}
 _MARKET_LOCKS = {s: threading.Lock() for s in SYMBOLS}
-_SRC_POOL = __import__("concurrent.futures").futures.ThreadPoolExecutor(max_workers=5)
+_SRC_POOL = __import__("concurrent.futures").futures.ThreadPoolExecutor(max_workers=3)
 
 
 def market_data(symbol):
     """Candles of every signal timeframe (the last one may be forming) and closed daily candles."""
     jobs = {tf: _SRC_POOL.submit(get_candles, tf, symbol, pages_needed(tf, SOURCE_LIMIT)) for tf in engine.SOURCE_TFS}
     jobs["1d"] = _SRC_POOL.submit(get_candles, "1d", symbol, pages_needed("1d", 300))
-    data = {tf: _clean_points(f.result()) for tf, f in jobs.items()}
+    data = {tf: _clean_points(f.result(timeout=45)) for tf, f in jobs.items()}   # never wait forever
     data = {tf: p[-SOURCE_LIMIT:] for tf, p in data.items()}
     data["1d"] = data["1d"][-300:][:-1]
     return data
 
 
 def market_signals(symbol):
-    """(time, candles, every signal) of a market; (0, None, []) for a market without signals."""
+    """(time, candles, every signal) of a market; (0, None, []) for a market without signals.
+    While one request computes them, the others get the previous ones (or wait at most 50 s)."""
     if not engine.source_labels(symbol):
         return 0, None, []
     hit = _MARKET.get(symbol)
     if hit and time.time() - hit[0] < MARKET_TTL:
         return hit
-    with _MARKET_LOCKS[symbol]:
-        hit = _MARKET.get(symbol)
-        if hit and time.time() - hit[0] < MARKET_TTL:
+    lock = _MARKET_LOCKS[symbol]
+    if not lock.acquire(blocking=hit is None, timeout=50 if hit is None else -1):
+        if hit:                                      # someone else is updating them: use the last ones
             return hit
+        raise ValueError("signals are being computed, retry shortly")
+    try:
+        again = _MARKET.get(symbol)
+        if again and time.time() - again[0] < MARKET_TTL:
+            return again
         data = market_data(symbol)
         hit = (time.time(), data, engine.all_signals(symbol, data))
         _MARKET[symbol] = hit
         return hit
+    finally:
+        lock.release()
 
 
 def signals_for_push(symbol, interval):
