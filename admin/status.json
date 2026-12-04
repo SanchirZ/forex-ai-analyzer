@@ -1,17 +1,17 @@
 {
- "updated": 1796352462,
+ "updated": 1796352580,
  "employees": [
   {
    "id": "monitor",
    "name": "Хяналтын ажилтан",
    "role": "Сайт, график, үнэ зөв ажиллаж байгааг шалгана",
    "every": "цаг тутам",
-   "status": "error",
+   "status": "warn",
    "items": [
     {
      "ok": true,
      "level": "ok",
-     "text": "Backend ажиллаж байна (2026.12.04-chart4, 23.3 с)"
+     "text": "Backend ажиллаж байна (2026.12.04-chart4, 0.3 с)"
     },
     {
      "ok": true,
@@ -19,64 +19,64 @@
      "text": "XAUUSD 1m: 1000 лаа, 2.5 с"
     },
     {
-     "ok": false,
-     "level": "warn",
-     "text": "XAUUSD 5m: 1000 лаа, 1.4 с: 4 цоорхой"
-    },
-    {
-     "ok": false,
-     "level": "warn",
-     "text": "XAUUSD 15m: 384 лаа, 1.2 с: 4 цоорхой"
-    },
-    {
-     "ok": false,
-     "level": "warn",
-     "text": "XAUUSD 1h: 1000 лаа, 1.4 с: 33 цоорхой"
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 5m: 1000 лаа, 1.1 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 4h: 388 лаа, 0.8 с"
-    },
-    {
-     "ok": false,
-     "level": "warn",
-     "text": "XAUUSD 1d: 253 лаа, 1.1 с: 56 цоорхой"
+     "text": "XAUUSD 15m: 384 лаа, 1.6 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 1.8 с"
+     "text": "XAUUSD 1h: 1000 лаа, 0.8 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 4h: 388 лаа, 0.9 с"
     },
     {
      "ok": false,
-     "level": "error",
-     "text": "BTCUSD 5m: лаа ирсэнгүй (HTTP 502)"
+     "level": "warn",
+     "text": "XAUUSD 1d: 253 лаа, 0.7 с: 7 цоорхой"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 2.2 с"
+     "text": "BTCUSD 1m: 1000 лаа, 2.6 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1h: 1000 лаа, 1.8 с"
+     "text": "BTCUSD 5m: 1000 лаа, 2.1 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 4h: 451 лаа, 2.1 с"
+     "text": "BTCUSD 15m: 1000 лаа, 3.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 1.9 с"
+     "text": "BTCUSD 1h: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "Алтны үнэ 3,710.95, spot (Swissquote) 3,708.86: зөрүү +0.06%"
+     "text": "BTCUSD 4h: 451 лаа, 1.0 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "BTCUSD 1d: 1000 лаа, 0.3 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "Алтны үнэ 3,709.02, spot (Swissquote) 3,709.61: зөрүү -0.02%"
     }
    ]
   },
