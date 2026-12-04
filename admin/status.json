@@ -1,5 +1,5 @@
 {
- "updated": 1796352580,
+ "updated": 1796392113,
  "employees": [
   {
    "id": "monitor",
@@ -9,74 +9,74 @@
    "status": "warn",
    "items": [
     {
-     "ok": true,
-     "level": "ok",
-     "text": "Backend ажиллаж байна (2026.12.04-chart4, 0.3 с)"
+     "ok": false,
+     "level": "warn",
+     "text": "Backend унтсан байсан: сэрэхэд 23 с зарцуулсан (2026.12.04-chart4). Хэрэглэгч сайтаа нээхэд график удаан ачаална. /health-ийг 10 минут тутам дууддаг таймер хэрэгтэй."
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 1000 лаа, 2.5 с"
+     "text": "XAUUSD 1m: 529 лаа, 2.8 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 1000 лаа, 1.1 с"
+     "text": "XAUUSD 5m: 1000 лаа, 1.2 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 15m: 384 лаа, 1.6 с"
+     "text": "XAUUSD 15m: 404 лаа, 1.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1h: 1000 лаа, 0.8 с"
+     "text": "XAUUSD 1h: 1000 лаа, 1.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 4h: 388 лаа, 0.9 с"
+     "text": "XAUUSD 4h: 388 лаа, 1.1 с"
     },
     {
      "ok": false,
      "level": "warn",
-     "text": "XAUUSD 1d: 253 лаа, 0.7 с: 7 цоорхой"
+     "text": "XAUUSD 1d: 252 лаа, 1.2 с: 7 цоорхой"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 2.6 с"
+     "text": "BTCUSD 1m: 1000 лаа, 2.8 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 5m: 1000 лаа, 2.1 с"
+     "text": "BTCUSD 5m: 1000 лаа, 2.8 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 3.4 с"
+     "text": "BTCUSD 15m: 1000 лаа, 2.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1h: 1000 лаа, 0.3 с"
+     "text": "BTCUSD 1h: 1000 лаа, 3.6 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 4h: 451 лаа, 1.0 с"
+     "text": "BTCUSD 4h: 451 лаа, 5.1 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 0.3 с"
+     "text": "BTCUSD 1d: 1000 лаа, 3.2 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "Алтны үнэ 3,709.02, spot (Swissquote) 3,709.61: зөрүү -0.02%"
+     "text": "Алтны үнэ 3,708.80, spot (Swissquote) 3,706.36: зөрүү +0.07%"
     }
    ]
   },
@@ -90,7 +90,12 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 59 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 62 сигнал харагдаж байна"
+    },
+    {
+     "ok": true,
+     "level": "info",
+     "text": "Нээлттэй: BTCUSD 15m SELL VP 50,961.88 (12-04 15:00 УБ цаг)"
     },
     {
      "ok": true,
@@ -100,7 +105,7 @@
     {
      "ok": true,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 3 хаагдсан, 2 ашигтай, нийт +3.45R"
+     "text": "Журнал (шинэ дүрэм): 8 хаагдсан, 5 ашигтай, нийт +4.12R"
     }
    ],
    "markets": [
@@ -117,7 +122,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 4.2,
+     "days": 4.4,
      "signals": 0,
      "closed": 0,
      "wins": 0,
@@ -129,10 +134,10 @@
     {
      "market": "XAUUSD 1h",
      "days": 62.8,
-     "signals": 12,
-     "closed": 12,
-     "wins": 10,
-     "total_r": 12.4,
+     "signals": 11,
+     "closed": 11,
+     "wins": 9,
+     "total_r": 12.1,
      "open": [],
      "stage": "wait",
      "headline": "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
@@ -151,24 +156,32 @@
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 3,
-     "closed": 3,
-     "wins": 3,
-     "total_r": 4.7,
+     "signals": 6,
+     "closed": 6,
+     "wins": 5,
+     "total_r": 4.1,
      "open": [],
-     "stage": "far",
-     "headline": "SELL талдаа, гэхдээ үнэ хэт холдсон. Үнэ өгсөж EMA20 (52,356.44) / gap 52,033.44–52,069.57 орчим очиход SELL сигнал гарах магадлалтай."
+     "stage": "counter",
+     "headline": "Өдрийн тренд SELL талдаа, гэхдээ 5m дээр одоо эсрэгээрээ хөдөлж байна. EMA20 EMA50-ыг доош огтлоход SELL сигнал гарч эхэлнэ."
     },
     {
      "market": "BTCUSD 15m",
      "days": 10.4,
      "signals": 10,
-     "closed": 10,
-     "wins": 8,
-     "total_r": 1.8,
-     "open": [],
-     "stage": "weak",
-     "headline": "SELL талдаа, гэхдээ тренд сул (ADX 14). 15m сигнал хүлээгдэхгүй; 1H сигнал гарвал энд харагдана."
+     "closed": 9,
+     "wins": 7,
+     "total_r": 1.6,
+     "open": [
+      {
+       "side": "SELL",
+       "tf": "15m",
+       "kind": "vp",
+       "entry": 50961.88,
+       "at": "12-04 15:00"
+      }
+     ],
+     "stage": "open",
+     "headline": "SELL сигнал нээлттэй. Шинийг нь энэ арилжаа хаагдсаны дараа хүлээнэ."
     },
     {
      "market": "BTCUSD 1h",
@@ -179,15 +192,15 @@
      "total_r": 12.2,
      "open": [],
      "stage": "ready",
-     "headline": "⚠️ SELL сигнал ойрхон: MACD доош эргэхэд SELL гарна. Үнэ EMA20 (53,787.21) / gap 53,919.76–55,784.52 орчим өгсөж очвол илүү сайн entry."
+     "headline": "⚠️ SELL сигнал ойрхон: MACD доош эргэхэд SELL гарна. Үнэ EMA20 (52,093.63) / gap 53,919.76–55,784.52 орчим өгсөж очвол илүү сайн entry."
     },
     {
      "market": "BTCUSD 4h",
      "days": 75.0,
-     "signals": 9,
-     "closed": 8,
-     "wins": 7,
-     "total_r": 4.7,
+     "signals": 10,
+     "closed": 9,
+     "wins": 8,
+     "total_r": 4.9,
      "open": [
       {
        "side": "SELL",
@@ -198,7 +211,7 @@
       }
      ],
      "stage": "far",
-     "headline": "SELL талдаа, гэхдээ үнэ хэт холдсон. Үнэ өгсөж EMA20 (57,214.17) / gap 54,729.23–55,763.00 орчим очиход SELL сигнал гарах магадлалтай."
+     "headline": "SELL талдаа, гэхдээ үнэ хэт холдсон. Үнэ өгсөж EMA20 (55,636.33) / gap 54,729.23–55,763.00 орчим очиход SELL сигнал гарах магадлалтай."
     }
    ]
   },
@@ -212,7 +225,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 17 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
+     "text": "Сүүлд 7 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
     },
     {
      "ok": false,
