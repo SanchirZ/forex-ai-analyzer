@@ -9,7 +9,8 @@ Uses the backend's data functions (main.get_candles / main.get_news) and the
 website's own trend signals (engine.trend_signals), so alerts and chart agree:
 
   markets : BTCUSD and XAUUSD on 5m, 15m, 1H and 4H; 5m/15m only in a trending
-            market (ADX >= 25 on the chart, engine.OWN_TFS), as on the website
+            market (ADX >= 25 on the chart, engine.OWN_TFS), as on the website; plus the
+            volume-profile breakouts (BTC 15m) and LIT (gold 1H, 4H), every signal the site shows
   signal  : EMA20/EMA50 trend + MACD(12,26,9) + RSI(14) agree, on the
             closed candle where all three first agree
   filter  : the daily trend (and the H4 trend for 1H) must agree, the close
@@ -120,6 +121,9 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
                               min_adx=engine.own_adx(symbol, tf) if symbol else engine.OWN_TFS.get(tf))
     if symbol in [s for s, t in engine.VP_MARKETS if t == tf]:      # volume-profile breakouts (BTC 15m)
         ev += [{**e, "kind": "vp"} for e in engine.vp_signals(points, tf, H4=H4, D1=D1, cost=cost, closed=True)]
+    if symbol and (tf, "lit") in engine.SOURCES and engine.source_ok(symbol, tf, "lit"):   # LIT: gold 1H, 4H
+        lit, _ = engine.lit_signals(points, tf, None, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True)
+        ev += [{**e, "kind": "lit"} for e in lit]
     r = engine.rsi([c["c"] for c in points])
     out = []
     for e in ev:
@@ -195,7 +199,7 @@ def message(symbol, tf, s, news):
     name = main.SYMBOLS[symbol]["name"]
     icon = "🟢" if s["side"] == "BUY" else "🔴"
     lines = [
-        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + (" · Volume profile" if s.get("kind") == "vp" else ""),
+        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + {"vp": " · Volume profile", "lit": " · LIT (liquidity sweep)"}.get(s.get("kind"), ""),
         f"Entry: {fmt(s['entry'])}",
         f"Stop loss: {fmt(s['sl'])}  (сүүлийн swing-ийн цаана, {fmt(s['risk'])}$)",
         f"TP1: {fmt(s['tps'][0])}  ({engine.TP1_R:g}R) → {part_text(engine.PART)} хааж, SL-ээ {fmt(s['entry'])} (entry) рүү зөө",
@@ -336,7 +340,7 @@ def run():
         since = max(now - lookback(tf, last_run), journal.get("rules_since", 0))
         cost = engine.cost_at(symbol, points[-1]["c"] if points else 0)
         for s in fresh_signals(points, tf, since, h4, d1, cost, h1, symbol):
-            sid = f"{symbol}-{tf}-{s['t']}" + ("-vp" if s["kind"] == "vp" else "")
+            sid = f"{symbol}-{tf}-{s['t']}" + ("" if s["kind"] == "trend" else f"-{s['kind']}")
             if sid in known:
                 continue
             news = news_near(events, s["close_t"])

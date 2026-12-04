@@ -54,7 +54,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.04-chart4"
+APP_VERSION = "2026.12.05-all-signals"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -977,7 +977,7 @@ Never promise profit.
 # See licensing.py and engine.visible.
 LICENSE_FAILS = licensing.Limiter(20, 600)     # wrong codes per IP per 10 minutes
 ADMIN_FAILS = licensing.Limiter(5, 900)        # wrong admin passwords per IP per 15 minutes
-STRATEGIES = ("trend", "lit", "london")
+STRATEGIES = ("all", "trend", "lit", "london")   # "all": the website; the rest for old pages
 SIGNAL_CACHE = {}
 SIGNAL_CACHE_LOCK = threading.Lock()
 
@@ -1246,18 +1246,50 @@ def _clean_points(points):
     return out
 
 
+# ---------------------------------------------------------------- one signal list per market
+# Every chart shows every signal of its market (engine.all_signals): the candles of each signal
+# timeframe are fetched together (same cache keys as the charts themselves) and the signals are
+# computed once per market every MARKET_TTL seconds, for every chart, plan and the push checker.
+SOURCE_LIMIT = 1000                      # candles per signal timeframe (= the website's CHART_N)
+MARKET_TTL = 10
+_MARKET = {}
+_MARKET_LOCKS = {s: threading.Lock() for s in SYMBOLS}
+_SRC_POOL = __import__("concurrent.futures").futures.ThreadPoolExecutor(max_workers=5)
+
+
+def market_data(symbol):
+    """Candles of every signal timeframe (the last one may be forming) and closed daily candles."""
+    jobs = {tf: _SRC_POOL.submit(get_candles, tf, symbol, pages_needed(tf, SOURCE_LIMIT)) for tf in engine.SOURCE_TFS}
+    jobs["1d"] = _SRC_POOL.submit(get_candles, "1d", symbol, pages_needed("1d", 300))
+    data = {tf: _clean_points(f.result()) for tf, f in jobs.items()}
+    data = {tf: p[-SOURCE_LIMIT:] for tf, p in data.items()}
+    data["1d"] = data["1d"][-300:][:-1]
+    return data
+
+
+def market_signals(symbol):
+    """(time, candles, every signal) of a market; (0, None, []) for a market without signals."""
+    if not engine.source_labels(symbol):
+        return 0, None, []
+    hit = _MARKET.get(symbol)
+    if hit and time.time() - hit[0] < MARKET_TTL:
+        return hit
+    with _MARKET_LOCKS[symbol]:
+        hit = _MARKET.get(symbol)
+        if hit and time.time() - hit[0] < MARKET_TTL:
+            return hit
+        data = market_data(symbol)
+        hit = (time.time(), data, engine.all_signals(symbol, data))
+        _MARKET[symbol] = hit
+        return hit
+
+
 def signals_for_push(symbol, interval):
     """Signals of one chart as a Premium user sees them (for push notifications)."""
-    limit = 300
-    src = engine.SOURCE_TF.get(interval)
-    points = _clean_points(get_candles(interval, symbol, pages_needed(interval, limit))[-limit:])
-    h1 = h4 = None
-    if src != interval or interval in engine.OWN_TFS:
-        h1 = _clean_points(get_candles("1h", symbol, pages_needed("1h", 600))[-600:])[:-1]
-    if src in engine.H4_TFS:
-        h4 = _clean_points(get_candles("4h", symbol, pages_needed("4h", 300))[-300:])[:-1]
-    d1 = _clean_points(get_candles("1d", symbol, pages_needed("1d", 300))[-300:])[:-1]
-    return engine.compute(points, interval, symbol, "trend", h1=h1, share=1.0, h4=h4, d1=d1)
+    _, data, sigs = market_signals(symbol)
+    if data is None:
+        return {"events": []}
+    return engine.compute_all(data[interval], interval, symbol, sigs, 1.0, heads_up=False)
 
 
 @app.on_event("startup")
@@ -1334,14 +1366,16 @@ def admin_push(request: Request):
 
 
 @app.get("/signals")
-def signals(request: Request, symbol: str = "xau", interval: str = "5m", strategy: str = "trend", limit: int = 200):
+def signals(request: Request, symbol: str = "xau", interval: str = "5m", strategy: str = "all", limit: int = 200):
     plan = require_plan(request)
     symbol = check_symbol(symbol)
     if interval not in INTERVALS:
         raise HTTPException(status_code=400, detail="Use 1m, 5m, 15m, 30m, 1h, 4h or 1d")
     if strategy not in STRATEGIES:
-        raise HTTPException(status_code=400, detail="Use strategy=trend, lit or london")
+        raise HTTPException(status_code=400, detail="Use strategy=all")
     limit = max(60, min(int(limit), 1500))
+    if strategy == "all":
+        return signals_all(plan, symbol, interval, limit)
     src = engine.SOURCE_TF.get(interval)
     live = engine.note_for(symbol, interval, strategy) is None     # this chart gets signals
     try:
@@ -1379,4 +1413,34 @@ def signals(request: Request, symbol: str = "xau", interval: str = "5m", strateg
             "plan": plan["plan"], "share_pct": round(plan["share"] * 100),
             "candles": len(points), **result,
             "from": result.get("from") or (points[0]["t"] if points else None)}
+
+
+
+
+def signals_all(plan, symbol, interval, limit):
+    """Every signal of the market on this chart (see market_signals)."""
+    try:
+        points = _clean_points(get_candles(interval, symbol, pages_needed(interval, limit))[-limit:])
+        made, data, sigs = market_signals(symbol)
+    except Exception as exc:
+        print(f"signals {symbol} {interval} failed: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=502, detail=f"Candle data unavailable ({type(exc).__name__})")
+    key = ("all", symbol, interval, limit, plan["share"], made,
+           points[-1]["t"] if points else 0, points[-1]["c"] if points else 0)
+    now = time.time()
+    with SIGNAL_CACHE_LOCK:
+        hit = SIGNAL_CACHE.get(key)
+    if hit and now - hit[0] < 10:
+        result = hit[1]
+    else:
+        h = {} if data is None else {"h1": data["1h"][:-1], "h4": data["4h"][:-1], "d1": data["1d"]}
+        result = engine.compute_all(points, interval, symbol, sigs, plan["share"], **h)
+        with SIGNAL_CACHE_LOCK:
+            if len(SIGNAL_CACHE) > 200:
+                SIGNAL_CACHE.clear()
+            SIGNAL_CACHE[key] = (now, result)
+    return {"symbol": SYMBOLS[symbol]["name"], "interval": interval, "strategy": "all",
+            "plan": plan["plan"], "share_pct": round(plan["share"] * 100),
+            "candles": len(points), **result,
+            "from": result.get("from")}
 

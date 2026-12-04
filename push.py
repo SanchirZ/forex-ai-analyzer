@@ -126,9 +126,12 @@ def message(sym, e):
         body += f" · TP1 {fmt(sym, tps[0])}"
     if len(tps) > 1:
         body += f" · TP2 {fmt(sym, tps[-1])}"
-    if e.get("kind") == "vp":
+    kind = e.get("kind", "trend")
+    if kind == "vp":
         body += " · Volume profile"
-    return {"title": title, "body": body, "tag": f"{sym}-{e['tf']}-{e['t']}",
+    elif kind == "lit":
+        body += " · LIT"
+    return {"title": title, "body": body, "tag": f"{sym}-{e['tf']}-{e['t']}" + ("" if kind == "trend" else f"-{kind}"),
             "url": f"{SITE}?sym={sym}&tf={e['tf']}"}
 
 
@@ -220,11 +223,15 @@ def record(sym, tf, events):
     for e in events:
         if e["t"] < HISTORY_FROM:
             continue
+        kind = e.get("kind", "trend")
         _id = f"{sym}_{tf}_{e['t']}"
         old = coll.find_one({"_id": _id})
+        if kind != "trend" and not (old and old.get("kind") == kind):   # VP/LIT can share a candle with trend
+            _id += f"_{kind}"
+            old = coll.find_one({"_id": _id})
         if old and old.get("result") not in (None, "open"):
             continue
-        doc = {"sym": sym, "tf": tf, "t": int(e["t"]), "kind": e.get("kind", "trend"), "dir": e["dir"],
+        doc = {"sym": sym, "tf": tf, "t": int(e["t"]), "kind": kind, "dir": e["dir"],
                "side": e.get("side") or ("BUY" if e["dir"] > 0 else "SELL"), "entry": e["entry"], "sl": e["sl"],
                "tps": e.get("tps") or [], "result": e.get("result") or "open", "r": e.get("r"),
                "exit_t": e.get("exit_t"), "seen": old.get("seen") if old else int(time.time())}

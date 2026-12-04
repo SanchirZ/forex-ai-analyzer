@@ -458,12 +458,6 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
         <button type="button" data-tf="1d" aria-pressed="false">1D</button>
       </div>
       <div class="toolbar-right">
-        <div class="seg" role="group" aria-label="Стратеги" id="strat-pills">
-          <button type="button" data-strat="trend" aria-pressed="true" title="EMA/MACD/RSI · 5m, 15m (ADX 25+), 1H, 4H · өдрийн ба H4 чиглэлээр · хөөж орохгүй · BTCUSD, XAUUSD">Trend</button>
-          <button type="button" data-strat="london" aria-pressed="false" title="Азийн range-ийн Лондоны breakout (алт) · сигнал түр зогссон: туршилтад тогтвортой ашиг өгөөгүй">London</button>
-          <button type="button" data-strat="lit" aria-pressed="false" title="Liquidity sweep → CHoCH баталгаа · 1H ба 4H · өдрийн чиглэлээр · зөвхөн XAUUSD">LIT</button>
-        </div>
-        <span class="vsep" aria-hidden="true"></span>
         <button type="button" class="tog" id="smc-toggle" aria-pressed="true" title="Order block, BOS / CHoCH, liquidity">SMC</button>
         <button type="button" class="tog" id="sig-toggle" aria-pressed="true" title="BUY/SELL сигналыг график дээр харуулах">BUY/SELL</button>
       </div>
@@ -552,7 +546,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
         <li><span><b>BTC 15m</b> дээр volume profile-ийн сигнал (VP): өмнөх өдрийн value area-гаас их volume-тэй гарахад, өдрийн ба H4 трендийн дагуу.</span></li>
-        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. <b>1H, 4H</b>-ийн сигнал 1m–30m график дээр ч харагдана. Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
+        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь timeframe-ийг бичсэн (BUY 5m, SELL 1H, BUY LIT 4H). Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
         <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
         <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
         <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
@@ -646,7 +640,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H, 4H сигнал","5m/15m график дээр 1H сигнал ч харагдана","Entry, Stop loss, TP1, TP2 түвшин","Trend (BTC, алт), LIT (алт) стратеги","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H, 4H сигнал","Бүх timeframe-ийн сигнал аль ч график дээр нэг дор","Entry, Stop loss, TP1, TP2 түвшин","Trend, volume profile (BTC), LIT (алт) сигнал","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
 const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
@@ -658,7 +652,7 @@ const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:n
   anim:null,lastShown:null,sigEvents:[],showSig:true,news:[],mtf:{},day:{},
   smcShow:{sess:false,news:true,vol:false,vp:true},  // candles, news, volume profile
   smcOn:(()=>{try{return localStorage.getItem("fxa_smc")!=="0";}catch(_){return true;}})(),
-  active:true,strategy:(()=>{try{return (v=>["london","lit"].includes(v)?v:"trend")(localStorage.getItem("fxa_strategy"));}catch(_){return "trend";}})(),
+  active:true,strategy:"all",           // every signal of the market on every chart (no strategy picker)
   ranges:[],dayVP:[],planBlock:null,hist:newHist()};
 function newHist(key=""){return {key,loading:false,done:false,next:null,retryAt:0};}
 const view={count:90,offset:0,yAuto:true,yZoom:1,yShift:0};
@@ -803,8 +797,7 @@ function renderSigStats(){
   if(S.sigLoading&&!ev.length){el.innerHTML=lag+"Сигнал ачаалж байна…";return;}
   const raw=S.sigRaw;
   if(raw&&raw.note){el.innerHTML=lag+esc(raw.note);return;}
-  const via=raw&&raw.own?`<b title="${esc(raw.own)}-ийн сигнал зөвхөн тодорхой тренд байхад (ADX 25+) гарна${raw.vp?"; VP: өмнөх өдрийн value area-гаас volume-тэй гарах":""}; 1H сигнал ч энд харагдана">${esc(raw.own)}${raw.vp?" + VP":""} + ${esc((raw.src||"1h").toUpperCase())} сигнал</b> · `
-    :raw&&raw.src&&raw.src!==S.tf?`<b title="Энэ timeframe-ийн өөрийн сигнал олон жилийн туршилтад spread-ийн дараа алдагдалтай гарсан тул энд 1H сигналыг харуулна">${esc(raw.src.toUpperCase())} сигнал</b> · `:"";
+  const via=raw&&raw.sources&&raw.sources.length?`<b title="Бүх timeframe-ийн сигнал нэг дор: аль ч график дээр бүгд харагдана. Шошгон дээр аль timeframe-ийнх болохыг бичсэн.">Бүх сигнал: ${raw.sources.map(esc).join(", ")}</b> · `:"";
   if(!ev.length||!st){el.innerHTML=lag+via+"Энэ хугацаанд сигнал гараагүй байна.";return;}
   const last=ev[ev.length-1];
   const state=last.result==="open"?"идэвхтэй":last.result==="TP1"?"TP1 авсан":last.result;
@@ -814,18 +807,22 @@ function renderSigStats(){
 }
 
 /* ---------- Trade plan (where price is expected to go) ---------- */
+// name of a signal's source on its label: "5m", "1H", "VP", "LIT 4H"
+function sigLabel(e){const tf=e.tf?(e.tf==="1h"||e.tf==="4h"?e.tf.toUpperCase():e.tf):"";return e.kind==="vp"?"VP":e.kind==="lit"?"LIT "+tf:tf;}
+// the newest trade that is still running (any timeframe), or null
+function openSignal(){const ev=S.sigEvents||[];for(let k=ev.length-1;k>=0;k--)if(ev[k].result==="open"||ev[k].result==="TP1")return ev[k];return null;}
 function newsNear(ts,win=1800){return S.news.find(ev=>Math.abs(ev.time-ts)<=win)||null;}
 function buildPlan(){
   S.planBlock=null;
   const raw=S.sigRaw;
   if(raw&&raw.note){S.planBlock=raw.note;return null;}
-  const ev=S.sigEvents||[],e=ev.length?ev[ev.length-1]:null;
-  if(!e||!(e.result==="open"||e.result==="TP1")){
-    S.planBlock=raw?`Одоогоор нээлттэй сигнал алга. Шинэ ${(raw.src||"1h").toUpperCase()} сигнал гарахад entry, stop loss, take profit энд гарна.`:null;
+  const e=openSignal();
+  if(!e){
+    S.planBlock=raw?`Одоогоор нээлттэй сигнал алга. Аль нэг timeframe-д шинэ сигнал гарахад entry, stop loss, take profit энд гарна.`:null;
     return null;
   }
-  return {dir:e.dir,side:e.side,entry:e.entry,sl:e.sl,tp1:e.tps[0],tp:e.tps[2],t:e.t,tp1Hit:e.result==="TP1",
-    src:(raw.src||S.tf).toUpperCase()};
+  return {dir:e.dir,side:e.side,entry:e.entry,sl:e.sl,tp1:e.tps[0],tp:e.tps[2],t:e.sig_t??e.t,tp1Hit:e.result==="TP1",
+    src:sigLabel(e)};
 }
 
 // heads-up before a signal: which side, which rules are met, where price may pull back to
@@ -837,7 +834,7 @@ function renderSetup(){
   if(!raw||raw.interval!==S.tf||raw.symbol!==SYM[S.symbol].name){el.innerHTML=`<p class="note">Ачаалж байна…</p>`;return;}
   if(raw.note){el.innerHTML=`<p class="note">${esc(raw.note)}</p>`;return;}
   const st=raw.setup;
-  if(!st){el.innerHTML=`<p class="note">Энэ стратегид урьдчилсан анхааруулга байхгүй. Trend дээр харна уу.</p>`;return;}
+  if(!st){el.innerHTML=`<p class="note">1D дээр урьдчилсан анхааруулга гаргахгүй. 4H эсвэл түүнээс бага timeframe дээр харна уу.</p>`;return;}
   const badge=st.side?`<span class="badge ${st.side}">${st.side==="BUY"?"▲ BUY":"▼ SELL"} тал</span>`:`<span class="badge WAIT">WAIT</span>`;
   const hot=st.stage==="ready";
   const met=st.checks.filter(c=>c.ok).length;
@@ -953,9 +950,12 @@ function draw(){
   const extra=[];
   if(Number.isFinite(live)&&i1>=n)extra.push(live);       // scrolled back: don't squash the candles to fit today's price
   if(S.plan&&futureVisible)extra.push(S.plan.tp,S.plan.sl);
-  const lastSig=S.showSig&&S.sigEvents.length?S.sigEvents[S.sigEvents.length-1]:null;
-  const running=lastSig&&(lastSig.result==="open"||lastSig.result==="TP1");   // trade still open
-  if(running&&lastSig.i<i1)extra.push(lastSig.sl,lastSig.tps[2]);
+  const lastSig=S.showSig&&S.sigEvents.length?openSignal():null;   // newest trade still running (any timeframe)
+  const running=!!lastSig;
+  if(running&&lastSig.i<i1){                               // its SL/TP2, unless far off (a 4H trade on a 1m chart)
+    const h0=max-min;
+    [lastSig.sl,lastSig.tps[2]].forEach(v=>{if(v>=min-h0&&v<=max+h0)extra.push(v);});
+  }
   extra.forEach(v=>{if(Number.isFinite(v)){min=Math.min(min,v);max=Math.max(max,v);}});
   const pad=(max-min)*.08||1;min-=pad;max+=pad;
   if(S.smcShow.vol&&vis.some(c=>c.v>0))min-=(max-min)*.25;   // keep candles above the volume pane
@@ -1199,8 +1199,8 @@ function draw(){
 
   // BUY / SELL labels (SweetAlgo style) and levels of the latest signal
   if(S.showSig&&S.sigEvents.length){
-    const ev=S.sigEvents,lastEv=ev[ev.length-1];
-    // levels of the latest signal while its trade is still open: lines with small tags at the right end
+    const ev=S.sigEvents,lastEv=openSignal()||ev[ev.length-1];
+    // levels of the newest running trade (any timeframe): lines with small tags at the right end
     if(running&&lastEv.exitI!==undefined){
       const xe=left+plotW-2;
       const lv=S.strategy==="london"?[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[1],C.bull,"TP"]]
@@ -1214,16 +1214,17 @@ function draw(){
         ctx.fillStyle=col==="#B2B5BE"?"#17120A":"#fff";ctx.fillText(t,tx+5,yy+4);
       });
     }
-    // labels on candles (1m-30m charts show the 1H signals: "BUY 1H")
-    const via0=S.sigRaw&&S.sigRaw.src&&S.sigRaw.src!==S.tf?" "+S.sigRaw.src.toUpperCase():"";
-    const via=e=>e.tf?(e.tf!==S.tf?" "+e.tf.toUpperCase():""):via0;
+    // labels on candles, each with its timeframe ("BUY 5m", "SELL 1H", "BUY VP", "SELL LIT 4H");
+    // several signals on one candle (bigger charts) are stacked
+    const stack=new Map();
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const c=p[e.i],xx=x(e.i),buy=e.side==="BUY",col=buy?"#089981":"#F23645";
-      const txt=e.side+(e.strong?"+":"")+via(e)+(e.kind==="vp"?" VP":"");
+      const txt=e.side+(e.strong?"+":"")+" "+sigLabel(e);
       ctx.font="bold 10px Inter, Arial";
       const lw=Math.round(ctx.measureText(txt).width)+14,lh=17,gap=6;
-      const ty=buy?y(c.l)+gap:y(c.h)-gap;
+      const sk=e.i+(buy?"b":"s"),nth=stack.get(sk)||0;stack.set(sk,nth+1);
+      const ty=buy?y(c.l)+gap+nth*(lh+2):y(c.h)-gap-nth*(lh+2);
       ctx.fillStyle=col;
       ctx.beginPath();
       if(buy){ctx.moveTo(xx,ty);ctx.lineTo(xx-5,ty+6);ctx.lineTo(xx+5,ty+6);}
@@ -2912,14 +2913,6 @@ $("sym-switch").addEventListener("click",e=>{
   S.mtf={};renderMTF();loadMTF();
 });
 $("refresh-btn").addEventListener("click",()=>{loadData();loadMTF();loadNews();loadJournal();});
-function setStratUI(){[...$("strat-pills").children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.strat===S.strategy)));}
-$("strat-pills").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-strat]");if(!b)return;
-  S.strategy=b.dataset.strat;
-  try{localStorage.setItem("fxa_strategy",S.strategy);}catch(_){}
-  setStratUI();S.sigRaw=null;remapSignals();draw();loadSignals();
-});
-setStratUI();
 $("smc-toggle").setAttribute("aria-pressed",String(S.smcOn));
 $("smc-toggle").addEventListener("click",e=>{
   S.smcOn=!S.smcOn;e.currentTarget.setAttribute("aria-pressed",String(S.smcOn));

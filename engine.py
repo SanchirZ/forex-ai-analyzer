@@ -812,3 +812,142 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
     if src != tf and not own:                          # signals start where the 1H candles allow
         res["from"] = max(points[0]["t"], base[50]["t"] + TF_SEC[src] - sec) if points else None
     return res
+
+
+# ------------------------------------------------------------------ one list of signals for every chart
+# Dec 5 2026: no strategy picker and no per-timeframe signals any more. Every chart shows every
+# signal of its market (trend 5m/15m/1H/4H, volume profile BTC 15m, LIT 1H/4H on gold), drawn on
+# the chart candle where it was given and followed on its own timeframe's candles (as the alerts
+# journal and the backtests do), so a signal has the same levels and result on every chart.
+SOURCES = (("5m", "trend"), ("15m", "trend"), ("15m", "vp"), ("1h", "trend"), ("1h", "lit"),
+           ("4h", "trend"), ("4h", "lit"))
+SOURCE_TFS = ("5m", "15m", "1h", "4h")
+TF_LABEL = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D"}
+
+
+def source_ok(symbol, tf, kind):
+    """Whether this market gets signals of this kind on this timeframe (backtested edge only)."""
+    if kind == "vp":
+        return (symbol, tf) in VP_MARKETS
+    if symbol not in EDGE.get(kind, ()):
+        return False
+    return kind != "trend" or tf not in OWN_TFS or own_adx(symbol, tf) is not None
+
+
+def source_labels(symbol):
+    """Short names of the signals a market gets, for the chart: ["5m", "15m", "VP", "1H", ...]."""
+    out = []
+    for tf, kind in SOURCES:
+        if source_ok(symbol, tf, kind):
+            out.append({"trend": TF_LABEL[tf], "vp": "VP", "lit": "LIT " + TF_LABEL[tf]}[kind])
+    return out
+
+
+def all_signals(symbol, data):
+    """Every signal of one market. data: {"5m", "15m", "1h", "4h": candles, the last one may still
+    be forming; "1d": closed daily candles}. Times are those of each signal's own candles; a trade is
+    followed on its own candles up to the newest (forming) one."""
+    D1 = build_htf(data.get("1d"), 86400)
+    if D1 is None:
+        raise ValueError("not enough daily candles for the signal filters")
+    p1, p4 = data.get("1h") or [], data.get("4h") or []
+    H1 = build_htf(p1[:-1])                        # closed candles only (the filters never repaint)
+    H4 = build_htf(p4[:-1], 14400)
+    out = []
+    for tf, kind in SOURCES:
+        p = data.get(tf)
+        if not source_ok(symbol, tf, kind) or not p or len(p) < 60:
+            continue
+        if (tf in HTF_TFS and H1 is None) or (tf in H4_TFS and H4 is None):
+            raise ValueError(f"not enough higher-timeframe candles for the {tf} filters")
+        cost = cost_at(symbol, p[-1]["c"])
+        marks = []
+        if kind == "trend":
+            ev = trend_signals(p, tf, H1, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1,
+                               min_adx=own_adx(symbol, tf))
+        elif kind == "vp":
+            ev = vp_signals(p, tf, H4=H4, D1=D1, cost=cost)
+        else:
+            ev, marks = lit_signals(p, tf, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
+        strength = adx(p)
+        for k, e in enumerate(ev):
+            a = strength[e["i"]]
+            s = {"t": p[e["i"]]["t"], "tf": tf, "kind": kind, "side": e["side"], "dir": e["dir"],
+                 "entry": e["entry"], "sl": e["sl"], "tps": e["tps"], "result": e["result"], "r": e["r"],
+                 "exit_t": p[e["exit"]]["t"] if e["exit"] < len(p) else None,
+                 "strong": bool(a is not None and a >= STRONG_ADX), "adx": None if a is None else round(a, 1)}
+            if marks:                                  # LIT: the swept level of this signal
+                m = marks[k]
+                s["mark"] = {"from": p[m["from"]]["t"], "to": p[m["to"]]["t"], "price": m["price"], "dir": m["dir"]}
+            out.append(s)
+    out.sort(key=lambda s: s["t"] + TF_SEC[s["tf"]])  # in the order they were given
+    return out
+
+
+def place(t, span, points, sec):
+    """Index of the chart candle (`sec` seconds) on which something in the `span`-second candle that
+    starts at `t` is drawn: the chart candle closing with it (smaller chart timeframes) or the one it
+    falls in (bigger ones). None if the chart has no candle there."""
+    end = t + span
+    target = end - min(sec, span)
+    lo, hi, k = 0, len(points) - 1, -1
+    while lo <= hi:
+        m = (lo + hi) >> 1
+        if points[m]["t"] <= target:
+            k = m
+            lo = m + 1
+        else:
+            hi = m - 1
+    if k < 0 or points[k]["t"] + sec <= t or points[k]["t"] >= end:
+        return None
+    return k
+
+
+def chart_signals(sigs, points, tf, symbol, share=1.0):
+    """all_signals() placed on one chart, as a plan that sees `share` of them sees them.
+    Returns (events, LIT marks); event times are chart candle times."""
+    sec = TF_SEC[tf]
+    ev, marks = [], []
+    if not points:
+        return ev, marks
+    for s in sigs:
+        if not visible(symbol, s["tf"], s["kind"], s["t"], share):
+            continue
+        span = TF_SEC[s["tf"]]
+        i = place(s["t"], span, points, sec)
+        if i is None:
+            continue
+        exit_t = None
+        if s["exit_t"] is not None:
+            j = place(s["exit_t"], span, points, sec)
+            if j is None:                              # a gap in the chart: the next candle there is
+                j = next((k for k in range(i, len(points)) if points[k]["t"] >= s["exit_t"]), len(points) - 1)
+            exit_t = points[max(i, j)]["t"]
+        e = {k: s[k] for k in ("tf", "kind", "side", "dir", "entry", "sl", "tps", "result", "r", "strong", "adx")}
+        e.update(t=points[i]["t"], exit_t=exit_t, sig_t=s["t"], _o=s["t"] + span)
+        ev.append(e)
+        if "mark" in s:
+            marks.append(s["mark"])
+    ev.sort(key=lambda e: (e["t"], e["_o"]))
+    for e in ev:
+        del e["_o"]
+    return ev, marks
+
+
+def compute_all(points, tf, symbol, sigs, share=1.0, h1=None, h4=None, d1=None, heads_up=True):
+    """Result of /signals for one chart with every signal of the market (all_signals).
+    h1/h4/d1: closed candles, for the heads-up card (heads_up=False: none)."""
+    cost = cost_at(symbol, points[-1]["c"] if points else 0)
+    base = {"events": [], "marks": [], "ranges": [], "stats": stats([], cost), "rules": rules(),
+            "sources": source_labels(symbol), "src": None, "own": None, "vp": False, "from": None}
+    if not base["sources"]:
+        return {**base, "note": NOTES["eur"] if symbol == "eur" else "Энэ зах зээл дээр сигнал гаргахгүй."}
+    ev, marks = chart_signals(sigs, points, tf, symbol, share)
+    res = {**base, "events": ev, "marks": marks, "stats": stats(ev, cost), "note": None,
+           "vp": "VP" in base["sources"], "profile": chart_profile(points, tf)}
+    if heads_up and tf in SOURCE_TF:                   # 1m-4h: heads-up before the next signal
+        try:
+            res["setup"] = setup_state(points, tf, symbol, h1=h1, h4=h4, d1=d1, last=ev[-1] if ev else None)
+        except Exception as exc:                        # a heads-up must never break the signals
+            print("setup failed:", type(exc).__name__, exc)
+    return res
