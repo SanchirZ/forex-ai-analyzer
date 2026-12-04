@@ -45,6 +45,21 @@ def market_open(symbol, sec):
     return symbol == "btc" or history.in_session(int(NOW) - sec, sec, 18)
 
 
+def is_hole(symbol, sec, a, b):
+    """Missing candles between times a and b; gold's daily one-hour break and weekends are not holes."""
+    gap = b - a
+    if gap <= sec:
+        return False
+    if symbol != "xau":
+        return True
+    if sec >= 86400:
+        return gap > 3 * 86400 + 3600                    # Friday -> Monday is the weekend
+    if gap <= 3600 + sec:
+        return False                                     # the daily break (17:00-18:00 New York)
+    return any(history.in_session(t, sec, 18) and not history._closed(t, 18)
+               for t in range(a + sec, b, max(sec, 3600)))
+
+
 def monitor():
     items = []
     t0 = time.time()
@@ -55,25 +70,35 @@ def monitor():
             break
         except Exception:
             time.sleep(15)
-    items.append(item(health is not None, f"Backend ажиллаж байна ({health.get('version')}, {time.time() - t0:.1f} с)"
-                      if health else "Backend хариу өгөхгүй байна"))
+    waited = time.time() - t0
+    if health is None:
+        items.append(item(False, "Backend хариу өгөхгүй байна"))
+    elif waited > 10:
+        items.append(item(False, f"Backend унтсан байсан: сэрэхэд {waited:.0f} с зарцуулсан ({health.get('version')}). "
+                                 "Хэрэглэгч сайтаа нээхэд график удаан ачаална. /health-ийг 10 минут тутам дууддаг таймер хэрэгтэй.", "warn"))
+    else:
+        items.append(item(True, f"Backend ажиллаж байна ({health.get('version')}, {waited:.1f} с)"))
     for sym in ("xau", "btc"):
         name = main.SYMBOLS[sym]["name"]
         for tf in ("1m", "5m", "15m", "1h", "4h", "1d"):
             sec = SEC[tf]
             t1 = time.time()
             try:
-                r = requests.get(f"{BACKEND}/candles", params={"symbol": sym, "interval": tf, "limit": 1000}, timeout=60)
-                pts = r.json().get("points", []) if r.ok else []
+                for attempt in range(2):                # one failed answer can be a passing hiccup
+                    r = requests.get(f"{BACKEND}/candles", params={"symbol": sym, "interval": tf, "limit": 1000}, timeout=60)
+                    pts = r.json().get("points", []) if r.ok else []
+                    if pts:
+                        break
+                    time.sleep(5)
                 took = time.time() - t1
+                retried = attempt > 0
                 if not pts:
                     items.append(item(False, f"{name} {tf}: лаа ирсэнгүй (HTTP {r.status_code})"))
                     continue
                 last = pts[-1]["t"]
                 stale = market_open(sym, sec) and NOW - last > 2 * sec + 900
                 broken = sum(1 for p in pts if not (p["l"] <= min(p["o"], p["c"]) and p["h"] >= max(p["o"], p["c"])))
-                holes = sum(1 for a, b in zip(pts, pts[1:]) if b["t"] - a["t"] > sec and history.in_session(a["t"] + sec, sec, 18)) \
-                    if sym == "xau" and sec < 86400 else sum(1 for a, b in zip(pts, pts[1:]) if b["t"] - a["t"] > sec)
+                holes = sum(1 for a, b in zip(pts, pts[1:]) if is_hole(sym, sec, a["t"], b["t"]))
                 problems = []
                 if stale:
                     problems.append(f"сүүлийн лаа {ago(last)}-ийн өмнөх")
@@ -83,6 +108,8 @@ def monitor():
                     problems.append(f"{holes} цоорхой")
                 if took > 8:
                     problems.append(f"{took:.0f} с ачааллаа")
+                if retried:
+                    problems.append("эхний оролдлого амжилтгүй")
                 level = "ok" if not problems else ("error" if stale or broken else "warn")
                 items.append(item(not problems, f"{name} {tf}: {len(pts)} лаа, {took:.1f} с" +
                                   (": " + ", ".join(problems) if problems else ""), level))
