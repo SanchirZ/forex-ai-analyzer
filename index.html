@@ -1168,8 +1168,11 @@ function draw(){
   }
   if(sigOn){
     const hl=(xa,xb,yy,col,dash)=>{ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(xa,Math.round(yy)+.5);ctx.lineTo(xb,Math.round(yy)+.5);ctx.stroke();ctx.setLineDash([]);};
+    const openEv=openSignal();
     S.sigEvents.forEach(e=>{
       if(e.exitI===undefined)return;                       // older server: no exit info
+      // boxes of signals from smaller timeframes would cover a bigger chart: only the running one
+      if(e.tf&&TF_SEC[e.tf]<TF_SEC[S.tf]&&e!==openEv)return;
       const open=e.exitI===null;
       if(e.i>=i1||(!open&&e.exitI<i0))return;
       const xa=Math.max(left,x(e.i)-barW/2),xb=open?left+plotW:Math.min(left+plotW,x(e.exitI)+barW/2);
@@ -1214,17 +1217,23 @@ function draw(){
         ctx.fillStyle=col==="#B2B5BE"?"#17120A":"#fff";ctx.fillText(t,tx+5,yy+4);
       });
     }
-    // labels on candles, each with its timeframe ("BUY 5m", "SELL 1H", "BUY VP", "SELL LIT 4H");
-    // several signals on one candle (bigger charts) are stacked
-    const stack=new Map();
+    // labels on candles, each with its timeframe ("BUY 5m", "SELL 1H", "BUY VP", "SELL LIT 4H"); signals of
+    // one side on one candle (smaller timeframes on a bigger chart) share a label: "SELL 5m·15m·VP"
+    const groups=new Map(),ord=["5m","15m","VP","1H","LIT 1H","4H","LIT 4H"];
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
-      const c=p[e.i],xx=x(e.i),buy=e.side==="BUY",col=buy?"#089981":"#F23645";
-      const txt=e.side+(e.strong?"+":"")+" "+sigLabel(e);
+      const k=e.i+(e.side==="BUY"?"b":"s");
+      if(!groups.has(k))groups.set(k,{i:e.i,side:e.side,strong:false,labs:[],n:0});
+      const g=groups.get(k);g.n++;g.strong=g.strong||e.strong;
+      const l=sigLabel(e);if(!g.labs.includes(l))g.labs.push(l);
+    });
+    groups.forEach(g=>{
+      const c=p[g.i],xx=x(g.i),buy=g.side==="BUY",col=buy?"#089981":"#F23645";
+      g.labs.sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
+      const txt=g.side+(g.strong?"+":"")+" "+(g.labs.length>3?g.labs.slice(0,2).join("·")+"…":g.labs.join("·"))+(g.n>g.labs.length?` ×${g.n}`:"");
       ctx.font="bold 10px Inter, Arial";
       const lw=Math.round(ctx.measureText(txt).width)+14,lh=17,gap=6;
-      const sk=e.i+(buy?"b":"s"),nth=stack.get(sk)||0;stack.set(sk,nth+1);
-      const ty=buy?y(c.l)+gap+nth*(lh+2):y(c.h)-gap-nth*(lh+2);
+      const ty=buy?y(c.l)+gap:y(c.h)-gap;
       ctx.fillStyle=col;
       ctx.beginPath();
       if(buy){ctx.moveTo(xx,ty);ctx.lineTo(xx-5,ty+6);ctx.lineTo(xx+5,ty+6);}
@@ -1234,20 +1243,25 @@ function draw(){
       ctx.beginPath();
       if(ctx.roundRect)ctx.roundRect(xx-lw/2,by,lw,lh,4);else ctx.rect(xx-lw/2,by,lw,lh);
       ctx.fill();
-      if(e.strong){ctx.strokeStyle=buy?"rgba(43,212,168,.9)":"rgba(255,138,147,.9)";ctx.lineWidth=1.2;ctx.stroke();}
+      if(g.strong){ctx.strokeStyle=buy?"rgba(43,212,168,.9)":"rgba(255,138,147,.9)";ctx.lineWidth=1.2;ctx.stroke();}
       ctx.fillStyle="#fff";ctx.font="bold 10px Inter, Arial";ctx.textAlign="center";
       ctx.fillText(txt,xx,by+12);
       ctx.textAlign="left";
     });
-    // where each finished trade ended: LONG TP / SHORT TP, TP1 + BE, SL
+    // where each finished trade ended: LONG TP / SHORT TP, TP1 + BE, SL (one tag per kind and candle: "SL ×2")
+    const ends=new Map();
     ev.forEach(e=>{
-      if(e.exitI==null||e.exitI<i0||e.exitI>=i1)return;
+      if(e.exitI==null||e.exitI<i0||e.exitI>=i1||!["TP2","TP3","BE","SL","TIME"].includes(e.result))return;
+      const k=e.exitI+e.result+e.dir;
+      if(ends.has(k))ends.get(k).n++;else ends.set(k,{e,n:1});
+    });
+    ends.forEach(({e,n})=>{
       const buy=e.dir>0;let txt,bg,yv,above;
       if(e.result==="TP2"||e.result==="TP3"){txt=buy?"LONG TP":"SHORT TP";bg="#A43DE8";yv=finalTP(e);above=buy;}
       else if(e.result==="BE"){txt="TP1 · BE";bg="#4C5566";yv=e.entry;above=buy;}
       else if(e.result==="SL"){txt="SL";bg="#F23645";yv=e.sl;above=!buy;}
-      else if(e.result==="TIME"){txt="TIME";bg="#4C5566";yv=e.entry;above=buy;}
-      else return;
+      else {txt="TIME";bg="#4C5566";yv=e.entry;above=buy;}
+      if(n>1)txt+=` ×${n}`;
       ctx.font="bold 10px Inter, Arial";
       const xx=x(e.exitI),tw=Math.round(ctx.measureText(txt).width)+14,th=17,yy=y(yv);
       const ty=above?yy-6-th:yy+6;
