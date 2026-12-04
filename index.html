@@ -1252,6 +1252,7 @@ function draw(){
     const ends=new Map();
     ev.forEach(e=>{
       if(e.exitI==null||e.exitI<i0||e.exitI>=i1||!["TP2","TP3","BE","SL","TIME"].includes(e.result))return;
+      if(e.tf&&TF_SEC[e.tf]<TF_SEC[S.tf])return;          // smaller-timeframe trades: their result shows on their own chart
       const k=e.exitI+e.result+e.dir;
       if(ends.has(k))ends.get(k).n++;else ends.set(k,{e,n:1});
     });
