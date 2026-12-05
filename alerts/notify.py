@@ -123,6 +123,8 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
                               min_adx=engine.own_adx(symbol, tf) if symbol else engine.OWN_TFS.get(tf))
     if symbol in [s for s, t in engine.VP_MARKETS if t == tf]:      # volume-profile breakouts (BTC 15m)
         ev += [{**e, "kind": "vp"} for e in engine.vp_signals(points, tf, H4=H4, D1=D1, cost=cost, closed=True)]
+    if symbol and (tf, "pb") in engine.SOURCES and engine.source_ok(symbol, tf, "pb") and h1:   # pullback: gold 5m, 15m
+        ev += [{**e, "kind": "pb"} for e in engine.pb_signals(points, tf, engine.build_htf(h1), H4=H4, cost=cost, closed=True)]
     if symbol and (tf, "lit") in engine.SOURCES and engine.source_ok(symbol, tf, "lit"):   # LIT: gold 1H
         lit, _ = engine.lit_signals(points, tf, None, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True)
         ev += [{**e, "kind": "lit"} for e in lit]
@@ -201,7 +203,7 @@ def message(symbol, tf, s, news):
     name = main.SYMBOLS[symbol]["name"]
     icon = "🟢" if s["side"] == "BUY" else "🔴"
     lines = [
-        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + {"vp": " · Volume profile", "lit": " · LIT (liquidity sweep)"}.get(s.get("kind"), ""),
+        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + {"vp": " · Volume profile", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(s.get("kind"), ""),
         f"Entry: {fmt(s['entry'])}",
         f"Stop loss: {fmt(s['sl'])}  (сүүлийн swing-ийн цаана, {fmt(s['risk'])}$)",
         f"TP1: {fmt(s['tps'][0])}  ({engine.TP1_R:g}R) → {part_text(engine.PART)} хааж, SL-ээ {fmt(s['entry'])} (entry) рүү зөө",
