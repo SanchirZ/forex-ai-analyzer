@@ -124,7 +124,7 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
     if symbol in [s for s, t in engine.VP_MARKETS if t == tf]:      # volume-profile breakouts (BTC 15m)
         ev += [{**e, "kind": "vp"} for e in engine.vp_signals(points, tf, H4=H4, D1=D1, cost=cost, closed=True)]
     if symbol and (tf, "pb") in engine.SOURCES and engine.source_ok(symbol, tf, "pb") and h1:   # pullback: gold 5m, 15m
-        ev += [{**e, "kind": "pb"} for e in engine.pb_signals(points, tf, engine.build_htf(h1), H4=H4, cost=cost, closed=True)]
+        ev += [{**e, "kind": "pb"} for e in engine.pb_signals(points, tf, engine.build_htf(h1), H4=H4, cost=cost, closed=True, D1=D1)]
     if symbol and (tf, "lit") in engine.SOURCES and engine.source_ok(symbol, tf, "lit"):   # LIT: gold 1H
         lit, _ = engine.lit_signals(points, tf, None, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True)
         ev += [{**e, "kind": "lit"} for e in lit]
