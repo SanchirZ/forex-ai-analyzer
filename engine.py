@@ -312,20 +312,21 @@ def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=
 
 
 # ------------------------------------------------------------------ pullback (gold 5m/15m)
-# Dec 5 2026: day-trade signals that do not wait for the daily trend. With the 1H trend (4H not
-# against it), a short dip on the chart: RSI(2) under PB_RSI for BUY (over 100 - PB_RSI for SELL);
-# structure stop, the usual exits, one trade at a time. Backtest (bt/scalp_rsi2b.py, gold, spread
-# 0.01% taken off): 5m (RSI2 < 5) 2024-26 1.5/day, stop hit 36%, +0.13R a trade, both halves
-# positive, still +0.06R at twice the spread; 15m (< 10) 2022-26 1.8/day, 35%, +0.08R, every year
-# from 2023 positive. Median trade 20 min (5m) / 50 min (15m), stop ~0.15% of price.
+# Dec 5 2026: more day-trade signals. With the daily and 1H trend (4H not against them), a short
+# dip on the chart: RSI(2) under PB_RSI for BUY (over 100 - PB_RSI for SELL); structure stop, the
+# usual exits, one trade at a time. Backtest (bt/scalp_rsi2b.py, bt/pb_guard.py, gold, spread
+# 0.01% taken off), 5m (RSI2 < 5) 2024-26 and 15m (< 10) 2022-26 together: 1.6/day, +0.10R a
+# trade, both halves positive, worst drawdown -19R; median trade 20 min (5m) / 50 min (15m), stop
+# ~0.15% of price. Without the daily trend: 2.5/day but drawdowns to -34R, and Dec 4 2026 had ten
+# stopped BUYs in a row while gold fell $110 against the daily trend, so the daily trend is required.
 # BTC lost money with it (-0.02 to -0.07R), so gold only.
 PB_RSI = {"5m": 5, "15m": 10}
 
 
-def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False):
-    """Pullback signals (see PB_RSI). H: 1H trend, H4: 4H trend (build_htf)."""
+def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
+    """Pullback signals (see PB_RSI). H: 1H trend, H4: 4H trend, D1: daily trend (build_htf)."""
     n = len(p)
-    if n < 60 or H is None or tf not in PB_RSI:
+    if n < 60 or H is None or D1 is None or tf not in PB_RSI:
         return []
     lo, sec = PB_RSI[tf], TF_SEC[tf]
     cl = [c["c"] for c in p]
@@ -339,7 +340,7 @@ def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False):
         if d == 0:
             continue
         h4 = htf_dir_at(t, H4) if H4 else 0
-        if h4 and h4 != d:
+        if (h4 and h4 != d) or htf_dir_at(t, D1) != d:
             continue
         if not (r2[i] < lo if d > 0 else r2[i] > 100 - lo):
             continue
@@ -700,16 +701,13 @@ def setup_state(points, tf, symbol, h1=None, h4=None, d1=None, last=None):
            "price": cl[i], "ema20": e20[i], "adx": None if ax[i] is None else round(ax[i], 1), "need_adx": None}
     if last and last.get("result") in ("open", "TP1"):
         res["stage"] = "open"
+    if not agree:
+        res["headline"] = "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+        return res
     pb = pb_state(points, tf, symbol, i, tc, h1, h4)
-    if pb:
+    if pb and pb["side"] == side:
         res["pb"] = pb
         checks.append({"ok": pb["ready"], "text": pb["text"]})
-    if not agree:
-        res["headline"] = ("Тренд зөрж байна: trend сигнал гарахгүй. " + pb["headline"]) if pb and pb["side"] else \
-            "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
-        if pb and pb["side"]:
-            res["side"] = pb["side"]
-        return res
     d = dd
     need = own_adx(symbol, tf)
     if need:
@@ -760,6 +758,10 @@ def setup_state(points, tf, symbol, h1=None, h4=None, d1=None, last=None):
         res["headline"] = f"{side} хөдөлгөөн явагдаж байна. Шинэ сигнал дараагийн pullback-ийн дараа: үнэ {pull} " + " / ".join(where[:2]) + " орчим очоод эргэхэд."
     else:
         res["headline"] = f"{side} талдаа. RSI {r[i]:.0f}: " + ("50–75" if d > 0 else "25–50") + f" болоход {side} сигнал гарч болно; хүлээ."
+    if res.get("pb") and res["stage"] != "open":       # gold 5m/15m: the pullback signal may come first
+        res["headline"] += " " + res["pb"]["headline"]
+        if res["pb"]["ready"]:
+            res["stage"] = "ready"
     return res
 
 
@@ -782,7 +784,7 @@ def pb_state(points, tf, symbol, i, tc, h1, h4):
             "text": f"PB {side}: 1H, 4H {'өсөх ↑' if d > 0 else 'буурах ↓'} · RSI(2) {r2:.0f} ({'<' if d > 0 else '>'}{lvl} болоход сигнал)",
             "headline": (f"⚠️ PB {side} ойрхон: үнэ бага зэрэг {'унаад' if d > 0 else 'өсөөд'} RSI(2) {lvl}-аас {'доош' if d > 0 else 'дээш'} орвол {tf} дээр {side} гарна."
                          if ready else
-                         f"Харин 1H, 4H {'өсөх' if d > 0 else 'буурах'} тул {tf} дээр PB {side} сигнал гарч болно: үнэ богино хугацаанд {'унаж' if d > 0 else 'өсөж'} RSI(2) {lvl}-аас {'доош' if d > 0 else 'дээш'} ороход (одоо {r2:.0f}).")}
+                         f"PB {side}: үнэ богино хугацаанд {'унаж' if d > 0 else 'өсөж'} RSI(2) {lvl}-аас {'доош' if d > 0 else 'дээш'} ороход {tf} дээр гарна (одоо {r2:.0f}).")}
 
 
 def chart_profile(points, tf):
@@ -911,8 +913,8 @@ HISTORY = {
     ("xau", "15m", "trend"): {"n": 367, "sl": 38, "be": 46, "tp2": 16, "avg": 0.06, "per_week": 1.7, "hours": 4},
     ("xau", "1h", "trend"): {"n": 607, "sl": 37, "be": 44, "tp2": 18, "avg": 0.14, "per_week": 1.9, "hours": 17},
     ("xau", "1h", "lit"): {"n": 123, "sl": 40, "be": 38, "tp2": 22, "avg": 0.18, "per_week": 0.4, "hours": 15},
-    ("xau", "5m", "pb"): {"n": 1118, "sl": 36, "be": 45, "tp2": 19, "avg": 0.12, "per_week": 9.7, "hours": 0.3},
-    ("xau", "15m", "pb"): {"n": 2635, "sl": 35, "be": 48, "tp2": 17, "avg": 0.08, "per_week": 12.0, "hours": 0.8},
+    ("xau", "5m", "pb"): {"n": 782, "sl": 35, "be": 45, "tp2": 20, "avg": 0.14, "per_week": 6.8, "hours": 0.3},
+    ("xau", "15m", "pb"): {"n": 1736, "sl": 36, "be": 47, "tp2": 17, "avg": 0.08, "per_week": 7.9, "hours": 1.0},
 }
 TF_LABEL = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D"}
 
@@ -966,7 +968,7 @@ def all_signals(symbol, data):
         elif kind == "vp":
             ev = vp_signals(p, tf, H4=H4, D1=D1, cost=cost)
         elif kind == "pb":
-            ev = pb_signals(p, tf, H1, H4=H4, cost=cost)
+            ev = pb_signals(p, tf, H1, H4=H4, cost=cost, D1=D1)
         else:
             ev, marks = lit_signals(p, tf, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
         strength = adx(p)
