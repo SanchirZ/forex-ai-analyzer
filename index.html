@@ -546,8 +546,9 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
         <li><span><b>BTC 15m</b> дээр volume profile-ийн сигнал (VP): өмнөх өдрийн value area-гаас их volume-тэй гарахад, өдрийн ба H4 трендийн дагуу.</span></li>
-        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь timeframe-ийг бичсэн (BUY 5m, SELL 1H, BUY LIT 1H). 4H сигнал гаргахгүй: stop нь хэт том, day trade-д тохирохгүй. Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
-        <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
+        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь timeframe-ийг бичсэн (BUY 5m, SELL 1H, BUY LIT 1H). 4H сигнал гаргахгүй: stop нь хэт том, day trade-д тохирохгүй.</span></li>
+        <li><span><b>PB (pullback, алт 5m/15m)</b>: 1H, 4H тренд нэг чиглэлтэй үед үнэ богино хугацаанд эсрэгээрээ ухрахад (RSI(2) 5m дээр 5-аас, 15m дээр 10-аас доош/дээш) тренд рүүгээ орно. Өдрийн трендийг хүлээхгүй тул илүү олон гарна (өдөрт 3 орчим), арилжаа 20–50 минутад хаагдаж, stop нь жижиг. Брокерын spread $0.40-оос их бол ашиг нь бага болно. Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
+        <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй (PB нь зөвхөн 1H, 4H-ийн чиглэлийг дагана).</span></li>
         <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
         <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
         <li><span>USD томоохон мэдээний <b>±30 минутад</b> арилжаа нээхгүй.</span></li>
@@ -640,7 +641,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H сигнал (day trade)","Бүх timeframe-ийн сигнал аль ч график дээр нэг дор","Entry, Stop loss, TP1, TP2 түвшин","Trend, volume profile (BTC), LIT (алт) сигнал","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H сигнал (day trade)","Бүх timeframe-ийн сигнал аль ч график дээр нэг дор","Entry, Stop loss, TP1, TP2 түвшин","Trend, volume profile (BTC), LIT ба pullback (алт) сигнал","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
 const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
@@ -808,7 +809,7 @@ function renderSigStats(){
 
 /* ---------- Trade plan (where price is expected to go) ---------- */
 // name of a signal's source on its label: "5m", "1H", "VP", "LIT 4H"
-function sigLabel(e){const tf=e.tf?(e.tf==="1h"||e.tf==="4h"?e.tf.toUpperCase():e.tf):"";return e.kind==="vp"?"VP":e.kind==="lit"?"LIT "+tf:tf;}
+function sigLabel(e){const tf=e.tf?(e.tf==="1h"||e.tf==="4h"?e.tf.toUpperCase():e.tf):"";return e.kind==="vp"?"VP":e.kind==="lit"?"LIT "+tf:e.kind==="pb"?"PB "+tf:tf;}
 // the newest trade that is still running (any timeframe), or null
 function openSignal(){const ev=S.sigEvents||[];for(let k=ev.length-1;k>=0;k--)if(ev[k].result==="open"||ev[k].result==="TP1")return ev[k];return null;}
 function newsNear(ts,win=1800){return S.news.find(ev=>Math.abs(ev.time-ts)<=win)||null;}
@@ -874,7 +875,7 @@ function renderPlan(){
     html+=`</div><div class="tip">TP1-д ${partWord()} хааж SL-ийг entry рүү зөө. Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
   }
   if(p.hist){const h=p.hist;
-    html+=`<div class="tip">Түүхэнд ийм ${esc(p.src)} сигналын 100-аас <b class="neg">${h.sl}</b> нь stop-д хүрсэн, <b>${h.be}</b> нь TP1 аваад entry дээр хаагдсан, <b class="pos">${h.tp2}</b> нь TP2 хүрсэн. Дунджаар ${h.avg>=0?"+":""}${fmt(h.avg,2)}R, ихэвчлэн ${h.hours} цагийн дотор хаагддаг.</div>`;}
+    html+=`<div class="tip">Түүхэнд ийм ${esc(p.src)} сигналын 100-аас <b class="neg">${h.sl}</b> нь stop-д хүрсэн, <b>${h.be}</b> нь TP1 аваад entry дээр хаагдсан, <b class="pos">${h.tp2}</b> нь TP2 хүрсэн. Дунджаар ${h.avg>=0?"+":""}${fmt(h.avg,2)}R, ихэвчлэн ${h.hours<1?Math.round(h.hours*60)+" минутын":h.hours+" цагийн"} дотор хаагддаг.</div>`;}
   html+=`<div class="tip">Сигнал: ${esc(when)} · ${p.tp1Hit?"TP1 авсан, stop entry дээр":"нээлттэй"}`+
     (rNow!=null?` · одоогийн үнэ entry-ээс <b class="${rNow>=0?"pos":"neg"}">${rNow>=0?"+":""}${fmt(rNow,2)}R</b>`:"")+`</div>`;
   if(!p.tp1Hit&&rNow!=null&&rNow>0.3)html+=`<div class="warn">Үнэ entry-ээс ${fmt(rNow,2)}R холдсон. Одоо орвол stop илүү хол, ашиг бага болно: буцаж ойртохыг хүлээх нь дээр.</div>`;
@@ -996,13 +997,25 @@ function draw(){
   // high-impact USD news
   if(S.smcShow.news&&S.news.length){
     ctx.font="600 10px Inter, Arial";
+    // news on one candle share a line and a label ("⚠ 3 мэдээ"); labels that would overlap go a row lower
+    const bySlot=new Map();
     S.news.forEach(ev=>{
       const slot=slotAt(ev.time,secTF);
       if(slot<startSlot||slot>endSlot)return;
-      const xx=Math.round(x(slot))+.5;
+      if(!bySlot.has(slot))bySlot.set(slot,[]);
+      bySlot.get(slot).push(ev);
+    });
+    const rowEnd=[-1e9,-1e9,-1e9];
+    [...bySlot.keys()].sort((a,b)=>a-b).forEach(slot=>{
+      const evs=bySlot.get(slot),xx=Math.round(x(slot))+.5;
       ctx.strokeStyle="rgba(255,152,0,.5)";ctx.setLineDash([3,3]);
       ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,top+plotH);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle="#FF9800";ctx.fillText("⚠ "+ev.title.slice(0,18),xx+4,top+32);
+      const txt=evs.length>1?`⚠ ${evs.length} мэдээ`:"⚠ "+evs[0].title.slice(0,18);
+      const w=ctx.measureText(txt).width;
+      const row=rowEnd.findIndex(r=>xx+4>r+6);
+      if(row<0)return;                                   // no room: the dashed line still marks it
+      rowEnd[row]=xx+4+w;
+      ctx.fillStyle="#FF9800";ctx.fillText(txt,xx+4,top+32+row*13);
     });
   }
 
@@ -1224,7 +1237,7 @@ function draw(){
     }
     // labels on candles, each with its timeframe ("BUY 5m", "SELL 1H", "BUY VP", "SELL LIT 4H"); signals of
     // one side on one candle (smaller timeframes on a bigger chart) share a label: "SELL 5m·15m·VP"
-    const groups=new Map(),ord=["5m","15m","VP","1H","LIT 1H","4H","LIT 4H"];
+    const groups=new Map(),ord=["PB 5m","5m","PB 15m","15m","VP","1H","LIT 1H"];
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const k=e.i+(e.side==="BUY"?"b":"s");

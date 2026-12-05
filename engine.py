@@ -59,7 +59,7 @@ def own_adx(symbol, tf):
 VP_MARKETS = {("btc", "15m")}
 VP_STEP_BP = 5                            # profile row height: 5 basis points of the day's open
 VP_VALUE_AREA = 0.70
-EDGE = {"trend": ("btc", "xau"), "lit": ("xau",), "london": ()}   # markets with a backtested edge
+EDGE = {"trend": ("btc", "xau"), "lit": ("xau",), "london": (), "pb": ("xau",)}   # markets with a backtested edge
 CHASE_ATR = 1.25                                  # max distance of the entry from EMA20, in ATR
 COST = {"xau": 0.35, "btc": 25.0, "eur": 0.0001}        # spread paid on every trade, in price units
 COST_PCT = {"btc": 0.0003, "xau": 0.0001}   # ... as a share of the price (the backtest's spreads)
@@ -307,6 +307,51 @@ def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=
         mt = manage_trade(p, i, d, entry, sl, tps)
         busy_until = mt["exit"]
         ev.append({"i": i, "side": side, "dir": d, "entry": entry, "sl": sl, "tps": tps,
+                   "result": mt["result"], "r": mt["r"], "exit": mt["exit"]})
+    return ev
+
+
+# ------------------------------------------------------------------ pullback (gold 5m/15m)
+# Dec 5 2026: day-trade signals that do not wait for the daily trend. With the 1H trend (4H not
+# against it), a short dip on the chart: RSI(2) under PB_RSI for BUY (over 100 - PB_RSI for SELL);
+# structure stop, the usual exits, one trade at a time. Backtest (bt/scalp_rsi2b.py, gold, spread
+# 0.01% taken off): 5m (RSI2 < 5) 2024-26 1.5/day, stop hit 36%, +0.13R a trade, both halves
+# positive, still +0.06R at twice the spread; 15m (< 10) 2022-26 1.8/day, 35%, +0.08R, every year
+# from 2023 positive. Median trade 20 min (5m) / 50 min (15m), stop ~0.15% of price.
+# BTC lost money with it (-0.02 to -0.07R), so gold only.
+PB_RSI = {"5m": 5, "15m": 10}
+
+
+def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False):
+    """Pullback signals (see PB_RSI). H: 1H trend, H4: 4H trend (build_htf)."""
+    n = len(p)
+    if n < 60 or H is None or tf not in PB_RSI:
+        return []
+    lo, sec = PB_RSI[tf], TF_SEC[tf]
+    cl = [c["c"] for c in p]
+    r2, at = rsi(cl, 2), atr(p)
+    ev, busy = [], -1
+    for i in range(60, n if closed else n - 1):     # closed candles only
+        if i <= busy or r2[i] is None or at[i] is None:
+            continue
+        t = p[i]["t"] + sec
+        d = htf_dir_at(t, H)
+        if d == 0:
+            continue
+        h4 = htf_dir_at(t, H4) if H4 else 0
+        if h4 and h4 != d:
+            continue
+        if not (r2[i] < lo if d > 0 else r2[i] > 100 - lo):
+            continue
+        entry = cl[i]
+        sl = structure_stop(p, i, d, at[i])
+        risk = abs(entry - sl)
+        if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * cost):
+            continue
+        tps = targets(entry, d, risk)
+        mt = manage_trade(p, i, d, entry, sl, tps)
+        busy = mt["exit"]
+        ev.append({"i": i, "side": "BUY" if d > 0 else "SELL", "dir": d, "entry": entry, "sl": sl, "tps": tps,
                    "result": mt["result"], "r": mt["r"], "exit": mt["exit"]})
     return ev
 
@@ -655,8 +700,15 @@ def setup_state(points, tf, symbol, h1=None, h4=None, d1=None, last=None):
            "price": cl[i], "ema20": e20[i], "adx": None if ax[i] is None else round(ax[i], 1), "need_adx": None}
     if last and last.get("result") in ("open", "TP1"):
         res["stage"] = "open"
+    pb = pb_state(points, tf, symbol, i, tc, h1, h4)
+    if pb:
+        res["pb"] = pb
+        checks.append({"ok": pb["ready"], "text": pb["text"]})
     if not agree:
-        res["headline"] = "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+        res["headline"] = ("Тренд зөрж байна: trend сигнал гарахгүй. " + pb["headline"]) if pb and pb["side"] else \
+            "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+        if pb and pb["side"]:
+            res["side"] = pb["side"]
         return res
     d = dd
     need = own_adx(symbol, tf)
@@ -709,6 +761,28 @@ def setup_state(points, tf, symbol, h1=None, h4=None, d1=None, last=None):
     else:
         res["headline"] = f"{side} талдаа. RSI {r[i]:.0f}: " + ("50–75" if d > 0 else "25–50") + f" болоход {side} сигнал гарч болно; хүлээ."
     return res
+
+
+def pb_state(points, tf, symbol, i, tc, h1, h4):
+    """Heads-up for the pullback signal (PB_RSI): which way it can come and how far RSI(2) is."""
+    if tf not in PB_RSI or not source_ok(symbol, tf, "pb") or not h1:
+        return None
+    H1, H4 = build_htf(h1), build_htf(h4, 14400) if h4 else None
+    d = htf_dir_at(tc, H1)
+    h = htf_dir_at(tc, H4) if H4 else 0
+    r2 = rsi([c["c"] for c in points], 2)[i]
+    if d == 0 or (h and h != d) or r2 is None:
+        return {"side": None, "ready": False, "headline": "",
+                "text": "PB: 1H, 4H тренд зөрж байна, pullback сигнал гарахгүй"}
+    lo = PB_RSI[tf]
+    side = "BUY" if d > 0 else "SELL"
+    lvl = lo if d > 0 else 100 - lo
+    ready = (r2 < lo + 15) if d > 0 else (r2 > 85 - lo)
+    return {"side": side, "ready": ready, "rsi2": round(r2), "level": lvl,
+            "text": f"PB {side}: 1H, 4H {'өсөх ↑' if d > 0 else 'буурах ↓'} · RSI(2) {r2:.0f} ({'<' if d > 0 else '>'}{lvl} болоход сигнал)",
+            "headline": (f"⚠️ PB {side} ойрхон: үнэ бага зэрэг {'унаад' if d > 0 else 'өсөөд'} RSI(2) {lvl}-аас {'доош' if d > 0 else 'дээш'} орвол {tf} дээр {side} гарна."
+                         if ready else
+                         f"Харин 1H, 4H {'өсөх' if d > 0 else 'буурах'} тул {tf} дээр PB {side} сигнал гарч болно: үнэ богино хугацаанд {'унаж' if d > 0 else 'өсөж'} RSI(2) {lvl}-аас {'доош' if d > 0 else 'дээш'} ороход (одоо {r2:.0f}).")}
 
 
 def chart_profile(points, tf):
@@ -821,7 +895,8 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
 # journal and the backtests do), so a signal has the same levels and result on every chart.
 # Dec 5 2026 (day trading): 5m, 15m and 1H only; 4H signals (stops of 3-8%) are no longer shown,
 # the 4H trend is still one of the filters.
-SOURCES = (("5m", "trend"), ("15m", "trend"), ("15m", "vp"), ("1h", "trend"), ("1h", "lit"))
+SOURCES = (("5m", "trend"), ("5m", "pb"), ("15m", "trend"), ("15m", "pb"), ("15m", "vp"), ("1h", "trend"),
+           ("1h", "lit"))
 SOURCE_TFS = ("5m", "15m", "1h", "4h")         # candles fetched: the 4H ones for the filter
 # How each kind of signal did over the whole history (research: bt/daytrade.py, production rules,
 # spread taken off; BTC 5m since 2024, 15m 2022, 1H 2015; gold 5m 2024, 15m 2022, 1H 2020):
@@ -836,6 +911,8 @@ HISTORY = {
     ("xau", "15m", "trend"): {"n": 367, "sl": 38, "be": 46, "tp2": 16, "avg": 0.06, "per_week": 1.7, "hours": 4},
     ("xau", "1h", "trend"): {"n": 607, "sl": 37, "be": 44, "tp2": 18, "avg": 0.14, "per_week": 1.9, "hours": 17},
     ("xau", "1h", "lit"): {"n": 123, "sl": 40, "be": 38, "tp2": 22, "avg": 0.18, "per_week": 0.4, "hours": 15},
+    ("xau", "5m", "pb"): {"n": 1118, "sl": 36, "be": 45, "tp2": 19, "avg": 0.12, "per_week": 9.7, "hours": 0.3},
+    ("xau", "15m", "pb"): {"n": 2635, "sl": 35, "be": 48, "tp2": 17, "avg": 0.08, "per_week": 12.0, "hours": 0.8},
 }
 TF_LABEL = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D"}
 
@@ -850,7 +927,7 @@ def source_ok(symbol, tf, kind):
 
 
 def source_label(tf, kind):
-    return {"trend": TF_LABEL[tf], "vp": "VP", "lit": "LIT " + TF_LABEL[tf]}[kind]
+    return {"trend": TF_LABEL[tf], "vp": "VP", "lit": "LIT " + TF_LABEL[tf], "pb": "PB " + TF_LABEL[tf]}[kind]
 
 
 def source_labels(symbol):
@@ -888,6 +965,8 @@ def all_signals(symbol, data):
                                min_adx=own_adx(symbol, tf))
         elif kind == "vp":
             ev = vp_signals(p, tf, H4=H4, D1=D1, cost=cost)
+        elif kind == "pb":
+            ev = pb_signals(p, tf, H1, H4=H4, cost=cost)
         else:
             ev, marks = lit_signals(p, tf, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
         strength = adx(p)

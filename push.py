@@ -131,6 +131,8 @@ def message(sym, e):
         body += " · Volume profile"
     elif kind == "lit":
         body += " · LIT"
+    elif kind == "pb":
+        body += " · Pullback (богино арилжаа)"
     return {"title": title, "body": body, "tag": f"{sym}-{e['tf']}-{e['t']}" + ("" if kind == "trend" else f"-{kind}"),
             "url": f"{SITE}?sym={sym}&tf={e['tf']}"}
 
@@ -187,7 +189,7 @@ def check(signals_for, now=None):
         except Exception as exc:
             print(f"push: {sym} {tf} skipped: {type(exc).__name__}: {exc}")
             continue
-        own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "lit")]
+        own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "lit", "pb")]
         record(sym, tf, own)
         newest = max([e["t"] for e in own], default=last.get(key, 0))
         fresh = [e for e in own if e["t"] > last.get(key, 0)
