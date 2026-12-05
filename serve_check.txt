@@ -1,23 +1,23 @@
-DEPLOYED /health 00:58:01 200 {"status":"healthy","version":"2026.12.05-daytrade"}
-DEPLOYED /candles?symbol=btc&interval=5m 200 0.7s {"symbol":"BTCUSD","timeframe":"5m","points":[{"t":1796372400,"l":50010.0,"h":50492.96,"o":50382.49,"c":50297.92,"v":221.69844534},{"t":1796372700,"l"
-DEPLOYED /candles?symbol=xau&interval=1h 200 5.4s {"symbol":"XAUUSD","timeframe":"1h","points":[{"t":1795525200,"o":3657.029759964577,"h":3658.9171159427005,"l":3636.975341095422,"c":3636.975341095422
-DEPLOYED /price?symbol=xau 200 0.7s {"symbol":"XAUUSD","price":3795.15,"currency":"USD","source":"COMEX→spot","price_as_of":"2026-12-05T00:58:08.479484+00:00"}
-DEPLOYED /signals?symbol=btc&interval=5m 401 0.2s {"detail":"BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана."}
-LOCAL /health 200 {"status":"healthy","version":"2026.12.05-daytrade"}
-LOCAL /candles?symbol=btc&interval=5m 200 {"symbol":"BTCUSD","timeframe":"5m","points":[{"t":1796372400,"l":50010.0,"h":50492.96,"o":50382.49,"c":50297.92,"v":221.69844534},{"t":1796372700,"l":50008.0,"h":50363.3,"o":50297.91,"c":50067.54,"v"
-LOCAL /candles?symbol=xau&interval=1h 200 {"symbol":"XAUUSD","timeframe":"1h","points":[{"t":1795525200,"o":3657.029759964577,"h":3658.9171159427005,"l":3636.975341095422,"c":3636.975341095422,"v":29.42527},{"t":1795528800,"o":3635.2797485589
+DEPLOYED /health 09:10:02 200 {"status":"healthy","version":"2026.12.05-pullback2"}
+DEPLOYED /candles?symbol=btc&interval=5m 200 1.2s {"symbol":"BTCUSD","timeframe":"5m","points":[{"t":1796401800,"l":50523.11,"h":51020.63,"o":50964.45,"c":50656.86,"v":255.87850509},{"t":1796402100,"l
+DEPLOYED /candles?symbol=xau&interval=1h 200 1.5s {"symbol":"XAUUSD","timeframe":"1h","points":[{"t":1795525200,"o":3666.1946371907175,"h":3668.0867230690487,"l":3646.089959970157,"c":3646.08995997015
+DEPLOYED /price?symbol=xau 200 0.4s {"symbol":"XAUUSD","price":3795.15,"currency":"USD","source":"COMEX→spot","price_as_of":"2026-12-05T09:10:05.882814+00:00"}
+DEPLOYED /signals?symbol=btc&interval=5m 401 0.8s {"detail":"BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана."}
+LOCAL /health 200 {"status":"healthy","version":"2026.12.05-pullback2"}
+LOCAL /candles?symbol=btc&interval=5m 200 {"symbol":"BTCUSD","timeframe":"5m","points":[{"t":1796401800,"l":50523.11,"h":51020.63,"o":50964.45,"c":50656.86,"v":255.87850509},{"t":1796402100,"l":50565.62,"h":50845.77,"o":50654.93,"c":50605.1,"
+LOCAL /candles?symbol=xau&interval=1h 200 {"symbol":"XAUUSD","timeframe":"1h","points":[{"t":1795525200,"o":3666.1946371907175,"h":3668.0867230690487,"l":3646.089959970157,"c":3646.089959970157,"v":29.42527},{"t":1795528800,"o":3644.390118111
 LOCAL /signals?symbol=btc&interval=5m 401 {"detail":"BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана."}
 SERVER LOG:
-INFO:     Started server process [2404]
+INFO:     Started server process [2254]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-INFO:     127.0.0.1:58256 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58260 - "GET /candles?symbol=btc&interval=5m HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59850 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59864 - "GET /candles?symbol=btc&interval=5m HTTP/1.1" 200 OK
 xau 1h: futures feed failed (ValueError: no spot/futures basis yet), using PAXG
-INFO:     127.0.0.1:58264 - "GET /candles?symbol=xau&interval=1h HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58266 - "GET /signals?symbol=btc&interval=5m HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:59880 - "GET /candles?symbol=xau&interval=1h HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59884 - "GET /signals?symbol=btc&interval=5m HTTP/1.1" 401 Unauthorized
 INFO:     Shutting down
 INFO:     Waiting for application shutdown.
 INFO:     Application shutdown complete.
-INFO:     Finished server process [2404]
+INFO:     Finished server process [2254]
