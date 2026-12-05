@@ -996,13 +996,25 @@ function draw(){
   // high-impact USD news
   if(S.smcShow.news&&S.news.length){
     ctx.font="600 10px Inter, Arial";
+    // news on one candle share a line and a label ("⚠ 3 мэдээ"); labels that would overlap go a row lower
+    const bySlot=new Map();
     S.news.forEach(ev=>{
       const slot=slotAt(ev.time,secTF);
       if(slot<startSlot||slot>endSlot)return;
-      const xx=Math.round(x(slot))+.5;
+      if(!bySlot.has(slot))bySlot.set(slot,[]);
+      bySlot.get(slot).push(ev);
+    });
+    const rowEnd=[-1e9,-1e9,-1e9];
+    [...bySlot.keys()].sort((a,b)=>a-b).forEach(slot=>{
+      const evs=bySlot.get(slot),xx=Math.round(x(slot))+.5;
       ctx.strokeStyle="rgba(255,152,0,.5)";ctx.setLineDash([3,3]);
       ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,top+plotH);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle="#FF9800";ctx.fillText("⚠ "+ev.title.slice(0,18),xx+4,top+32);
+      const txt=evs.length>1?`⚠ ${evs.length} мэдээ`:"⚠ "+evs[0].title.slice(0,18);
+      const w=ctx.measureText(txt).width;
+      const row=rowEnd.findIndex(r=>xx+4>r+6);
+      if(row<0)return;                                   // no room: the dashed line still marks it
+      rowEnd[row]=xx+4+w;
+      ctx.fillStyle="#FF9800";ctx.fillText(txt,xx+4,top+32+row*13);
     });
   }
 
