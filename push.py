@@ -19,15 +19,59 @@ screen, desktop), for logged-in users with an active plan.
 import base64
 import hashlib
 import json
+import os
 import secrets
 import threading
 import time
+
+import requests
 
 import accounts
 import engine
 
 MARKETS = [(s, tf) for s in ("xau", "btc", "eur") for tf in ("5m", "15m", "1h")]   # no 4H signals (day trading)
 CHECK_EVERY = 60
+SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
+NAMES = {"xau": "XAUUSD", "btc": "BTCUSD", "eur": "EURUSD"}
+
+
+# ---------------------------------------------------------------- Telegram from the server
+# Dec 5 2026: GitHub runs the alerts job only every few hours, too late for 20-60 minute trades.
+# When TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set on the server, this checker sends every
+# new signal (as Premium sees it) to that chat within a minute of the candle close, and the
+# GitHub job stops sending (it sees "telegram": true on /health) and only keeps the journal.
+def telegram_on():
+    return bool(os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"))
+
+
+def telegram(sym, e):
+    if not telegram_on():
+        return False
+    f = lambda v: f"{v:,.2f}"                          # noqa: E731
+    kind = e.get("kind", "trend")
+    risk = abs(e["entry"] - e["sl"])
+    part = "1/3" if abs(engine.PART - 1 / 3) < 1e-6 else f"{engine.PART:.0%}"
+    lines = [f"{'🟢' if e['dir'] > 0 else '🔴'} <b>{NAMES[sym]} {engine.source_label(e['tf'], kind)} {e['side']}</b>"
+             + {"vp": " · Volume profile", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(kind, ""),
+             f"Entry: <b>{f(e['entry'])}</b>",
+             f"Stop loss: {f(e['sl'])}  ({f(risk)}$)",
+             f"TP1: {f(e['tps'][0])}  ({engine.TP1_R:g}R) → {part}-ийг хааж, SL-ээ {f(e['entry'])} (entry) рүү зөө",
+             f"TP2: {f(e['tps'][2])}  ({engine.TP2_R:g}R) → үлдсэнийг хаа"]
+    h = engine.HISTORY.get((sym, e["tf"], kind))
+    if h:
+        dur = f"{round(h['hours'] * 60)} минут" if h["hours"] < 1 else f"{h['hours']:g} цаг"
+        lines.append(f"Түүхэнд 100-аас {h['sl']} нь SL, {h['be']} нь TP1→entry, {h['tp2']} нь TP2 · ихэвчлэн {dur}")
+    lines += [f"\nЛотоо сайтын тооцоолуураар:\n{SITE}", "<i>Сигнал баталгаа биш. Stop loss-оо заавал тавина.</i>"]
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{os.getenv('TELEGRAM_BOT_TOKEN')}/sendMessage",
+                          json={"chat_id": os.getenv("TELEGRAM_CHAT_ID"), "text": "\n".join(lines),
+                                "parse_mode": "HTML", "disable_web_page_preview": True}, timeout=20)
+        if not r.ok:
+            print("push: Telegram error", r.status_code, r.text[:200])
+        return r.ok
+    except requests.RequestException as exc:
+        print("push: Telegram error", type(exc).__name__)
+        return False
 NAMES = {"xau": "XAUUSD", "btc": "BTCUSD", "eur": "EURUSD"}
 DP = {"xau": 2, "btc": 2, "eur": 5}
 SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
@@ -199,6 +243,7 @@ def check(signals_for, now=None):
             continue                                   # start from now: no old signals
         for e in fresh:
             payload = message(sym, e)
+            telegram(sym, e)
             for d in subs:
                 if sym not in d.get("syms", []) or tf not in d.get("tfs", []):
                     continue

@@ -220,9 +220,27 @@ def message(symbol, tf, s, news):
     return "\n".join(lines)
 
 
+_SERVER_TG = None
+
+
+def server_sends_telegram():
+    """The website's server sends the Telegram alerts itself within a minute (push.telegram):
+    then this job only keeps the journal, so no alert comes twice."""
+    global _SERVER_TG
+    if _SERVER_TG is None:
+        try:
+            _SERVER_TG = bool(requests.get("https://forex-ai-analyzer-3.onrender.com/health", timeout=60).json().get("telegram"))
+        except Exception:
+            _SERVER_TG = False
+    return _SERVER_TG
+
+
 def send(text):
     if os.getenv("ALERT_DRY_RUN") == "1":
         print("DRY RUN:\n" + text)
+        return True
+    if server_sends_telegram():
+        print("Telegram: the website's server sends the alerts now; not sent from here")
         return True
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat = os.getenv("TELEGRAM_CHAT_ID")
