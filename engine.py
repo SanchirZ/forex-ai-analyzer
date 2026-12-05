@@ -819,9 +819,24 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
 # signal of its market (trend 5m/15m/1H/4H, volume profile BTC 15m, LIT 1H/4H on gold), drawn on
 # the chart candle where it was given and followed on its own timeframe's candles (as the alerts
 # journal and the backtests do), so a signal has the same levels and result on every chart.
-SOURCES = (("5m", "trend"), ("15m", "trend"), ("15m", "vp"), ("1h", "trend"), ("1h", "lit"),
-           ("4h", "trend"), ("4h", "lit"))
-SOURCE_TFS = ("5m", "15m", "1h", "4h")
+# Dec 5 2026 (day trading): 5m, 15m and 1H only; 4H signals (stops of 3-8%) are no longer shown,
+# the 4H trend is still one of the filters.
+SOURCES = (("5m", "trend"), ("15m", "trend"), ("15m", "vp"), ("1h", "trend"), ("1h", "lit"))
+SOURCE_TFS = ("5m", "15m", "1h", "4h")         # candles fetched: the 4H ones for the filter
+# How each kind of signal did over the whole history (research: bt/daytrade.py, production rules,
+# spread taken off; BTC 5m since 2024, 15m 2022, 1H 2015; gold 5m 2024, 15m 2022, 1H 2020):
+# % of signals that hit the stop / TP1 then entry / TP2, average R per signal, signals per week,
+# median hours until closed.
+HISTORY = {
+    ("btc", "5m", "trend"): {"n": 427, "sl": 37, "be": 48, "tp2": 15, "avg": 0.03, "per_week": 3.8, "hours": 2},
+    ("btc", "15m", "trend"): {"n": 185, "sl": 37, "be": 45, "tp2": 17, "avg": 0.09, "per_week": 0.9, "hours": 4},
+    ("btc", "15m", "vp"): {"n": 391, "sl": 39, "be": 42, "tp2": 19, "avg": 0.10, "per_week": 1.8, "hours": 4},
+    ("btc", "1h", "trend"): {"n": 1239, "sl": 38, "be": 38, "tp2": 24, "avg": 0.22, "per_week": 2.1, "hours": 14},
+    ("xau", "5m", "trend"): {"n": 326, "sl": 39, "be": 45, "tp2": 16, "avg": 0.05, "per_week": 2.9, "hours": 1},
+    ("xau", "15m", "trend"): {"n": 367, "sl": 38, "be": 46, "tp2": 16, "avg": 0.06, "per_week": 1.7, "hours": 4},
+    ("xau", "1h", "trend"): {"n": 607, "sl": 37, "be": 44, "tp2": 18, "avg": 0.14, "per_week": 1.9, "hours": 17},
+    ("xau", "1h", "lit"): {"n": 123, "sl": 40, "be": 38, "tp2": 22, "avg": 0.18, "per_week": 0.4, "hours": 15},
+}
 TF_LABEL = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D"}
 
 
@@ -834,13 +849,19 @@ def source_ok(symbol, tf, kind):
     return kind != "trend" or tf not in OWN_TFS or own_adx(symbol, tf) is not None
 
 
+def source_label(tf, kind):
+    return {"trend": TF_LABEL[tf], "vp": "VP", "lit": "LIT " + TF_LABEL[tf]}[kind]
+
+
 def source_labels(symbol):
     """Short names of the signals a market gets, for the chart: ["5m", "15m", "VP", "1H", ...]."""
-    out = []
-    for tf, kind in SOURCES:
-        if source_ok(symbol, tf, kind):
-            out.append({"trend": TF_LABEL[tf], "vp": "VP", "lit": "LIT " + TF_LABEL[tf]}[kind])
-    return out
+    return [source_label(tf, kind) for tf, kind in SOURCES if source_ok(symbol, tf, kind)]
+
+
+def history(symbol):
+    """HISTORY of a market's signals by label: {"5m": {...}, "VP": {...}}."""
+    return {source_label(tf, kind): HISTORY[symbol, tf, kind] for tf, kind in SOURCES
+            if source_ok(symbol, tf, kind) and (symbol, tf, kind) in HISTORY}
 
 
 def all_signals(symbol, data):
@@ -944,7 +965,7 @@ def compute_all(points, tf, symbol, sigs, share=1.0, h1=None, h4=None, d1=None, 
         return {**base, "note": NOTES["eur"] if symbol == "eur" else "Энэ зах зээл дээр сигнал гаргахгүй."}
     ev, marks = chart_signals(sigs, points, tf, symbol, share)
     res = {**base, "events": ev, "marks": marks, "stats": stats(ev, cost), "note": None,
-           "vp": "VP" in base["sources"], "profile": chart_profile(points, tf)}
+           "vp": "VP" in base["sources"], "profile": chart_profile(points, tf), "history": history(symbol)}
     if heads_up and tf in SOURCE_TF:                   # 1m-4h: heads-up before the next signal
         try:
             res["setup"] = setup_state(points, tf, symbol, h1=h1, h4=h4, d1=d1, last=ev[-1] if ev else None)

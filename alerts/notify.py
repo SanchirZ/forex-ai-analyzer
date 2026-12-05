@@ -10,7 +10,8 @@ website's own trend signals (engine.trend_signals), so alerts and chart agree:
 
   markets : BTCUSD and XAUUSD on 5m, 15m, 1H and 4H; 5m/15m only in a trending
             market (ADX >= 25 on the chart, engine.OWN_TFS), as on the website; plus the
-            volume-profile breakouts (BTC 15m) and LIT (gold 1H, 4H), every signal the site shows
+            volume-profile breakouts (BTC 15m) and LIT (gold 1H), every signal the site shows
+            (no 4H since Dec 5 2026: day trading)
   signal  : EMA20/EMA50 trend + MACD(12,26,9) + RSI(14) agree, on the
             closed candle where all three first agree
   filter  : the daily trend (and the H4 trend for 1H) must agree, the close
@@ -47,8 +48,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import main  # noqa: E402
 import engine  # noqa: E402
 
-WATCH = [("btc", "5m"), ("btc", "15m"), ("btc", "1h"), ("btc", "4h"),
-         ("xau", "5m"), ("xau", "15m"), ("xau", "1h"), ("xau", "4h")]
+# day trading (Dec 5 2026): no new 4H signals; open 4H entries are still followed to the end
+WATCH = [("btc", "5m"), ("btc", "15m"), ("btc", "1h"),
+         ("xau", "5m"), ("xau", "15m"), ("xau", "1h")]
 RULES = 2                                    # journal entries carry the rule set they were made with
 TF_SECONDS = engine.TF_SEC
 COST = engine.COST                           # approx. spread per trade, in price units (as the chart)
@@ -121,7 +123,7 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
                               min_adx=engine.own_adx(symbol, tf) if symbol else engine.OWN_TFS.get(tf))
     if symbol in [s for s, t in engine.VP_MARKETS if t == tf]:      # volume-profile breakouts (BTC 15m)
         ev += [{**e, "kind": "vp"} for e in engine.vp_signals(points, tf, H4=H4, D1=D1, cost=cost, closed=True)]
-    if symbol and (tf, "lit") in engine.SOURCES and engine.source_ok(symbol, tf, "lit"):   # LIT: gold 1H, 4H
+    if symbol and (tf, "lit") in engine.SOURCES and engine.source_ok(symbol, tf, "lit"):   # LIT: gold 1H
         lit, _ = engine.lit_signals(points, tf, None, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True)
         ev += [{**e, "kind": "lit"} for e in lit]
     r = engine.rsi([c["c"] for c in points])

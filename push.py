@@ -26,7 +26,7 @@ import time
 import accounts
 import engine
 
-MARKETS = [(s, tf) for s in ("xau", "btc", "eur") for tf in ("5m", "15m", "1h", "4h")]
+MARKETS = [(s, tf) for s in ("xau", "btc", "eur") for tf in ("5m", "15m", "1h")]   # no 4H signals (day trading)
 CHECK_EVERY = 60
 NAMES = {"xau": "XAUUSD", "btc": "BTCUSD", "eur": "EURUSD"}
 DP = {"xau": 2, "btc": 2, "eur": 5}
