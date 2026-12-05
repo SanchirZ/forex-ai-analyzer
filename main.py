@@ -54,7 +54,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.05-pullback2"
+APP_VERSION = "2026.12.05-fast-alerts"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -596,7 +596,7 @@ def news():
 
 @app.get("/health")
 async def health():                                  # async: answers even when every worker thread is busy
-    return {"status": "healthy", "version": APP_VERSION}
+    return {"status": "healthy", "version": APP_VERSION, "telegram": push.telegram_on()}
 
 
 @app.get("/price")
@@ -1303,6 +1303,26 @@ def signals_for_push(symbol, interval):
 @app.on_event("startup")
 def _start_push():
     push.start(signals_for_push)
+    _keep_awake()
+
+
+def _keep_awake():
+    """Render's free plan stops the server after 15 minutes without visitors, and then no push or
+    Telegram alert goes out. A visit to our own public address every 10 minutes keeps it running
+    (one server running the whole month uses ~744 of the plan's 750 free hours)."""
+    url = os.getenv("RENDER_EXTERNAL_URL")
+    if not url:
+        return
+
+    def loop():
+        while True:
+            time.sleep(600)
+            try:
+                requests.get(url.rstrip("/") + "/health", timeout=30)
+            except Exception as exc:
+                print("keep-awake:", type(exc).__name__)
+
+    threading.Thread(target=loop, name="keep-awake", daemon=True).start()
 
 
 @app.get("/push/key")
