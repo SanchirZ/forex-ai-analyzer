@@ -15,7 +15,7 @@ for sym in ("btc", "xau"):
     _, data, sigs = main.market_signals(sym)
     rows = []
     for s in sigs:
-        lab = {"vp": "VP", "lit": "LIT " + engine.TF_LABEL[s["tf"]]}.get(s["kind"], engine.TF_LABEL[s["tf"]])
+        lab = engine.source_label(s["tf"], s["kind"])
         rows.append({**s, "label": lab, "given": s["t"] + engine.TF_SEC[s["tf"]],
                      "cost_r": engine.cost_at(sym, s["entry"]) / (abs(s["entry"] - s["sl"]) or 1)})
     rep[sym] = {"price": data["5m"][-1]["c"], "signals": rows}
