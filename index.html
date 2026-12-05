@@ -546,7 +546,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
         <li><span><b>BTC 15m</b> дээр volume profile-ийн сигнал (VP): өмнөх өдрийн value area-гаас их volume-тэй гарахад, өдрийн ба H4 трендийн дагуу.</span></li>
-        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь timeframe-ийг бичсэн (BUY 5m, SELL 1H, BUY LIT 4H). Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
+        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь timeframe-ийг бичсэн (BUY 5m, SELL 1H, BUY LIT 1H). 4H сигнал гаргахгүй: stop нь хэт том, day trade-д тохирохгүй. Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
         <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
         <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
         <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
@@ -640,7 +640,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H, 4H сигнал","Бүх timeframe-ийн сигнал аль ч график дээр нэг дор","Entry, Stop loss, TP1, TP2 түвшин","Trend, volume profile (BTC), LIT (алт) сигнал","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H сигнал (day trade)","Бүх timeframe-ийн сигнал аль ч график дээр нэг дор","Entry, Stop loss, TP1, TP2 түвшин","Trend, volume profile (BTC), LIT (алт) сигнал","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
 const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
@@ -818,11 +818,13 @@ function buildPlan(){
   if(raw&&raw.note){S.planBlock=raw.note;return null;}
   const e=openSignal();
   if(!e){
-    S.planBlock=raw?`Одоогоор нээлттэй сигнал алга. Аль нэг timeframe-д шинэ сигнал гарахад entry, stop loss, take profit энд гарна.`:null;
+    const wk=raw&&raw.history?Object.values(raw.history).reduce((a,h)=>a+h.per_week,0):0;
+    S.planBlock=raw?`Одоогоор нээлттэй сигнал алга. 5m, 15m эсвэл 1H дээр шинэ сигнал гарахад entry, stop loss, take profit энд гарна.`+
+      (wk?` ${SYM[S.symbol].name} дээр дунджаар 7 хоногт ${Math.round(wk)} орчим сигнал гардаг (өдөрт ${fmt(wk/7,1)}), зарим өдөр огт гарахгүй.`:""):null;
     return null;
   }
   return {dir:e.dir,side:e.side,entry:e.entry,sl:e.sl,tp1:e.tps[0],tp:e.tps[2],t:e.sig_t??e.t,tp1Hit:e.result==="TP1",
-    src:sigLabel(e)};
+    src:sigLabel(e),hist:raw&&raw.history?raw.history[sigLabel(e)]:null};
 }
 
 // heads-up before a signal: which side, which rules are met, where price may pull back to
@@ -866,10 +868,13 @@ function renderPlan(){
     <div><span>Хоёр TP хүрвэл</span><b class="pos">+${money(L.profit)}</b></div>
   </div>
   <div class="tip">TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(part,2)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.</div>`;
-    if(L.tooSmall)html+=`<div class="warn">${fmt(ACC.riskPct,1)}% эрсдэл 0.01 лотоос бага гарч байна. 0.01 лотоор бодит эрсдэл ${money(L.realRisk)} (${fmt(L.realRisk/ACC.balance*100,1)}%) болно.</div>`;
+    if(L.tooSmall)html+=`<div class="warn">${fmt(ACC.riskPct,1)}% эрсдэл 0.01 лотоос бага гарч байна. 0.01 лотоор бодит эрсдэл ${money(L.realRisk)} (${fmt(L.realRisk/ACC.balance*100,1)}%) болно.`+
+      (L.realRisk/ACC.balance>0.03?` Энэ stop таны дансанд хэт том: энэ сигналыг алгасах нь аюулгүй.`:"")+`</div>`;
   }else{
     html+=`</div><div class="tip">TP1-д ${partWord()} хааж SL-ийг entry рүү зөө. Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
   }
+  if(p.hist){const h=p.hist;
+    html+=`<div class="tip">Түүхэнд ийм ${esc(p.src)} сигналын 100-аас <b class="neg">${h.sl}</b> нь stop-д хүрсэн, <b>${h.be}</b> нь TP1 аваад entry дээр хаагдсан, <b class="pos">${h.tp2}</b> нь TP2 хүрсэн. Дунджаар ${h.avg>=0?"+":""}${fmt(h.avg,2)}R, ихэвчлэн ${h.hours} цагийн дотор хаагддаг.</div>`;}
   html+=`<div class="tip">Сигнал: ${esc(when)} · ${p.tp1Hit?"TP1 авсан, stop entry дээр":"нээлттэй"}`+
     (rNow!=null?` · одоогийн үнэ entry-ээс <b class="${rNow>=0?"pos":"neg"}">${rNow>=0?"+":""}${fmt(rNow,2)}R</b>`:"")+`</div>`;
   if(!p.tp1Hit&&rNow!=null&&rNow>0.3)html+=`<div class="warn">Үнэ entry-ээс ${fmt(rNow,2)}R холдсон. Одоо орвол stop илүү хол, ашиг бага болно: буцаж ойртохыг хүлээх нь дээр.</div>`;
