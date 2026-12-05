@@ -27,15 +27,19 @@ subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "c
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 report = {"checked": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "charts": [], "errors": []}
-for _ in range(10):                                  # the deployed backend (Render builds for a few minutes)
+API = "https://forex-ai-analyzer-3.onrender.com"
+report["health_log"] = []
+for _ in range(20):                                  # the deployed backend (Render builds for a few minutes)
     try:
-        report["health"] = requests.get("https://forex-ai-analyzer-3.onrender.com/health",
-                                        params={"v": int(time.time())}, timeout=60).json()
+        r = requests.get(f"{API}/health", params={"v": int(time.time())}, timeout=60)
+        report["health_log"].append(f"{time.strftime('%H:%M:%S')} {r.status_code} {r.text[:160]}")
+        report["health"] = r.json()
         if report["health"].get("version") == main.APP_VERSION:
             break
     except Exception as exc:
         report["health"] = f"{type(exc).__name__}: {exc}"
     time.sleep(30)
+print(report["health_log"], flush=True)
 
 PLAN = {"plan": "premium", "name": "Premium", "share": 1.0, "share_pct": 100, "expires": "2099-01-01", "days_left": 9999}
 USER = {"email": "test@example.com", "phone": None, "plan": PLAN, "admin": False}
@@ -64,6 +68,15 @@ with sync_playwright() as pw:
                                                   body=json.dumps({"user": USER}),
                                                   headers={"access-control-allow-origin": "*"}))
     ctx.route("**/signals?*", on_signals)
+
+    def via_runner(route):                           # the backend allows only the site's own origin (CORS)
+        try:
+            resp = route.fetch(timeout=90000)
+            route.fulfill(response=resp, headers={**resp.headers, "access-control-allow-origin": "*"})
+        except Exception as exc:
+            report["errors"].append(f"proxy {route.request.url[:100]}: {type(exc).__name__}")
+            route.abort()
+    ctx.route(lambda url: url.startswith(API) and "/signals?" not in url and "/auth/me" not in url, via_runner)
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: report["errors"].append(f"page: {e}"))
     pg.on("console", lambda m: report["errors"].append(f"console: {m.text[:200]}") if m.type == "error" else None)
@@ -96,6 +109,14 @@ with sync_playwright() as pw:
             print(json.dumps(info, ensure_ascii=False), flush=True)
     b.close()
 
+report["health_after"] = []
+for _ in range(3):                                    # is the deployed backend still well after the run?
+    try:
+        r = requests.get(f"{API}/health", timeout=60)
+        report["health_after"].append(f"{time.strftime('%H:%M:%S')} {r.status_code} {r.text[:80]}")
+    except Exception as exc:
+        report["health_after"].append(f"{type(exc).__name__}")
+    time.sleep(20)
 with open(os.path.join(out, "all_signals_check.json"), "w") as f:
     json.dump(report, f, ensure_ascii=False, indent=1)
 print(json.dumps({k: v for k, v in report.items() if k != "charts"}, ensure_ascii=False, indent=1))
