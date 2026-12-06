@@ -1,27 +1,62 @@
 {
- "updated": 1796524279,
+ "updated": 1796554133,
  "source": "Forex Factory (High, USD)",
  "events": [
   {
-   "title": "Average Hourly Earnings m/m",
+   "title": "Federal Funds Rate",
    "country": "USD",
-   "time": 1796391000,
-   "forecast": "0.3%",
+   "time": 1796842800,
+   "forecast": "4.25%",
+   "previous": "4.00%"
+  },
+  {
+   "title": "FOMC Economic Projections",
+   "country": "USD",
+   "time": 1796842800,
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "title": "FOMC Statement",
+   "country": "USD",
+   "time": 1796842800,
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "title": "FOMC Press Conference",
+   "country": "USD",
+   "time": 1796844600,
+   "forecast": "",
+   "previous": ""
+  },
+  {
+   "title": "Core CPI m/m",
+   "country": "USD",
+   "time": 1796909400,
+   "forecast": "0.2%",
+   "previous": "0.3%"
+  },
+  {
+   "title": "Core CPI y/y",
+   "country": "USD",
+   "time": 1796909400,
+   "forecast": "2.9%",
+   "previous": "2.6%"
+  },
+  {
+   "title": "CPI m/m",
+   "country": "USD",
+   "time": 1796909400,
+   "forecast": "-0.1%",
    "previous": "0.4%"
   },
   {
-   "title": "Non-Farm Employment Change",
+   "title": "CPI y/y",
    "country": "USD",
-   "time": 1796391000,
-   "forecast": "92K",
-   "previous": "165K"
-  },
-  {
-   "title": "Unemployment Rate",
-   "country": "USD",
-   "time": 1796391000,
-   "forecast": "4.1%",
-   "previous": "4.1%"
+   "time": 1796909400,
+   "forecast": "3.7%",
+   "previous": "3.7%"
   }
  ]
 }
