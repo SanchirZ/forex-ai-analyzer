@@ -8,6 +8,7 @@ import math
 import time
 import threading
 import hmac
+import bisect
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -54,7 +55,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.05-fast-alerts"
+APP_VERSION = "2026.12.07-gold-basis"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -194,6 +195,44 @@ def xau_futures_basis():
     return b
 
 
+_xau_curve = {"t": 0.0, "hours": [], "vals": []}
+
+
+def xau_basis_curve():
+    """Spot minus future hour by hour over the last ~75 days (median of the 13 hours around each).
+    The futures feed is the front month and is not back-adjusted, so spot - future jumps by $20-40
+    at every contract roll and drifts between rolls: one value for the whole history moved older
+    candles (and their signals) by up to the roll gap. Refreshed every 10 minutes while gold trades."""
+    now = time.time()
+    if _xau_curve["hours"] and (now - _xau_curve["t"] < 600 or history._closed(now, 18)):
+        return _xau_curve
+    try:
+        k = xau_basis()
+        fut = {p["t"]: p["c"] for p in xaus_chart("1h") if p["t"] + 3600 <= now - 600}   # closed hours
+        pax = {p["t"]: p["c"] * k for p in get_coinbase_candles("PAXG-USD", "1h", 6, aggregate_to=False)}
+        raw = [(t, pax[t] - fut[t]) for t in sorted(fut) if t in pax]
+        if len(raw) >= 24:
+            hours, vals = [], []
+            for j, (t, _) in enumerate(raw):
+                win = sorted(v for _, v in raw[max(0, j - 6):j + 7])
+                hours.append(t)
+                vals.append(win[len(win) // 2])
+            _xau_curve.update(t=now, hours=hours, vals=vals)
+    except Exception as exc:
+        print("xau basis curve failed:", type(exc).__name__, exc)
+    return _xau_curve
+
+
+def xau_shift(t, live):
+    """Spot minus future for a futures candle that starts at t: from the hourly curve, and the live
+    value (xau_futures_basis) after its last hour or if there is no curve."""
+    c = xau_basis_curve()
+    hours = c["hours"]
+    if not hours or (live is not None and t >= hours[-1] + 3600):
+        return live
+    return c["vals"][max(0, bisect.bisect_right(hours, t) - 1)]
+
+
 def _live_tail(pts, interval):
     """The futures feed is ~10 minutes late: extend its last candle and add the newer ones from PAXG
     at spot, filling minutes without PAXG trades with flat candles so the chart has no holes."""
@@ -226,14 +265,19 @@ def _live_tail(pts, interval):
 
 def get_xau_candles(interval, pages=1):
     """Gold at the spot price: COMEX futures candles (liquid, smooth, like TradingView) moved by
-    spot - future; if those are unavailable, PAXG candles scaled to spot."""
+    spot - future of their own hour (xau_shift); if those are unavailable, PAXG candles scaled to
+    spot. Daily candles: PAXG at spot (a year of futures spans six contract rolls)."""
+    if interval == "1d":
+        return get_paxg_spot_candles("1d", max(2, pages))
     try:
         pts = xaus_chart(interval)
         b = xau_futures_basis()
         if b is None:
             raise ValueError("no spot/futures basis yet")
-        moved = [{"t": p["t"], "o": p["o"] + b, "h": p["h"] + b, "l": p["l"] + b, "c": p["c"] + b, "v": p["v"]}
-                 for p in pts]
+        moved = []
+        for p in pts:
+            s = xau_shift(p["t"], b)
+            moved.append({"t": p["t"], "o": p["o"] + s, "h": p["h"] + s, "l": p["l"] + s, "c": p["c"] + s, "v": p["v"]})
         return _live_tail(moved, interval)
     except Exception as exc:
         print(f"xau {interval}: futures feed failed ({type(exc).__name__}: {exc}), using PAXG")
