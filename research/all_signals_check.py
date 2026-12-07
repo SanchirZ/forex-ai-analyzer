@@ -26,7 +26,7 @@ subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "c
                stdout=subprocess.DEVNULL)
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-os.environ.setdefault("SYMS", "xau,btc")
+os.environ.setdefault("SYMS", "xau")
 report = {"checked": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "charts": [], "errors": []}
 API = "https://forex-ai-analyzer-3.onrender.com"
 report["health_log"] = []
@@ -106,6 +106,15 @@ with sync_playwright() as pw:
             shot = f"all_{sym}_{tf}.png"
             pg.locator("#chart").screenshot(path=os.path.join(out, shot))
             info["shot"] = shot
+            if tf == "5m":                                   # zoomed far out too
+                pg.evaluate("() => { view.count = 600; view.offset = 0; requestDraw(); }")
+                pg.wait_for_timeout(800)
+                pg.locator("#chart").screenshot(path=os.path.join(out, f"all_{sym}_{tf}_wide.png"))
+                pg.evaluate("() => { view.yAuto = false; view.yZoom = 3; requestDraw(); }")
+                pg.wait_for_timeout(500)
+                pg.locator(".chart-wrap").screenshot(path=os.path.join(out, f"all_{sym}_{tf}_stretched.png"))
+                pg.evaluate("() => document.getElementById('chart-reset').click()")
+                pg.wait_for_timeout(500)
             info["chart_msg"] = pg.evaluate("() => (document.querySelector('#chart-msg, .chart-msg, #chart-status') || {}).innerText || ''")
             report["charts"].append(info)
             print(json.dumps(info, ensure_ascii=False), flush=True)
