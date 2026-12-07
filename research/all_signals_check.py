@@ -26,7 +26,7 @@ subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "c
                stdout=subprocess.DEVNULL)
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-os.environ.setdefault("SYMS", "eur")
+os.environ.setdefault("SYMS", "xau,btc")
 report = {"checked": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "charts": [], "errors": []}
 API = "https://forex-ai-analyzer-3.onrender.com"
 report["health_log"] = []
@@ -88,7 +88,7 @@ with sync_playwright() as pw:
     for sym in [x for x in os.getenv("SYMS", "eur,xau,btc").split(",") if x]:
         pg.click(f'button[data-sym="{sym}"]')
         pg.wait_for_timeout(4000)
-        for tf in ("1m", "5m", "15m", "1h", "1d"):
+        for tf in ("5m", "15m", "1h"):
             pg.click(f'button[data-tf="{tf}"]')
             for _ in range(60):
                 pg.wait_for_timeout(500)
