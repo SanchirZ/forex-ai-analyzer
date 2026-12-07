@@ -49,9 +49,8 @@ import main  # noqa: E402
 import engine  # noqa: E402
 
 # day trading (Dec 5 2026): no new 4H signals; open 4H entries are still followed to the end
-WATCH = [("btc", "5m"), ("btc", "15m"), ("btc", "1h"),
-         ("xau", "5m"), ("xau", "15m"), ("xau", "1h")]
-RULES = 2                                    # journal entries carry the rule set they were made with
+WATCH = [("btc", "15m"), ("xau", "5m"), ("xau", "15m"), ("xau", "1h")]   # engine.MARKET_SOURCES (Dec 7 2026)
+RULES = 3                                    # journal entries carry the rule set they were made with
 TF_SECONDS = engine.TF_SEC
 COST = engine.COST                           # approx. spread per trade, in price units (as the chart)
 LOOKBACK = 90 * 60                           # scan at least this far back
@@ -119,13 +118,16 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
     H4 = engine.build_htf(h4, 14400) if h4 else None
     D1 = engine.build_htf(d1, 86400) if d1 else None
     H = engine.build_htf(h1) if h1 and tf in engine.OWN_TFS else None
-    ev = engine.trend_signals(points, tf, H, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True,
-                              min_adx=engine.own_adx(symbol, tf) if symbol else engine.OWN_TFS.get(tf))
-    if symbol in [s for s, t in engine.VP_MARKETS if t == tf]:      # volume-profile breakouts (BTC 15m)
-        ev += [{**e, "kind": "vp"} for e in engine.vp_signals(points, tf, H4=H4, D1=D1, cost=cost, closed=True)]
-    if symbol and (tf, "pb") in engine.SOURCES and engine.source_ok(symbol, tf, "pb") and h1:   # pullback: gold 5m, 15m
+    ok = lambda kind: symbol and engine.source_ok(symbol, tf, kind)   # noqa: E731  same signals as the site
+    ev = []
+    if ok("trend"):
+        ev += engine.trend_signals(points, tf, H, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True,
+                                   min_adx=engine.own_adx(symbol, tf))
+    if ok("vlb"):                                                     # volume-level breakout: BTC 15m
+        ev += [{**e, "kind": "vlb"} for e in engine.vlb_signals(points, tf, D1, cost=cost, closed=True)]
+    if ok("pb") and h1:                                               # pullback: gold 5m, 15m
         ev += [{**e, "kind": "pb"} for e in engine.pb_signals(points, tf, engine.build_htf(h1), H4=H4, cost=cost, closed=True, D1=D1)]
-    if symbol and (tf, "lit") in engine.SOURCES and engine.source_ok(symbol, tf, "lit"):   # LIT: gold 1H
+    if ok("lit"):                                                     # LIT: gold 1H
         lit, _ = engine.lit_signals(points, tf, None, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True)
         ev += [{**e, "kind": "lit"} for e in lit]
     r = engine.rsi([c["c"] for c in points])
@@ -146,6 +148,7 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
             "risk": abs(e["entry"] - e["sl"]),
             "rsi": r[i],
             "kind": e.get("kind", "trend"),
+            "exit": e.get("exit_mode", "site"),
         })
     return out
 
@@ -163,11 +166,26 @@ def outcome(sig, status, open_r=None):
 
 
 def follow(sig, points, sec, cost):
-    """Update an open journal entry: its share closed at TP1 then stop at entry, the rest at TP2."""
+    """Update an open journal entry: its share closed at TP1 then stop at entry, the rest at TP2;
+    entries with exit "fixed" (gold 15m pullback): all out at the target, the stop or the UTC day's end."""
     d = 1 if sig["side"] == "BUY" else -1
     entry, sl, tp1, tp2 = sig["entry"], sig["sl"], sig["tps"][0], sig["tps"][2]
     risk = abs(entry - sl) or 1e-9
     after = [c for c in points if c["t"] >= sig["t"] + sec and c["t"] + sec <= time.time()]
+    if sig.get("exit") == "fixed":
+        day = sig["t"] // 86400
+        for k, c in enumerate(after):
+            if (d > 0 and c["l"] <= sl) or (d < 0 and c["h"] >= sl):
+                sig.update(status="SL", closed_t=c["t"] + sec, r=round(-1 - cost / risk, 2))
+                return
+            if (d > 0 and c["h"] >= tp2) or (d < 0 and c["l"] <= tp2):
+                sig.update(status="TP2", closed_t=c["t"] + sec, r=round(abs(tp2 - entry) / risk - cost / risk, 2))
+                return
+            if k + 1 < len(after) and after[k + 1]["t"] // 86400 != day:
+                sig.update(status="EXPIRED", closed_t=c["t"] + sec,
+                           r=round((c["c"] - entry) * d / risk - cost / risk, 2))
+                return
+        return
     half = False                                  # replayed from the candles every run
     for c in after:
         stop = entry if half else sl
@@ -203,11 +221,16 @@ def message(symbol, tf, s, news):
     name = main.SYMBOLS[symbol]["name"]
     icon = "🟢" if s["side"] == "BUY" else "🔴"
     lines = [
-        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + {"vp": " · Volume profile", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(s.get("kind"), ""),
+        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + {"vp": " · Volume profile", "vlb": " · Volume breakout (VP)", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(s.get("kind"), ""),
         f"Entry: {fmt(s['entry'])}",
-        f"Stop loss: {fmt(s['sl'])}  (сүүлийн swing-ийн цаана, {fmt(s['risk'])}$)",
+        f"Stop loss: {fmt(s['sl'])}  ({fmt(s['risk'])}$)",
+    ] + ([
+        f"TP: {fmt(s['tps'][2])}  ({abs(s['tps'][2] - s['entry']) / (s['risk'] or 1):.1f}R) → бүгдийг хаа",
+        "Хаагдаагүй бол УБ-ын 07:55-д (UTC өдрийн төгсгөл) хаа",
+    ] if s.get("exit") == "fixed" else [
         f"TP1: {fmt(s['tps'][0])}  ({engine.TP1_R:g}R) → {part_text(engine.PART)} хааж, SL-ээ {fmt(s['entry'])} (entry) рүү зөө",
         f"TP2: {fmt(s['tps'][2])}  ({engine.TP2_R:g}R) → үлдсэнийг хаа",
+    ]) + [
         f"Өдрийн чиглэл: {'өсөх ↑' if s['side'] == 'BUY' else 'буурах ↓'} · RSI {s['rsi']:.0f}",
     ]
     if news:
@@ -339,7 +362,7 @@ def run():
     for symbol, tf in markets:
         sec = TF_SECONDS[tf]
         try:
-            points = main.get_candles(tf, symbol, main.pages_needed(tf, 300))
+            points = main.get_candles(tf, symbol, main.pages_needed(tf, main.SOURCE_LIMITS.get((symbol, tf), 300)))
         except Exception as exc:
             print(f"{symbol} {tf}: data error {type(exc).__name__}: {exc}")
             continue
@@ -369,7 +392,7 @@ def run():
             entry = {
                 "id": sid, "sym": symbol, "name": main.SYMBOLS[symbol]["name"], "tf": tf,
                 "side": s["side"], "t": s["t"], "close_t": s["close_t"],
-                "entry": s["entry"], "sl": s["sl"], "tps": s["tps"], "part": round(engine.PART, 4), "kind": s["kind"],
+                "entry": s["entry"], "sl": s["sl"], "tps": s["tps"], "part": round(engine.PART, 4), "kind": s["kind"], "exit": s["exit"],
                 "v": RULES, "status": "open", "r": None, "news": news["title"] if news else None,
                 "alerted": False,
             }

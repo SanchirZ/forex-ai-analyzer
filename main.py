@@ -55,7 +55,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.07-gold-basis"
+APP_VERSION = "2026.12.07-validated"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -310,7 +310,7 @@ def get_coinbase_candles(product, interval, pages=1, aggregate_to=True):
     }[interval]
 
     now = int(time.time())
-    n = max(1, min(pages, 6))
+    n = max(1, min(pages, 10 if interval == "15m" else 6))    # 15m: BTC volume breakout needs ~30 days
 
     def fetch(k):
         """Page k: the 300 candles ending k*300 candles ago (newest first, as Coinbase sends them)."""
@@ -1295,6 +1295,7 @@ def _clean_points(points):
 # timeframe are fetched together (same cache keys as the charts themselves) and the signals are
 # computed once per market every MARKET_TTL seconds, for every chart, plan and the push checker.
 SOURCE_LIMIT = 1000                      # candles per signal timeframe (= the website's CHART_N)
+SOURCE_LIMITS = {("btc", "15m"): 2900}   # BTC 15m volume breakout: 20 days of same-time volume first
 MARKET_TTL = 10
 _MARKET = {}
 _MARKET_LOCKS = {s: threading.Lock() for s in SYMBOLS}
@@ -1303,10 +1304,11 @@ _SRC_POOL = __import__("concurrent.futures").futures.ThreadPoolExecutor(max_work
 
 def market_data(symbol):
     """Candles of every signal timeframe (the last one may be forming) and closed daily candles."""
-    jobs = {tf: _SRC_POOL.submit(get_candles, tf, symbol, pages_needed(tf, SOURCE_LIMIT)) for tf in engine.SOURCE_TFS}
+    lim = {tf: SOURCE_LIMITS.get((symbol, tf), SOURCE_LIMIT) for tf in engine.SOURCE_TFS}
+    jobs = {tf: _SRC_POOL.submit(get_candles, tf, symbol, pages_needed(tf, lim[tf])) for tf in engine.SOURCE_TFS}
     jobs["1d"] = _SRC_POOL.submit(get_candles, "1d", symbol, pages_needed("1d", 300))
     data = {tf: _clean_points(f.result(timeout=45)) for tf, f in jobs.items()}   # never wait forever
-    data = {tf: p[-SOURCE_LIMIT:] for tf, p in data.items()}
+    data = {tf: p[-lim.get(tf, SOURCE_LIMIT):] for tf, p in data.items()}
     data["1d"] = data["1d"][-300:][:-1]
     return data
 
