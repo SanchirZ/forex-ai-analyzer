@@ -356,6 +356,76 @@ details.lesson.done .l-num{background:var(--accent);border-color:var(--accent);c
 .h-res{text-align:right}.h-res b{display:block;font:700 14px var(--mono);color:var(--text2)}
 .chips select{min-height:36px;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 12px Inter,sans-serif;padding:0 8px}
 @media(max-width:760px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{padding:12px 10px}.kpi b{font-size:16px}.kpi span{font-size:10px}.kpi em{font-size:11px}.kpi.big{grid-column:1/-1}.kpi.big b{font-size:24px}}
+
+/* ---------- AI War Room ---------- */
+.wr-entry{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:0 0 16px;padding:16px 18px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--gold-line);background:radial-gradient(120% 140% at 0% 0%,rgba(212,165,55,.18),rgba(20,20,23,.9) 60%);color:var(--text)}
+.wr-entry b{display:block;letter-spacing:.12em;color:var(--gold-text);font-size:15px}.wr-entry small{color:var(--text2);font-size:12px}
+.wr-entry>span:last-child{margin-left:auto;color:var(--gold-text);font-size:20px}
+.wr-entry-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold-line);color:var(--gold-text);font-size:20px;flex:none}
+.wr{max-width:1280px}
+.wr-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 12px}
+.wr-kicker{font:700 11px var(--mono);letter-spacing:.18em;color:var(--muted)}
+.wr-head h1{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:.14em;color:#fff}
+.wr-live{display:flex;align-items:center;gap:8px;font:700 11px var(--mono);letter-spacing:.08em;color:var(--muted);padding:6px 10px;border:1px solid var(--line);border-radius:999px}
+.wr-live i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.wr-live.on{color:var(--green);border-color:rgba(8,153,129,.5)}.wr-live.on i{background:var(--green);box-shadow:0 0 0 0 rgba(8,153,129,.6);animation:wrpulse 1.6s infinite}
+.wr-live.err{color:var(--red);border-color:rgba(242,54,69,.45)}.wr-live.err i{background:var(--red)}
+@keyframes wrpulse{70%{box-shadow:0 0 0 8px rgba(8,153,129,0)}100%{box-shadow:0 0 0 0 rgba(8,153,129,0)}}
+.wr-subnav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px;scrollbar-width:none}
+.wr-subnav button{flex:none;min-height:40px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 13px Inter,sans-serif;cursor:pointer}
+.wr-subnav button[aria-selected="true"]{color:var(--gold-text);border-bottom-color:var(--accent)}
+.wr-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+.wr-stage{position:relative;background:radial-gradient(70% 60% at 50% 50%,rgba(212,165,55,.07),transparent 70%),var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wr-stage svg{display:block;width:100%;height:auto}
+.wr-ag{cursor:pointer}
+.wr-ag circle.ring{fill:#111114;stroke:#2c2a30;stroke-width:1.5}
+.wr-ag.working circle.ring{stroke:var(--accent);stroke-width:2.2}
+.wr-ag.error circle.ring{stroke:var(--red)}
+.wr-ag text{font-family:Inter,sans-serif}
+.wr-link{stroke:#2a2830;stroke-width:1.2}
+.wr-link.on{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:4 6;animation:wrflow 1s linear infinite}
+@keyframes wrflow{to{stroke-dashoffset:-20}}
+@media (prefers-reduced-motion:reduce){.wr-link.on,.wr-live.on i{animation:none}}
+.wr-dec{border-radius:12px;padding:16px;border:1px solid var(--line);background:var(--panel)}
+.wr-dec .big{font:800 34px var(--mono);letter-spacing:.06em}
+.wr-dec.BUY{border-color:rgba(8,153,129,.6)}.wr-dec.BUY .big{color:var(--green)}
+.wr-dec.SELL{border-color:rgba(242,54,69,.6)}.wr-dec.SELL .big{color:var(--red)}
+.wr-dec.WAIT .big{color:var(--gold-text)}
+.wr-lv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.wr-lv div{background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:8px}
+.wr-lv span{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted)}.wr-lv b{font:700 14px var(--mono);color:#fff}
+.wr-meta{font:500 12px var(--mono);color:var(--muted);margin-top:8px}
+.wr-tl{display:flex;flex-direction:column;gap:0;max-height:440px;overflow:auto}
+.wr-tl .it{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5}
+.wr-tl .it:last-child{border-bottom:0}
+.wr-tl .who{font:700 10px var(--mono);letter-spacing:.06em;color:var(--gold-text);padding-top:2px}
+.wr-tl .it.challenge .who,.wr-tl .it.flag .who{color:var(--red)}
+.wr-tl .it.decision{background:rgba(212,165,55,.06)}
+.wr-tl .it.decision .txt{color:#fff;font-weight:600}
+.wr-rep{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+.wr-rep summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}
+.wr-rep summary::-webkit-details-marker{display:none}
+.wr-rep summary b{font:700 12px var(--mono);letter-spacing:.08em;color:#fff}
+.wr-rep summary em{font-style:normal;margin-left:auto;font:600 11px var(--mono);color:var(--muted)}
+.wr-rep ul{margin:0;padding:0 14px 12px 32px;font-size:13px;line-height:1.6;color:var(--text)}
+.wr-rep .ai{margin:0 14px 12px;padding:10px 12px;border-left:2px solid var(--accent);background:var(--inner);font-size:13px;color:var(--text2);border-radius:0 6px 6px 0}
+.st{display:inline-block;font:700 10px var(--mono);letter-spacing:.06em;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.st.bullish,.st.approve,.st.ok,.st.done{color:var(--green);border-color:rgba(8,153,129,.45)}
+.st.bearish,.st.reject,.st.error{color:var(--red);border-color:rgba(242,54,69,.45)}
+.st.working,.st.running,.st.queued,.st.caution{color:var(--gold-text);border-color:var(--gold-line)}
+.wr-table{width:100%;border-collapse:collapse;font-size:13px}
+.wr-table th{text-align:left;font:700 10px var(--mono);letter-spacing:.08em;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.wr-table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.wr-table tr.click{cursor:pointer}.wr-table tr.click:hover td{background:var(--hover)}
+.wr-table .num{font-family:var(--mono);white-space:nowrap}
+.wr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.wr-cmd textarea{width:100%;min-height:96px;background:var(--inner);border:1px solid var(--line);border-radius:8px;color:var(--text);font:500 14px Inter,sans-serif;padding:12px;resize:vertical}
+.wr-ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.wr-answer{white-space:pre-wrap;font-size:14px;line-height:1.6;color:var(--text)}
+.wr-na{color:var(--red);font:700 12px var(--mono)}
+@media(max-width:900px){.wr-grid{grid-template-columns:minmax(0,1fr)}.wr-kpis{grid-template-columns:1fr 1fr}.wr-lv{grid-template-columns:1fr 1fr}
+  .wr-head h1{font-size:21px}.wr-tl .it{grid-template-columns:1fr;gap:2px}}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--inner);color:var(--text2);font:600 12px Inter,sans-serif;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-text)}
@@ -570,6 +640,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 <!-- ===== Түүх ===== -->
 <div class="wrap view page" data-view="history" hidden>
   <div class="page-head"><h1>Сигналын түүх</h1><p>Өнөөдрөөс (12-р сарын 2) хойш гарсан бүх сигнал автоматаар бүртгэгдэнэ. Лот эсвэл дансныхаа хэмжээг оруулахад хэдэн доллар ашиг, алдагдал гарах байсныг тооцоолно.</p></div>
+  <div id="wr-public"></div>
   <div id="hist-out"></div>
 </div>
 
@@ -602,7 +673,25 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 <!-- ===== Админ: AI ажилтнууд ===== -->
 <div class="wrap view page" data-view="team" hidden>
   <div class="page-head"><h1>Админ · AI ажилтнууд</h1><p>Сайтыг цаг тутам шалгадаг AI ажилтнуудын тайлан. Зөвхөн админд харагдана.</p></div>
+  <button type="button" class="wr-entry" data-act="go-warroom"><span class="wr-entry-ic">◎</span><span><b>AI WAR ROOM</b><small>7 агентын хурал · XAUUSD шинжилгээ, шийдвэр, Strategy Lab</small></span><span aria-hidden="true">→</span></button>
   <div id="team-out"></div>
+</div>
+
+<!-- ===== Админ: AI War Room ===== -->
+<div class="wrap view wr" data-view="warroom" hidden>
+  <div class="wr-head">
+    <div><div class="wr-kicker">ADMIN · XAUUSD</div><h1>AI WAR ROOM</h1></div>
+    <div class="wr-live" id="wr-live"><i></i><span>—</span></div>
+  </div>
+  <div class="wr-subnav" id="wr-subnav" role="tablist">
+    <button type="button" data-wr="room" aria-selected="true">Хурлын өрөө</button>
+    <button type="button" data-wr="agents" aria-selected="false">Агентууд</button>
+    <button type="button" data-wr="reports" aria-selected="false">Тайлан</button>
+    <button type="button" data-wr="lab" aria-selected="false">Strategy Lab</button>
+    <button type="button" data-wr="decisions" aria-selected="false">Шийдвэрүүд</button>
+    <button type="button" data-wr="command" aria-selected="false">Команд</button>
+  </div>
+  <div id="wr-out"></div>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -2293,6 +2382,7 @@ document.addEventListener("click",e=>{
   else if(act.dataset.act==="give")adminGive();
   else if(act.dataset.act==="team-refresh")renderTeam(true);
   else if(act.dataset.act==="go-team")showView("team");
+  else if(act.dataset.act==="go-warroom")showView("warroom");
   else if(act.dataset.act==="users")adminUsers();
   else if(act.dataset.act==="mkadmin")adminMakeAdmin(true);
   else if(act.dataset.act==="rmadmin")adminMakeAdmin(false);
@@ -2317,9 +2407,10 @@ function openAdminFromHash(){
 window.addEventListener("hashchange",openAdminFromHash);
 
 /* ---------- Sections: chart, news, lessons, profile, settings ---------- */
-const VIEW_IDS=["chart","history","news","learn","profile","settings","team"];
+const VIEW_IDS=["chart","history","news","learn","profile","settings","team","warroom"];
 function showView(v,push=true){
-  if(!VIEW_IDS.includes(v)||(v==="team"&&!isAdmin()))v="chart";
+  if(!VIEW_IDS.includes(v)||((v==="team"||v==="warroom")&&!isAdmin()))v="chart";
+  if(v!=="warroom")wrStop();
   document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));
   document.body.dataset.view=v;
@@ -2329,6 +2420,7 @@ function showView(v,push=true){
   else if(v==="settings")renderSettings();
   else if(v==="history")loadHistory();
   else if(v==="team")renderTeam();
+  else if(v==="warroom")wrOpen();
   else requestDraw();
   if(push){const want=v==="chart"?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
   window.scrollTo(0,0);
@@ -2725,7 +2817,10 @@ $("learn-out").addEventListener("click",e=>{
 /* Admin: the AI staff report (admin/status.json, written every hour by .github/workflows/monitor.yml) */
 const STATUS_URL="https://raw.githubusercontent.com/SanchirZ/forex-ai-analyzer/data/admin/status.json";
 function isAdmin(){return !!(ACCESS.user&&ACCESS.user.admin);}
-function syncAdminTab(){const t=$("tab-team");if(t)t.hidden=!isAdmin();if(!isAdmin()&&document.body.dataset.view==="team")showView("chart");}
+function syncAdminTab(){const t=$("tab-team");if(t)t.hidden=!isAdmin();
+  const v=document.body.dataset.view,want=location.hash.slice(1);
+  if(!isAdmin()&&(v==="team"||v==="warroom"))showView("chart");
+  else if(isAdmin()&&(want==="team"||want==="warroom")&&v!==want)showView(want,false);}
 async function renderTeam(force=false){
   const el=$("team-out");if(!el)return;
   if(!isAdmin()){el.innerHTML=`<div class="card"><p class="note">Зөвхөн админд.</p></div>`;return;}
@@ -2748,6 +2843,193 @@ async function renderTeam(force=false){
     <div class="staff">${d.employees.map(card).join("")}</div>${table}`;
 }
 
+
+/* ---------- AI War Room (admin) ---------- */
+const WR={tab:"room",state:null,meeting:null,sel:null,timer:null,busy:false,lab:null,decisions:null,reports:null,msg:""};
+const WR_AG={chief:"CHIEF AI",chart:"CHART",liquidity:"LIQUIDITY",strategy:"STRATEGY",backtest:"BACKTEST",risk:"RISK",auditor:"AUDITOR"};
+const wrHdr=()=>({"Authorization":"Bearer "+ACCESS.token});
+async function wrGet(path){const r=await fetch(API+path,{headers:wrHdr()});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));return d;}
+async function wrPost(path,body){const r=await fetch(API+path,{method:"POST",headers:{...wrHdr(),"Content-Type":"application/json"},body:JSON.stringify(body||{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));return d;}
+const wrT=t=>t?new Date(t*1000).toLocaleString([], {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):"—";
+const wrNum=v=>v==null?'<span class="wr-na">DATA UNAVAILABLE</span>':Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function wrStop(){clearTimeout(WR.timer);WR.timer=null;}
+async function wrOpen(){wrStop();await wrPoll();}
+async function wrPoll(){
+  if(document.body.dataset.view!=="warroom")return;
+  try{
+    WR.state=await wrGet("/warroom/state");WR.err="";
+    const live=WR.state.running;
+    const id=WR.sel||(live&&live.id)||(WR.state.last&&WR.state.last.id);
+    if(id&&(WR.tab==="room")){WR.meeting=await wrGet("/warroom/meeting?id="+encodeURIComponent(id));}
+  }catch(e){WR.err=e.message==="Failed to fetch"?NET_ERR:e.message;}
+  wrRender();
+  const busy=WR.state&&(WR.state.running||WR.state.queued);
+  WR.timer=setTimeout(wrPoll,busy?3000:20000);
+}
+function wrLive(){
+  const el=$("wr-live");if(!el)return;const s=WR.state;
+  if(WR.err){el.className="wr-live err";el.lastElementChild.textContent="ХОЛБОЛТГҮЙ";return;}
+  if(s&&s.running&&s.running.status==="running"){el.className="wr-live on";el.lastElementChild.textContent="LIVE · ХУРАЛ ЯВАГДАЖ БАЙНА";return;}
+  if(s&&s.queued){el.className="wr-live";el.lastElementChild.textContent=`ДАРААЛАЛД ${s.queued}`;return;}
+  el.className="wr-live";el.lastElementChild.textContent=s&&s.next_meeting?"ДАРААГИЙН ХУРАЛ "+new Date(s.next_meeting).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}):"ХҮЛЭЭЛГЭНД";
+}
+function wrTable(){
+  const s=WR.state;if(!s)return"";
+  const live=s.running&&s.running.status==="running";
+  const ag=s.agents,W=640,H=420,cx=W/2,cy=H/2+6,rx=230,ry=150;
+  const pos=ag.map((a,i)=>{const ang=-Math.PI/2+i*2*Math.PI/ag.length;return {a,x:cx+rx*Math.cos(ang),y:cy+ry*Math.sin(ang)};});
+  const links=pos.map(p=>`<line class="wr-link${live&&p.a.status==="working"?" on":""}" x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}"/>`).join("");
+  const nodes=pos.map(p=>{const a=p.a,st=a.status;
+    const col=st==="working"?"#E8C770":st==="error"?"#F23645":a.last_done?"#089981":"#7E786C";
+    const sub=st==="working"?"АЖИЛЛАЖ БАЙНА":st==="error"?"АЛДАА":a.ms!=null?`${a.ms} ms`:"БЭЛЭН";
+    return `<g class="wr-ag ${st}" data-wr-agent="${a.id}" tabindex="0" role="button" aria-label="${esc(a.name)}">
+      <circle class="ring" cx="${p.x}" cy="${p.y}" r="34"/>
+      <text x="${p.x}" y="${p.y+5}" text-anchor="middle" fill="#E7E3DA" font-size="12" font-weight="800">${esc(WR_AG[a.id]||a.id).slice(0,9)}</text>
+      <circle cx="${p.x+24}" cy="${p.y-24}" r="5" fill="${col}"/>
+      <text x="${p.x}" y="${p.y+52}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700" letter-spacing="1">${sub}</text></g>`;}).join("");
+  const m=WR.meeting,dec=m&&m.decision&&m.decision.decision;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="AI War Room хурлын ширээ">
+    <defs><radialGradient id="wrt" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2a2414"/><stop offset="1" stop-color="#141417"/></radialGradient></defs>
+    ${links}<ellipse cx="${cx}" cy="${cy}" rx="150" ry="78" fill="url(#wrt)" stroke="rgba(212,165,55,.45)"/>
+    <text x="${cx}" y="${cy-14}" text-anchor="middle" fill="#7E786C" font-size="10" font-weight="700" letter-spacing="2">${live?"ХУРАЛ":"СҮҮЛИЙН ШИЙДВЭР"}</text>
+    <text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="28" font-weight="800" letter-spacing="3" fill="${dec==="BUY"?"#089981":dec==="SELL"?"#F23645":"#E8C770"}">${live?"…":esc(dec||"—")}</text>
+    <text x="${cx}" y="${cy+38}" text-anchor="middle" fill="#B9B3A6" font-size="10">${m?wrT(m.finished||m.created):""}</text>
+    ${nodes}</svg>`;
+}
+function wrDecision(m){
+  if(!m)return `<div class="wr-dec"><p class="note">Хурал хараахан болоогүй. "Команд" хэсгээс даалгавар өгч эхлүүлнэ үү.</p></div>`;
+  const d=m.decision||{},k=d.decision||(m.status==="running"?"…":"—");
+  const snap=m.snapshot||{};
+  return `<div class="wr-dec ${esc(k)}"><div class="wr-kicker">CHIEF AI · ЭЦСИЙН ШИЙДВЭР</div><div class="big">${esc(k)}</div>
+    <p style="margin:6px 0 0;font-size:13px;color:var(--text2)">${esc(d.reason||(m.status==="running"?"Агентууд ажиллаж байна…":""))}</p>
+    ${d.entry!=null?`<div class="wr-lv"><div><span>ENTRY</span><b>${wrNum(d.entry)}</b></div><div><span>SL</span><b>${wrNum(d.sl)}</b></div><div><span>TP1</span><b>${wrNum(d.tp1)}</b></div><div><span>TP2</span><b>${wrNum(d.tp2)}</b></div></div>`:""}
+    <div class="wr-meta">${esc(m.kind==="scheduled"?"Хуваарьт хурал":m.kind==="command"?"Админы команд":m.kind)} · ${wrT(m.created)} → ${m.finished?wrT(m.finished):"явагдаж байна"} · <span class="st ${esc(m.status)}">${esc(m.status)}</span>
+      ${snap.price!=null?` · үнэ ${wrNum(snap.price)}`:` · үнэ <span class="wr-na">DATA UNAVAILABLE</span>`}${(snap.missing||[]).length?` · <span class="wr-na">дутуу: ${esc(snap.missing.join(", "))}</span>`:""}
+      ${m.published?" · <b style='color:var(--green)'>хэрэглэгчдэд илгээсэн</b>":""}</div></div>`;
+}
+function wrTimeline(m){
+  if(!m)return"";
+  let tl=m.timeline||[];
+  if(m.status==="running"||m.status==="queued")tl=(m.steps||[]).map(s=>({from:s.agent,type:s.status==="error"?"flag":"report",text:`${s.status==="running"?"эхэллээ":s.status==="done"?`дууслаа (${s.ms} ms)`:"АЛДАА: "+(s.error||"")}${s.note?" · "+s.note:""}`}));
+  return `<div class="card"><div class="card-head"><h2>Хэлэлцүүлэг</h2><span class="note" style="margin:0">${tl.length} бичлэг</span></div>
+    <div class="wr-tl">${tl.map(t=>`<div class="it ${esc(t.type)}"><div class="who">${esc(WR_AG[t.from]||t.from)}${t.to&&t.to!=="all"?" → "+esc(WR_AG[t.to]||t.to):""}</div><div class="txt">${esc(t.text)}</div></div>`).join("")||'<p class="note">—</p>'}</div>
+    ${m.answer?`<div class="card-head" style="margin-top:14px"><h2>Chief AI-ийн хариулт</h2></div><div class="wr-answer">${esc(m.answer)}</div>`:""}
+    ${m.ai?`<div class="wr-meta">AI: ${esc(m.ai.status)}${m.ai.model?" · "+esc(m.ai.model):""}${m.ai.ms!=null?" · "+m.ai.ms+" ms":""}${m.ai.tokens?" · "+m.ai.tokens+" token":""}${m.ai.error?" · "+esc(m.ai.error):""}${(m.ai.dropped||[]).length?" · шалгагдаагүй тоотой тайлбар хасагдсан: "+esc(m.ai.dropped.join("; ")):""}</div>`:""}</div>`;
+}
+function wrReports(m){
+  if(!m||!m.reports)return"";
+  return Object.keys(WR_AG).filter(k=>m.reports[k]).map(k=>{const r=m.reports[k],c=(m.comments||{})[k]||{};
+    return `<details class="wr-rep" id="wr-rep-${k}"><summary><b>${WR_AG[k]}</b><span class="st ${esc(r.stance||"")}">${esc(r.stance||"—")}</span><em>${r.ms!=null?r.ms+" ms":""}</em></summary>
+      ${r.error?`<p class="wr-na" style="margin:0 14px 10px">${esc(r.error)}</p>`:""}
+      <ul>${(r.findings||[]).map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+      ${c.comment?`<div class="ai"><b style="color:var(--gold-text)">AI:</b> ${esc(c.comment)}</div>`:""}</details>`;}).join("");
+}
+function wrRoom(){
+  const m=WR.meeting,s=WR.state;
+  const past=(s&&s.last)?"":"";
+  return `<div class="wr-grid"><div><div class="wr-stage">${wrTable()}</div><div style="margin-top:16px">${wrDecision(m)}</div></div>
+    <div>${wrTimeline(m)}<div style="margin-top:16px">${wrReports(m)}</div></div></div>`;
+}
+function wrAgents(){
+  const s=WR.state;if(!s)return"";const u=s.usage||{},ai=s.ai||{};
+  return `<div class="wr-kpis">
+    <div class="kpi"><span>AI дуудлага өнөөдөр</span><b>${u.calls||0} / ${ai.max_calls}</b><em>${ai.configured?esc(ai.provider):"AI унтраалттай (GEMINI_API_KEY алга)"}</em></div>
+    <div class="kpi"><span>Token өнөөдөр</span><b>${((u.in_tokens||0)+(u.out_tokens||0)).toLocaleString()}</b><em>оролт ${u.in_tokens||0} · гаралт ${u.out_tokens||0}</em></div>
+    <div class="kpi"><span>Тооцоолсон зардал</span><b>$${Number(ai.cost_usd||0).toFixed(2)}</b><em>үнэгүй tier</em></div>
+    <div class="kpi"><span>Хурал / команд</span><b>${u.meetings||0} · ${u.commands||0}/${s.max_commands}</b><em>хуваарь ${esc((s.schedule||[]).join(", "))} (UB)</em></div></div>
+    <div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>АГЕНТ</th><th>ТӨЛӨВ</th><th>ОДООГИЙН ДААЛГАВАР</th><th>СҮҮЛД ДУУСГАСАН</th><th>ХУГАЦАА</th><th>АЛДАА</th></tr>
+    ${s.agents.map(a=>`<tr><td><b>${esc(a.name)}</b><br><span class="note" style="margin:0;font-size:12px">${esc(a.role)}</span></td>
+      <td><span class="st ${esc(a.status)}">${a.status==="working"?"АЖИЛЛАЖ БАЙНА":a.status==="error"?"АЛДАА":"ОНЛАЙН · БЭЛЭН"}</span></td>
+      <td>${a.current?esc(a.current):"—"}</td><td>${a.last_done?`${wrT(a.last_done.at)}<br><span class="note" style="margin:0;font-size:12px">${esc(a.last_done.task.slice(0,80))}</span>`:"—"}</td>
+      <td class="num">${a.ms!=null?a.ms+" ms":"—"}</td><td>${a.error?`<span class="wr-na">${esc(a.error)}</span>`:"—"}</td></tr>`).join("")}</table></div>
+    <p class="note" style="font-size:12px">"Онлайн" = сервер ажиллаж, агент даалгавар хүлээн авахад бэлэн. "Ажиллаж байна" нь зөвхөн бодит хурал явагдаж байх үед.</p></div>`;
+}
+async function wrLoadList(kind){
+  try{
+    if(kind==="reports")WR.reports=(await wrGet("/warroom/meetings")).meetings;
+    if(kind==="decisions")WR.decisions=(await wrGet("/warroom/decisions")).decisions;
+    if(kind==="lab")WR.lab=await wrGet("/warroom/lab");
+  }catch(e){WR.msg=e.message;}
+  wrRender();
+}
+function wrReportsTab(){
+  if(!WR.reports)return '<p class="note">Ачаалж байна…</p>';
+  const lab={scheduled:"Өдрийн зах зээлийн тайлан",command:"Судалгаа (команд)"};
+  return `<div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>ОГНОО</th><th>ТӨРӨЛ</th><th>ДААЛГАВАР</th><th>ШИЙДВЭР</th><th>ТӨЛӨВ</th></tr>
+    ${WR.reports.map(m=>`<tr class="click" data-wr-open="${esc(m.id)}"><td class="num">${wrT(m.created)}</td><td>${esc(lab[m.kind]||m.kind)}</td><td>${esc((m.task||"").slice(0,110))}</td>
+      <td><b>${esc((m.decision||{}).decision||"—")}</b></td><td><span class="st ${esc(m.status)}">${esc(m.status)}</span></td></tr>`).join("")||'<tr><td colspan="5" class="note">Тайлан алга.</td></tr>'}</table></div></div>`;
+}
+function wrDecisionsTab(){
+  if(!WR.decisions)return '<p class="note">Ачаалж байна…</p>';
+  const closed=WR.decisions.filter(d=>d.r!=null),tot=closed.reduce((a,d)=>a+d.r,0);
+  return `<div class="wr-kpis"><div class="kpi"><span>BUY/SELL</span><b>${WR.decisions.filter(d=>d.decision!=="WAIT").length}</b></div><div class="kpi"><span>WAIT</span><b>${WR.decisions.filter(d=>d.decision==="WAIT").length}</b></div>
+    <div class="kpi"><span>Хаагдсан</span><b>${closed.length}</b></div><div class="kpi"><span>Нийт R</span><b class="${tot>=0?"up":"down"}">${closed.length?(tot>=0?"+":"")+tot.toFixed(2)+"R":"—"}</b></div></div>
+    <div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>ОГНОО</th><th>ШИЙДВЭР</th><th>СТРАТЕГИ</th><th>ENTRY</th><th>SL</th><th>TP1</th><th>TP2</th><th>ҮР ДҮН</th><th>R</th><th>ШАЛТГААН</th></tr>
+    ${WR.decisions.map(d=>`<tr class="click" data-wr-open="${esc(d.meeting||d.id)}"><td class="num">${wrT(d.created)}</td>
+      <td><b style="color:${d.decision==="BUY"?"var(--green)":d.decision==="SELL"?"var(--red)":"var(--gold-text)"}">${esc(d.decision)}</b>${d.published===false&&d.decision!=="WAIT"?'<br><span class="note" style="margin:0;font-size:11px">илгээгээгүй</span>':""}</td>
+      <td>${d.tf?esc(d.tf+" "+d.kind):"—"}</td><td class="num">${d.entry!=null?wrNum(d.entry):"—"}</td><td class="num">${d.sl!=null?wrNum(d.sl):"—"}</td><td class="num">${d.tp1!=null?wrNum(d.tp1):"—"}</td><td class="num">${d.tp2!=null?wrNum(d.tp2):"—"}</td>
+      <td>${d.decision==="WAIT"?"—":esc(d.result||d.status||"")}</td><td class="num">${d.r!=null?(d.r>=0?"+":"")+d.r.toFixed(2):"—"}</td><td style="min-width:220px">${esc(d.reason||"")}</td></tr>`).join("")||'<tr><td colspan="10" class="note">Шийдвэр алга.</td></tr>'}</table></div></div>`;
+}
+function wrLabTab(){
+  const L=WR.lab;if(!L)return '<p class="note">Ачаалж байна…</p>';
+  const met=m=>m&&m.n?`n=${m.n} · ${m.win_rate}% · PF ${m.profit_factor??"—"} · ${m.expectancy>=0?"+":""}${m.expectancy}R · DD ${m.max_dd_r}R · ${m.per_week}/7хон`:"n=0";
+  return `<div class="card"><div class="card-head"><h2>Шинэ туршилт</h2></div>
+    <div class="set-row" style="padding-top:0"><div><b>Нэр</b></div><input id="wr-lab-name" style="max-width:240px;width:100%;min-height:38px;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 10px" value="Стратегийн харьцуулалт"></div>
+    <div class="set-row"><div><b>Стратеги</b><span>Сайтын XAU стратегиуд</span></div><div class="chips">${L.sources.map(s=>`<button type="button" class="chip" data-wr-src="${esc(s)}" aria-pressed="true">${esc(s)}</button>`).join("")}</div></div>
+    <button class="btn btn-primary" style="width:auto" type="button" data-wr-act="lab-run">Туршилт ажиллуулах</button>
+    <p class="note" style="font-size:12px">Сайтын бодит сигналын дүрмээр, одоо байгаа лааны цонхон дээр (5M ~1000 лаа) тооцоолно. "Батлагдсан" = цонхны 2 хагас тус бүрдээ n≥15, expectancy &gt; 0, PF &gt; 1.1. Дэвшүүлэх нь тэмдэглэл; амьд дүрмийг автоматаар өөрчлөхгүй.</p></div>
+    ${(L.experiments||[]).map(e=>`<div class="card" style="margin-top:12px"><div class="card-head"><h2>${esc(e.name)}</h2><span class="note" style="margin:0">${wrT(e.created)} · цонх ${wrT(e.window&&e.window.from)}–${wrT(e.window&&e.window.to)}</span></div>
+      <div style="overflow-x:auto"><table class="wr-table"><tr><th>СТРАТЕГИ</th><th>ЦОНХ</th><th>1-Р ХАГАС</th><th>2-Р ХАГАС</th><th>УРТ ХУГАЦАА</th><th>ДҮГНЭЛТ</th><th></th></tr>
+      ${e.rows.map(r=>`<tr><td><b>${esc(r.label)}</b></td><td class="num">${met(r.window)}</td><td class="num">${met(r.first_half)}</td><td class="num">${met(r.second_half)}</td>
+        <td class="num">${r.long_run?`n=${r.long_run.n} · ${r.long_run.avg>=0?"+":""}${r.long_run.avg}R`:'<span class="wr-na">DATA UNAVAILABLE</span>'}</td>
+        <td><span class="st ${r.validated?"approve":"reject"}">${esc(r.verdict)}</span></td>
+        <td>${(e.promoted||[]).includes(r.source)?'<span class="st done">ДЭВШСЭН</span>':r.validated?`<button class="btn btn-ghost" type="button" data-wr-promote="${esc(e.id)}|${esc(r.source)}">Дэвшүүлэх</button>`:""}</td></tr>`).join("")}</table></div></div>`).join("")}`;
+}
+function wrCommandTab(){
+  const s=WR.state||{},u=s.usage||{};
+  const ex=["Research XAUUSD 5M market structure today.","Find weaknesses in our current scalping strategy.","Backtest liquidity sweep strategy.","Explain why today's signals were rejected."];
+  return `<div class="card wr-cmd"><div class="card-head"><h2>Админы команд</h2><span class="note" style="margin:0">өнөөдөр ${u.commands||0}/${s.max_commands||"—"}</span></div>
+    <textarea id="wr-task" placeholder="Жишээ: XAUUSD 5M бүтцийг өнөөдөр судал."></textarea>
+    <div class="wr-ex">${ex.map(t=>`<button type="button" class="chip" data-wr-ex="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <button class="btn btn-primary" style="width:auto" type="button" data-wr-act="send" ${WR.busy?"disabled":""}>Багт илгээх</button>
+    <p class="m-msg" role="status">${esc(WR.msg||"")}</p>
+    <p class="note" style="font-size:12px">Команд бүр бүтэн хурал болно: 6 агент бодит өгөгдлөөр тайлан бичиж, Chief AI хариулна. Командын хурлын BUY/SELL хэрэглэгчдэд илгээгдэхгүй.</p></div>`;
+}
+function wrRender(){
+  const el=$("wr-out");if(!el)return;wrLive();
+  [...$("wr-subnav").children].forEach(b=>b.setAttribute("aria-selected",String(b.dataset.wr===WR.tab)));
+  if(WR.err&&!WR.state){el.innerHTML=`<div class="card"><p class="wr-na">${esc(WR.err)}</p></div>`;return;}
+  if(!WR.state){el.innerHTML='<div class="card"><p class="note">War Room-тэй холбогдож байна…</p></div>';return;}
+  const open=[...el.querySelectorAll("details.wr-rep[open]")].map(d=>d.id),ta=$("wr-task"),taVal=ta?ta.value:null;
+  el.innerHTML=WR.tab==="room"?wrRoom():WR.tab==="agents"?wrAgents():WR.tab==="reports"?wrReportsTab():WR.tab==="lab"?wrLabTab():WR.tab==="decisions"?wrDecisionsTab():wrCommandTab();
+  open.forEach(id=>{const d=$(id);if(d)d.open=true;});
+  if(taVal!=null&&$("wr-task"))$("wr-task").value=taVal;
+}
+$("wr-subnav").addEventListener("click",e=>{const b=e.target.closest("[data-wr]");if(!b)return;WR.tab=b.dataset.wr;WR.msg="";
+  if(["reports","decisions","lab"].includes(WR.tab))wrLoadList(WR.tab);wrRender();});
+$("wr-out").addEventListener("click",async e=>{
+  const ag=e.target.closest("[data-wr-agent]");
+  if(ag){const d=$("wr-rep-"+ag.dataset.wrAgent);if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});}return;}
+  const op=e.target.closest("[data-wr-open]");
+  if(op){WR.sel=op.dataset.wrOpen;WR.tab="room";wrStop();wrPoll();return;}
+  const ex=e.target.closest("[data-wr-ex]");if(ex){$("wr-task").value=ex.dataset.wrEx;return;}
+  const src=e.target.closest("[data-wr-src]");if(src){src.setAttribute("aria-pressed",String(src.getAttribute("aria-pressed")!=="true"));return;}
+  const pr=e.target.closest("[data-wr-promote]");
+  if(pr){const [id,source]=pr.dataset.wrPromote.split("|");try{await wrPost("/warroom/lab/promote",{id,source});}catch(err){alert(err.message);}wrLoadList("lab");return;}
+  const act=e.target.closest("[data-wr-act]");if(!act)return;
+  if(act.dataset.wrAct==="send"){
+    const task=$("wr-task").value.trim();if(!task){WR.msg="Даалгавраа бичнэ үү.";wrRender();return;}
+    WR.busy=true;WR.msg="Илгээж байна…";wrRender();
+    try{const d=await wrPost("/warroom/command",{task});WR.sel=d.id;WR.tab="room";WR.msg="";$("wr-task")&&($("wr-task").value="");}
+    catch(err){WR.msg=err.message;}
+    WR.busy=false;wrStop();wrPoll();
+  }else if(act.dataset.wrAct==="lab-run"){
+    const sources=[...document.querySelectorAll("[data-wr-src][aria-pressed=true]")].map(b=>b.dataset.wrSrc);
+    act.disabled=true;act.textContent="Тооцоолж байна…";
+    try{await wrPost("/warroom/lab",{name:$("wr-lab-name").value,sources});}catch(err){alert(err.message);}
+    wrLoadList("lab");
+  }
+});
 /* Profile */
 function renderProfile(){
   const el=$("profile-out"),u=ACCESS.user,i=ACCESS.info;
@@ -2758,7 +3040,7 @@ function renderProfile(){
   }
   if(u&&u.admin){
     el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">A</div><div><b>Админ</b><span>Бүх сигнал, бүх хэрэгсэл нээлттэй</span></div></div>
-      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Админ самбар</button><button class="btn btn-ghost" type="button" data-act="go-team">AI ажилтнууд</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>`;
+      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Админ самбар</button><button class="btn btn-ghost" type="button" data-act="go-team">AI ажилтнууд</button><button class="btn btn-ghost" type="button" data-act="go-warroom">AI War Room</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>`;
     return;
   }
   const name=u?who(u):"Хуучин код";
@@ -2824,7 +3106,21 @@ const CALC=(()=>{try{return Object.assign({mode:"lot",lot:0.01,bal:1000,risk:1,s
 const saveCalc=()=>{try{localStorage.setItem("fxa_calc",JSON.stringify(CALC));}catch(_){}};
 const HIST={rows:null,err:"",at:0};
 const RES_TXT={TP2:"TP2 ✓",TP1:"TP1 ✓",BE:"TP1 → BE",SL:"SL ✗",EXPIRE:"Хугацаа дууссан",open:"Нээлттэй"};
+async function loadWarRoomPublic(){             // Premium: the AI War Room's newest BUY/SELL
+  const el=$("wr-public");if(!el)return;
+  if(!ACCESS.info||ACCESS.info.share<1){el.innerHTML="";return;}
+  try{
+    const r=await fetch(`${API}/warroom/latest`,{headers:authHeaders()});const d=await r.json();
+    const x=r.ok&&d.latest;if(!x){el.innerHTML="";return;}
+    const res={open:"Нээлттэй",TP1:"TP1 хүрсэн",TP2:"TP2 ✓",BE:"TP1 → BE",SL:"SL ✗",TIME:"Өдрийн төгсгөлд хаагдсан",EXPIRED:"Хугацаа дууссан"}[x.result]||x.result;
+    el.innerHTML=`<div class="card" style="margin-bottom:16px;border-color:var(--gold-line)"><div class="card-head"><h2>◎ AI War Room-ын сүүлийн шийдвэр</h2><span class="note" style="margin:0">${new Date(x.created*1000).toLocaleString([], {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false})}</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><b style="font:800 26px var(--mono);color:${x.decision==="BUY"?"var(--green)":"var(--red)"}">${esc(x.decision)}</b><span class="note" style="margin:0">XAUUSD · ${esc(x.tf||"")} · ${esc(res)}${x.r!=null?` · ${x.r>=0?"+":""}${x.r.toFixed(2)}R`:""}</span></div>
+      <div class="wr-lv"><div><span>ENTRY</span><b>${fmt(x.entry,2)}</b></div><div><span>SL</span><b>${fmt(x.sl,2)}</b></div><div><span>TP1</span><b>${fmt(x.tp1,2)}</b></div><div><span>TP2</span><b>${fmt(x.tp2,2)}</b></div></div>
+      <p class="note" style="font-size:12px;margin-top:10px">7 агентын хурлаар (Python тооцоо + бие даасан шалгалт) гарсан шийдвэр. Ашиг баталгаажуулахгүй.</p></div>`;
+  }catch(_){el.innerHTML="";}
+}
 async function loadHistory(force){
+  loadWarRoomPublic();
   if(!ACCESS.info){HIST.rows=null;renderHistory();return;}
   if(!force&&HIST.rows&&Date.now()-HIST.at<60000){renderHistory();return;}
   try{

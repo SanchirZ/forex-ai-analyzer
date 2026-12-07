@@ -209,6 +209,23 @@ def send(sub, payload):
         return True
 
 
+def broadcast(payload, min_share=1.0):
+    """Send one message to every subscriber whose plan share is at least min_share (Premium = 1.0)."""
+    users, n = {}, 0
+    for d in list(db("push").find({})):
+        if d["uid"] not in users:
+            users[d["uid"]] = accounts.plan_info(accounts.admin_doc() if d["uid"] == accounts.ADMIN_ID
+                                                 else accounts._get(d["uid"], fresh=True))
+        plan = users[d["uid"]]
+        if not plan or plan["share"] < min_share:
+            continue
+        if not send(d["sub"], payload):
+            db("push").delete_one({"_id": d["_id"]})
+        else:
+            n += 1
+    return n
+
+
 def test(user):
     subs = list(db("push").find({"uid": user["_id"]}))
     for d in subs:

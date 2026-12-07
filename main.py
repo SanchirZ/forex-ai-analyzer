@@ -17,6 +17,7 @@ import history
 import licensing
 import accounts
 import push
+import warroom
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -55,7 +56,7 @@ def _key_lock(key):
             _key_locks[key] = threading.Lock()
         return _key_locks[key]
 
-APP_VERSION = "2026.12.08-fast"
+APP_VERSION = "2026.12.08-warroom"
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"]
 # M1 was dropped: backtests showed spread costs turn its signals into losses
 ANALYZE_TFS = ["5m", "15m", "1h"]
@@ -1358,6 +1359,9 @@ def signals_for_push(symbol, interval):
 @app.on_event("startup")
 def _start_push():
     push.start(signals_for_push)
+    warroom.configure(market_signals=market_signals, get_price=get_price, get_news=get_news,
+                      push_send=lambda payload: push.broadcast(payload, 1.0))
+    warroom.start()
     _keep_awake()
 
 
@@ -1446,6 +1450,70 @@ def admin_push(request: Request):
     require_admin(request)
     return {"subscribers": _auth_call(push.count),
             "cron_url": f"{str(request.base_url).rstrip('/').replace('http://', 'https://')}/cron/push?key={_auth_call(push.cron_key)}"}
+
+
+# ---------------------------------------------------------------- AI War Room (admin)
+@app.get("/warroom/state")
+def wr_state(request: Request):
+    require_admin(request)
+    return _auth_call(warroom.state)
+
+
+@app.get("/warroom/meetings")
+def wr_meetings(request: Request, kind: str = ""):
+    require_admin(request)
+    return {"meetings": _auth_call(warroom.meetings, kind or None)}
+
+
+@app.get("/warroom/meeting")
+def wr_meeting(request: Request, id: str = ""):
+    require_admin(request)
+    m = _auth_call(warroom.meeting, id)
+    if not m:
+        raise HTTPException(status_code=404, detail="Хурал олдсонгүй.")
+    return m
+
+
+@app.post("/warroom/command")
+async def wr_command(request: Request):
+    require_admin(request)
+    body = await _body(request)
+    return {"id": _auth_call(warroom.submit, body.get("task"), "command")}
+
+
+@app.get("/warroom/decisions")
+def wr_decisions(request: Request):
+    require_admin(request)
+    return {"decisions": _auth_call(warroom.decisions)}
+
+
+@app.get("/warroom/lab")
+def wr_lab(request: Request):
+    require_admin(request)
+    return {"experiments": _auth_call(warroom.lab_list),
+            "sources": [f"{tf}:{k}" for tf, k in engine.MARKET_SOURCES.get("xau", ())]}
+
+
+@app.post("/warroom/lab")
+async def wr_lab_run(request: Request):
+    require_admin(request)
+    body = await _body(request)
+    return _auth_call(warroom.lab_run, body.get("name"), body.get("sources"))
+
+
+@app.post("/warroom/lab/promote")
+async def wr_lab_promote(request: Request):
+    require_admin(request)
+    body = await _body(request)
+    return {"ok": _auth_call(warroom.lab_promote, body.get("id"), body.get("source"))}
+
+
+@app.get("/warroom/latest")
+def wr_latest(request: Request):
+    plan = require_plan(request)
+    if plan["share"] < 1.0:
+        raise HTTPException(status_code=403, detail="AI War Room-ын шийдвэр Premium багцад.")
+    return {"latest": _auth_call(warroom.latest_public)}
 
 
 @app.get("/signals")
