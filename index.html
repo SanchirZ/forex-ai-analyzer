@@ -551,6 +551,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
         <li><span><b>VP 15m (BTC)</b>: өмнөх өдрийн value area-гийн зах (VAH/VAL) эсвэл high/low-ыг тухайн цагийн дунджаас 1.5 дахин их volume-тэй хаалтаар давахад, өдрийн трендийн дагуу. Өдөрт 0.4 орчим.</span></li>
         <li><span><b>15m trend (BTC)</b>, <b>LIT 1H (алт)</b>: олон жилийн туршилтад тэнцсэн, сүүлийн 3 сард арилжаа цөөн байсан ч ашигтай.</span></li>
         <li><span>Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь төрлийг бичсэн (BUY PB 5m, SELL VP, BUY LIT 1H).</span></li>
+        <li><span><b>⚡ Идэвхтэй сигнал</b> (⚡5m, ⚡15m): шалгагдсан сигнал гарахгүй үед ч гарна (өдрийн трендийг харгалзахгүй). <b>Шалгалтад тэнцээгүй</b>: туршилтаар алт дээр дунджаар −0.03…−0.05R, BTC дээр +0.03…+0.04R. Тохиргооноос унтрааж болно; эрсдэлээ бага байлга.</span></li>
         <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
                 <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
         <li><span>USD томоохон мэдээний <b>±30 минутад</b> арилжаа нээхгүй.</span></li>
@@ -811,7 +812,7 @@ function renderSigStats(){
 
 /* ---------- Trade plan (where price is expected to go) ---------- */
 // name of a signal's source on its label: "5m", "1H", "VP", "LIT 4H"
-function sigLabel(e){const tf=e.tf?(e.tf==="1h"||e.tf==="4h"?e.tf.toUpperCase():e.tf):"";return e.kind==="vp"||e.kind==="vlb"?"VP":e.kind==="lit"?"LIT "+tf:e.kind==="pb"?"PB "+tf:tf;}
+function sigLabel(e){const tf=e.tf?(e.tf==="1h"||e.tf==="4h"?e.tf.toUpperCase():e.tf):"";return e.kind==="vp"||e.kind==="vlb"?"VP":e.kind==="lit"?"LIT "+tf:e.kind==="pb"?"PB "+tf:e.kind==="fast"?"⚡"+tf:tf;}
 // the newest trade that is still running (any timeframe), or null
 function openSignal(){const ev=S.sigEvents||[];for(let k=ev.length-1;k>=0;k--)if(ev[k].result==="open"||ev[k].result==="TP1")return ev[k];return null;}
 function newsNear(ts,win=1800){return S.news.find(ev=>Math.abs(ev.time-ts)<=win)||null;}
@@ -827,7 +828,7 @@ function buildPlan(){
     return null;
   }
   return {dir:e.dir,side:e.side,entry:e.entry,sl:e.sl,tp1:e.tps[0],tp:e.tps[2],t:e.sig_t??e.t,tp1Hit:e.result==="TP1",
-    src:sigLabel(e),hist:raw&&raw.history?raw.history[sigLabel(e)]:null,fixed:e.exit_mode==="fixed"};
+    src:sigLabel(e),hist:raw&&raw.history?raw.history[sigLabel(e)]:null,fixed:e.exit_mode==="fixed",fast:e.kind==="fast"};
 }
 
 // heads-up before a signal: which side, which rules are met, where price may pull back to
@@ -878,6 +879,7 @@ function renderPlan(){
   }else{
     html+=`</div><div class="tip">${p.fixed?"TP-д бүгдийг хаа; УБ-ын 07:55 хүртэл хаагдаагүй бол үнээр нь хаа.":`TP1-д ${partWord()} хааж SL-ийг entry рүү зөө.`} Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
   }
+  if(p.fast)html+=`<div class="warn">⚡ Идэвхтэй сигнал: шалгалтад тэнцээгүй, туршилтаар ${p.hist&&p.hist.avg<0?"дунджаар алдагдалтай":"тэгтэй ойролцоо"} гарсан. Эрсдэлээ бага (0.5% хүртэл) байлга.</div>`;
   if(p.hist){const h=p.hist;
     html+=`<div class="tip">Түүхэнд ийм ${esc(p.src)} сигналын 100-аас <b class="neg">${h.sl}</b> нь stop-д хүрсэн, `+
       (h.exit==="fixed"?`<b>${h.time}</b> нь өдрийн төгсгөлд хаагдсан, <b class="pos">${h.tp2}</b> нь TP хүрсэн`:`<b>${h.be}</b> нь TP1 аваад entry дээр хаагдсан, <b class="pos">${h.tp2}</b> нь TP2 хүрсэн`)+
@@ -1243,7 +1245,7 @@ function draw(){
     }
     // labels on candles, each with its timeframe ("BUY 5m", "SELL 1H", "BUY VP", "SELL LIT 4H"); signals of
     // one side on one candle (smaller timeframes on a bigger chart) share a label: "SELL 5m·15m·VP"
-    const groups=new Map(),ord=["PB 5m","5m","PB 15m","15m","VP","1H","LIT 1H"];   // signals of one candle, in this order
+    const groups=new Map(),ord=["PB 5m","⚡5m","5m","PB 15m","⚡15m","15m","VP","1H","LIT 1H"];   // signals of one candle, in this order
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const k=e.i+(e.side==="BUY"?"b":"s");
@@ -1746,11 +1748,11 @@ function remapSignals(){
   if(!raw){S.sigEvents=[];S.litMarks=[];S.ranges=[];S.dayVP=[];return;}
   const idx=new Map(S.candles.map((c,i)=>[c.t,i]));
   S.sigEvents=raw.events.map(e=>({...e,i:idx.get(e.t),
-    exitI:e.exit_t===undefined?undefined:e.exit_t===null?null:(idx.get(e.exit_t)??idxAtOrAfter(e.exit_t))})).filter(e=>e.i!=null);
+    exitI:e.exit_t===undefined?undefined:e.exit_t===null?null:(idx.get(e.exit_t)??idxAtOrAfter(e.exit_t))})).filter(e=>e.i!=null&&(PREFS.fast||e.kind!=="fast"));
   S.litMarks=raw.marks.map(m=>({...m,from:idxAtOrAfter(m.from),to:idx.get(m.to)??idxAtOrAfter(m.to)}));
   S.ranges=raw.ranges.map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
   S.dayVP=(raw.profile||[]).map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
-  S.sigStats=raw.stats;
+  S.sigStats=PREFS.fast?raw.stats:(raw.stats_core||raw.stats);  // ⚡ off: stats without them
 }
 async function loadSignals(){
   const req=S.sigReq=(S.sigReq||0)+1;
@@ -2717,7 +2719,7 @@ function renderProfile(){
 
 /* Settings */
 const PREF_KEY="fxa_prefs";
-const PREFS=(()=>{const d={tf:"5m",news:true,sess:false,vol:false,vp:true};try{return Object.assign(d,JSON.parse(localStorage.getItem(PREF_KEY)||"{}"));}catch(_){return d;}})();
+const PREFS=(()=>{const d={tf:"5m",news:true,sess:false,vol:false,vp:true,fast:true};try{return Object.assign(d,JSON.parse(localStorage.getItem(PREF_KEY)||"{}"));}catch(_){return d;}})();
 const savePrefs=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(PREFS));}catch(_){}};
 const sw=(id,on)=>`<button class="switch" type="button" role="switch" id="${id}" aria-checked="${on}"></button>`;
 function renderSettings(){
@@ -2731,6 +2733,7 @@ function renderSettings(){
     <div class="set-row"><div><b>Сешн тодруулах</b><span>Лондон, Нью-Йоркийн цагийг өнгөөр</span></div>${sw("st-sess",S.smcShow.sess)}</div>
     <div class="set-row"><div><b>Volume profile</b><span>POC, VAH, VAL: өмнөх өдрийн болон харагдаж буй лаануудын</span></div>${sw("st-vp",S.smcShow.vp)}</div>
     <div class="set-row"><div><b>Volume</b><span>Лаа бүрийн арилжааны хэмжээ доор нь</span></div>${sw("st-vol",S.smcShow.vol)}</div>
+    <div class="set-row"><div><b>⚡ Идэвхтэй сигнал</b><span>Олон гардаг ч шалгалтад тэнцээгүй сигнал (алт дээр туршилтаар алдагдалтай). Унтраавал зөвхөн шалгагдсан сигнал харагдана.</span></div>${sw("st-fast",PREFS.fast)}</div>
   </div>
   <div class="card"><div class="card-head"><h2>Данс ба эрсдэл</h2></div>
     <div class="set-row"><div><b>Балансын хэмжээ ($)</b><span>Лот тооцоолоход ашиглана</span></div><input id="st-bal" type="number" min="0" step="any" inputmode="decimal" value="${ACC.balance>0?Number(ACC.balance).toFixed(2):""}" placeholder="1000"></div>
@@ -2753,6 +2756,7 @@ $("settings-out").addEventListener("click",e=>{
   if(t.id==="st-sess"){S.smcShow.sess=PREFS.sess=on;savePrefs();}
   if(t.id==="st-vp"){S.smcShow.vp=PREFS.vp=on;savePrefs();}
   if(t.id==="st-vol"){S.smcShow.vol=PREFS.vol=on;savePrefs();}
+  if(t.id==="st-fast"){PREFS.fast=on;savePrefs();remapSignals();S.plan=buildPlan();renderPlan();renderSigStats();}
   requestDraw();
 });
 $("settings-out").addEventListener("change",e=>{
