@@ -89,6 +89,7 @@ h2{margin:0;font-size:12px;font-weight:600;color:var(--text2);text-transform:upp
 .vsep{width:1px;height:20px;background:var(--line)}
 .chart-wrap{position:relative;flex:1 1 auto;min-height:560px;background:#0B0B0D}
 #chart{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.chart-reset{position:absolute;left:10px;bottom:40px;z-index:3;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(23,24,28,.92);color:var(--gold-text);font:600 12px Inter,Arial;cursor:pointer}
 #chart.dragging{cursor:grabbing}
 #chart.axis{cursor:ns-resize}
 .chart-foot{padding:9px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
@@ -464,6 +465,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
     </div>
     <div class="chart-wrap">
       <canvas id="chart" aria-label="Лааны график"></canvas>
+      <button type="button" id="chart-reset" class="chart-reset" hidden>⟲ Автомат</button>
     </div>
     <div class="chart-foot">
       <div class="sig-stats" id="sig-stats"></div>
@@ -949,6 +951,7 @@ function draw(){
   const left=8,right=74,top=14,bottom=26;
   const plotW=w-left-right,plotH=h-top-bottom;
   const barW=plotW/view.count;
+  const rb=$("chart-reset");if(rb)rb.hidden=view.yAuto&&view.count<=defaultCount()*2.2;
   const x=i=>left+(i-startSlot+.5)*barW;
   layout={left,plotW,barW,startSlot,w,h};
 
@@ -1195,10 +1198,12 @@ function draw(){
   if(sigOn){
     const hl=(xa,xb,yy,col,dash)=>{ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(xa,Math.round(yy)+.5);ctx.lineTo(xb,Math.round(yy)+.5);ctx.stroke();ctx.setLineDash([]);};
     const openEv=openSignal();
+    // a clean chart: boxes only for the running trade and the newest finished one in view
+    const doneInView=S.sigEvents.filter(e=>e.exitI!=null&&e.i<i1&&e.exitI>=i0&&!(e.tf&&TF_SEC[e.tf]<TF_SEC[S.tf]));
+    const lastDone=doneInView.length?doneInView[doneInView.length-1]:null;
     S.sigEvents.forEach(e=>{
       if(e.exitI===undefined)return;                       // older server: no exit info
-      // boxes of signals from smaller timeframes would cover a bigger chart: only the running one
-      if(e.tf&&TF_SEC[e.tf]<TF_SEC[S.tf]&&e!==openEv)return;
+      if(e!==openEv&&e!==lastDone)return;
       const open=e.exitI===null;
       if(e.i>=i1||(!open&&e.exitI<i0))return;
       const xa=Math.max(left,x(e.i)-barW/2),xb=open?left+plotW:Math.min(left+plotW,x(e.exitI)+barW/2);
@@ -1211,7 +1216,7 @@ function draw(){
       hl(xa,xb,ys,"rgba(255,92,108,.95)");
       ctx.lineWidth=1;
       hl(xa,xb,ye,"rgba(91,141,239,.95)");
-      if(S.strategy!=="london")hl(xa,xb,y(e.tps[0]),"rgba(43,212,168,.7)",[4,3]);   // TP1: close a part
+      if(e.exit_mode!=="fixed")hl(xa,xb,y(e.tps[0]),"rgba(43,212,168,.7)",[4,3]);   // TP1: close a part
     });
   }
 
@@ -1253,25 +1258,31 @@ function draw(){
       const g=groups.get(k);g.n++;g.strong=g.strong||e.strong;
       const l=sigLabel(e);if(!g.labs.includes(l))g.labs.push(l);
     });
-    groups.forEach(g=>{
+    // newest first: the newest 3 get a text label (if it does not cover another), older ones a small arrow
+    const taken=[],free=(r)=>!taken.some(q=>r.x<q.x+q.w+3&&q.x<r.x+r.w+3&&r.y<q.y+q.h+2&&q.y<r.y+r.h+2);
+    [...groups.values()].sort((a,b)=>b.i-a.i).forEach((g,rank)=>{
       const c=p[g.i],xx=x(g.i),buy=g.side==="BUY",col=buy?"#089981":"#F23645";
       g.labs.sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
-      const txt=g.side+(g.strong?"+":"")+" "+(g.labs.length>3?g.labs.slice(0,2).join("·")+"…":g.labs.join("·"))+(g.n>g.labs.length?` ×${g.n}`:"");
+      const txt=g.side+(g.strong?"+":"")+" "+(g.labs.length>2?g.labs[0]+"…":g.labs.join("·"));
       ctx.font="bold 10px Inter, Arial";
-      const lw=Math.round(ctx.measureText(txt).width)+14,lh=17,gap=6;
-      const ty=buy?y(c.l)+gap:y(c.h)-gap;
+      const lw=Math.round(ctx.measureText(txt).width)+12,lh=16,gap=5;
+      const ty=buy?y(c.l)+gap:y(c.h)-gap,by=buy?ty+6:ty-6-lh;
+      const box={x:xx-lw/2,y:by,w:lw,h:lh};
+      const withText=rank<3&&barW>=2&&free(box);
+      const a=withText?5:4;
       ctx.fillStyle=col;
       ctx.beginPath();
-      if(buy){ctx.moveTo(xx,ty);ctx.lineTo(xx-5,ty+6);ctx.lineTo(xx+5,ty+6);}
-      else{ctx.moveTo(xx,ty);ctx.lineTo(xx-5,ty-6);ctx.lineTo(xx+5,ty-6);}
+      if(buy){ctx.moveTo(xx,ty);ctx.lineTo(xx-a,ty+a+1);ctx.lineTo(xx+a,ty+a+1);}
+      else{ctx.moveTo(xx,ty);ctx.lineTo(xx-a,ty-a-1);ctx.lineTo(xx+a,ty-a-1);}
       ctx.closePath();ctx.fill();
-      const by=buy?ty+6:ty-6-lh;
+      if(!withText)return;
+      taken.push(box);
       ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(xx-lw/2,by,lw,lh,4);else ctx.rect(xx-lw/2,by,lw,lh);
+      if(ctx.roundRect)ctx.roundRect(box.x,by,lw,lh,4);else ctx.rect(box.x,by,lw,lh);
       ctx.fill();
       if(g.strong){ctx.strokeStyle=buy?"rgba(43,212,168,.9)":"rgba(255,138,147,.9)";ctx.lineWidth=1.2;ctx.stroke();}
       ctx.fillStyle="#fff";ctx.font="bold 10px Inter, Arial";ctx.textAlign="center";
-      ctx.fillText(txt,xx,by+12);
+      ctx.fillText(txt,xx,by+11.5);
       ctx.textAlign="left";
     });
     // where each finished trade ended: LONG TP / SHORT TP, TP1 + BE, SL (one tag per kind and candle: "SL ×2")
@@ -1282,7 +1293,7 @@ function draw(){
       const k=e.exitI+e.result+e.dir;
       if(ends.has(k))ends.get(k).n++;else ends.set(k,{e,n:1});
     });
-    ends.forEach(({e,n})=>{
+    [...ends.values()].sort((a,b)=>b.e.exitI-a.e.exitI).forEach(({e,n},rank)=>{
       const buy=e.dir>0;let txt,bg,yv,above;
       if(e.result==="TP2"||e.result==="TP3"){txt=buy?"LONG TP":"SHORT TP";bg="#A43DE8";yv=finalTP(e);above=buy;}
       else if(e.result==="BE"){txt="TP1 · BE";bg="#4C5566";yv=e.entry;above=buy;}
@@ -1290,15 +1301,19 @@ function draw(){
       else {txt="TIME";bg="#4C5566";yv=e.entry;above=buy;}
       if(n>1)txt+=` ×${n}`;
       ctx.font="bold 10px Inter, Arial";
-      const xx=x(e.exitI),tw=Math.round(ctx.measureText(txt).width)+14,th=17,yy=y(yv);
+      const xx=x(e.exitI),tw=Math.round(ctx.measureText(txt).width)+12,th=16,yy=y(yv);
       const ty=above?yy-6-th:yy+6;
       ctx.fillStyle=bg;
+      if(rank>=2||!free({x:xx-tw/2,y:ty,w:tw,h:th})){          // older results: just a dot at the exit price
+        ctx.beginPath();ctx.arc(xx,yy,3,0,Math.PI*2);ctx.fill();return;
+      }
+      taken.push({x:xx-tw/2,y:ty,w:tw,h:th});
       ctx.beginPath();
       if(above){ctx.moveTo(xx,yy-1);ctx.lineTo(xx-5,yy-7);ctx.lineTo(xx+5,yy-7);}
       else{ctx.moveTo(xx,yy+1);ctx.lineTo(xx-5,yy+7);ctx.lineTo(xx+5,yy+7);}
       ctx.closePath();ctx.fill();
       ctx.beginPath();if(ctx.roundRect)ctx.roundRect(xx-tw/2,ty,tw,th,4);else ctx.rect(xx-tw/2,ty,tw,th);ctx.fill();
-      ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(txt,xx,ty+12);ctx.textAlign="left";
+      ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(txt,xx,ty+11.5);ctx.textAlign="left";
     });
   }
 
@@ -1459,6 +1474,7 @@ function zoomAt(factor,clientX){
   cv.addEventListener("pointercancel",end);
   cv.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hover.on=false;requestDraw();}});
   cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.deltaY>0?1.12:1/1.12,e.clientX);},{passive:false});
+  $("chart-reset").addEventListener("click",()=>{Object.assign(view,{yAuto:true,yZoom:1,yShift:0,count:defaultCount(),offset:defaultOffset()});requestDraw();});
   cv.addEventListener("dblclick",e=>{
     if(onAxis(e)){view.yAuto=true;view.yZoom=1;view.yShift=0;}   // double-click the price scale: back to auto
     else{view.count=defaultCount();view.offset=defaultOffset();}
@@ -2940,7 +2956,7 @@ $("tf-pills").addEventListener("click",e=>{
   const b=e.target.closest("button[data-tf]");if(!b)return;
   S.tf=b.dataset.tf;PREFS.tf=S.tf;savePrefs();S.candles=[];S.anim=null;S.sigRaw=null;S.hist=newHist();remapSignals();
   [...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-  view.count=defaultCount();view.offset=defaultOffset();draw();loadChart();
+  Object.assign(view,{count:defaultCount(),offset:defaultOffset(),yAuto:true,yZoom:1,yShift:0});draw();loadChart();
 });
 function applySymbolUI(){
   const m=SYM[S.symbol];
@@ -2956,7 +2972,7 @@ $("sym-switch").addEventListener("click",e=>{
   S.symbol=b.dataset.sym;
   try{localStorage.setItem("fxa_symbol",S.symbol);}catch(_){}
   Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],dayVP:[],smc:null,overall:"WAIT",sigs:[],planBlock:null,day:{},hist:newHist()});
-  view.count=defaultCount();view.offset=defaultOffset();
+  Object.assign(view,{count:defaultCount(),offset:defaultOffset(),yAuto:true,yZoom:1,yShift:0});
   $("price").textContent="—";$("price").className="price";
   applySymbolUI();renderDay();renderPlan();draw();loadData();
   S.basis=NaN;WS.raw=NaN;
