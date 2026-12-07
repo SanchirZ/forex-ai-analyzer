@@ -459,7 +459,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
         <button type="button" data-tf="1d" aria-pressed="false">1D</button>
       </div>
       <div class="toolbar-right">
-        <button type="button" class="tog" id="smc-toggle" aria-pressed="true" title="Order block, BOS / CHoCH, liquidity">SMC</button>
+        <button type="button" class="tog" id="smc-toggle" hidden aria-pressed="true" title="Order block, BOS / CHoCH, liquidity">SMC</button>
         <button type="button" class="tog" id="sig-toggle" aria-pressed="true" title="BUY/SELL сигналыг график дээр харуулах">BUY/SELL</button>
       </div>
     </div>
@@ -618,6 +618,8 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 "use strict";
 const API="https://forex-ai-analyzer-3.onrender.com";
 const TF_SEC={"1m":60,"5m":300,"15m":900,"30m":1800,"1h":3600,"4h":14400,"1d":86400};
+const CLEAN=true;          // owner's choice: candles, BUY/SELL and the running trade's levels only
+const LV={tp:"#34D399",sl:"#F43F5E",entry:"#D4A537",ink:"#0B0B0D"};   // style C: TP, SL, entry
 const C={bg:"#0B0B0D",grid:"rgba(48,46,52,.5)",axis:"#B9B3A6",text:"#E7E3DA",bull:"#089981",bear:"#F23645",
   fvg:"#5B8DEF",liq:"#E0A84A",struct:"#B39DDB",entry:"#D1D4DC"};
 const FUTURE=16;          // empty bars on the right for the forecast
@@ -975,7 +977,7 @@ function draw(){
   }
   extra.forEach(v=>{if(Number.isFinite(v)){min=Math.min(min,v);max=Math.max(max,v);}});
   const pad=(max-min)*.08||1;min-=pad;max+=pad;
-  if(S.smcShow.vol&&vis.some(c=>c.v>0))min-=(max-min)*.25;   // keep candles above the volume pane
+  if(!CLEAN&&S.smcShow.vol&&vis.some(c=>c.v>0))min-=(max-min)*.25;   // keep candles above the volume pane
   if(!view.yAuto){                                   // manual price scale
     const mid=(min+max)/2+view.yShift,half=(max-min)/2*view.yZoom;
     if(Number.isFinite(mid)&&half>0){min=mid-half;max=mid+half;}
@@ -996,7 +998,7 @@ function draw(){
 
   // trading sessions (UTC): London 07-16, New York 12-21
   const secTF=TF_SEC[S.tf];
-  if(S.smcShow.sess&&secTF<=3600){
+  if(!CLEAN&&S.smcShow.sess&&secTF<=3600){
     for(let i=i0;i<i1;i++){
       const hU=new Date(p[i].t*1000).getUTCHours();
       const lon=hU>=7&&hU<16,ny=hU>=12&&hU<21;
@@ -1006,7 +1008,7 @@ function draw(){
     }
   }
   // high-impact USD news
-  if(S.smcShow.news&&S.news.length){
+  if(!CLEAN&&S.smcShow.news&&S.news.length){
     ctx.font="600 10px Inter, Arial";
     // news on one candle share a line and a label ("⚠ 3 мэдээ"); labels that would overlap go a row lower
     const bySlot=new Map();
@@ -1035,7 +1037,7 @@ function draw(){
     ctx.font="600 11px Inter, Arial";ctx.fillStyle=C.axis;ctx.textAlign="left";
     ctx.fillText(S.hist.loading?"⟳ Өмнөх лаа ачаалж байна…":`Түүхийн эхлэл · ${new Date(p[0].t*1000).toISOString().slice(0,10)}`,Math.max(left,x(0)-barW/2)+6,top+plotH-8);
   }
-  if(S.showSig&&ACCESS.info&&S.sigRaw&&Number.isFinite(S.sigRaw.from)&&S.sigRaw.from>p[0].t){
+  if(!CLEAN&&S.showSig&&ACCESS.info&&S.sigRaw&&Number.isFinite(S.sigRaw.from)&&S.sigRaw.from>p[0].t){
     const k=idxAtOrAfter(S.sigRaw.from);
     if(k>i0&&k<i1){
       const xx=Math.round(x(k)-barW/2)+.5;
@@ -1054,7 +1056,7 @@ function draw(){
 
   // volume (bottom 20%, like TradingView): bars, 20-candle average, spikes (> 2x average) brighter
   const vmax=Math.max(0,...vis.map(c=>c.v||0));
-  if(S.smcShow.vol&&vmax>0){
+  if(!CLEAN&&S.smcShow.vol&&vmax>0){
     const vh=plotH*.2,vb=top+plotH,vw=Math.max(1,Math.min(14,barW*.7));
     const ma=volMA(p,20);
     for(let i=i0;i<i1;i++){
@@ -1072,7 +1074,7 @@ function draw(){
   }
 
   // Smart Money Concepts: order blocks, BOS / CHoCH, liquidity (recomputed when a candle closes)
-  if(S.smcOn){
+  if(!CLEAN&&S.smcOn){
     if(!S.smc||S.smc.key!==(n-1)+"|"+(p[n-2]&&p[n-2].t))S.smc=analyzeSMC(p);
     const smc=S.smc,xr=x(n-1)+barW/2;
     const tag=(t,xx,yy,col,align)=>{ctx.font="600 9px Inter, Arial";ctx.textAlign=align;ctx.fillStyle=col;ctx.fillText(t,xx,yy);};
@@ -1120,7 +1122,7 @@ function draw(){
   }
 
   // Asian ranges (London strategy)
-  if(S.showSig&&S.ranges.length){
+  if(!CLEAN&&S.showSig&&S.ranges.length){
     S.ranges.forEach(r=>{
       if(r.to<i0||r.from>=i1)return;
       const xa=x(r.from)-barW/2,xb=x(r.to)+barW/2,ya=y(r.hi),yb=y(r.lo);
@@ -1130,7 +1132,7 @@ function draw(){
   }
 
   // previous day's volume profile levels for each day: POC (gold), value area high / low (blue)
-  if(S.smcShow.vp&&S.dayVP&&S.dayVP.length){
+  if(!CLEAN&&S.smcShow.vp&&S.dayVP&&S.dayVP.length){
     ctx.font="10px system-ui";
     S.dayVP.forEach(r=>{
       if(r.to<i0||r.from>=i1)return;
@@ -1145,7 +1147,7 @@ function draw(){
   }
 
   // Volume Profile of the visible candles: volume traded at each price, POC and 70% value area
-  if(S.smcShow.vp&&vmax>0&&!narrow){
+  if(!CLEAN&&S.smcShow.vp&&vmax>0&&!narrow){
     const vp=volumeProfile(vis,min,max,40);
     if(vp){
       const maxW=plotW*.18,x0=left+plotW,rowH=plotH/vp.rows.length;
@@ -1168,7 +1170,7 @@ function draw(){
   }
 
   // LIT: swept liquidity levels (swing point -> sweep candle)
-  if(S.showSig&&S.litMarks&&S.litMarks.length){
+  if(!CLEAN&&S.showSig&&S.litMarks&&S.litMarks.length){
     ctx.font="600 9px Inter, Arial";
     S.litMarks.forEach(m=>{
       if(m.to<i0||m.from>=i1)return;
@@ -1183,7 +1185,7 @@ function draw(){
   // from the signal candle to the candle where the trade ended (open trades run to the right edge)
   const sigOn=S.showSig&&S.sigEvents.length>0;
   const finalTP=e=>S.strategy==="london"?e.tps[1]:e.tps[2];
-  if(S.showSig&&ACCESS.info&&n>50){                       // trend line: EMA50, green while EMA20 > EMA50
+  if(!CLEAN&&S.showSig&&ACCESS.info&&n>50){                       // trend line: EMA50, green while EMA20 > EMA50
     const s0=Math.max(0,i0-400);                           // 400 candles of warm-up: same line as from the start
     const cl=p.slice(s0,i1).map(c=>c.c),e20=emaArr(cl,20),e50=emaArr(cl,50);
     ctx.lineWidth=2;
@@ -1195,7 +1197,7 @@ function draw(){
     }
     ctx.lineWidth=1;
   }
-  if(sigOn){
+  if(!CLEAN&&sigOn){
     const hl=(xa,xb,yy,col,dash)=>{ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(xa,Math.round(yy)+.5);ctx.lineTo(xb,Math.round(yy)+.5);ctx.stroke();ctx.setLineDash([]);};
     const openEv=openSignal();
     // a clean chart: boxes only for the running trade and the newest finished one in view
@@ -1220,6 +1222,24 @@ function draw(){
     });
   }
 
+  // the running trade (style C): 2px lines from its signal candle to the right edge, behind the candles;
+  // TP1 dashed, entry gold; after TP1 the stop sits at the entry
+  let lvl=null;S.lvlAxis=null;
+  if(S.showSig&&running&&lastSig.i<i1&&lastSig.exitI!==undefined){
+    const e=lastSig,fixed=e.exit_mode==="fixed",tp1Hit=e.result==="TP1"&&!fixed;
+    const xa=Math.max(left,x(e.i)-barW/2),xb=left+plotW;
+    lvl={e,fixed,tp1Hit};
+    const ln=(v,col,dash)=>{const yy=Math.round(y(v))+.5;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash(dash||[]);
+      ctx.beginPath();ctx.moveTo(xa,yy);ctx.lineTo(xb,yy);ctx.stroke();ctx.setLineDash([]);};
+    if(xb>xa){
+      ln(e.tps[2],LV.tp);
+      if(!fixed)ln(e.tps[0],LV.tp,[6,4]);
+      if(!tp1Hit)ln(e.sl,LV.sl);
+      ln(e.entry,LV.entry);
+      ctx.lineWidth=1;
+    }
+  }
+
   // candles
   const cw=Math.max(1,Math.min(14,barW*.7));
   for(let i=i0;i<i1;i++){
@@ -1234,20 +1254,30 @@ function draw(){
   // BUY / SELL labels (SweetAlgo style) and levels of the latest signal
   if(S.showSig&&S.sigEvents.length){
     const ev=S.sigEvents,lastEv=openSignal()||ev[ev.length-1];
-    // levels of the newest running trade (any timeframe): lines with small tags at the right end
-    if(running&&lastEv.exitI!==undefined){
-      const xe=left+plotW-2;
-      const lv=S.strategy==="london"?[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[1],C.bull,"TP"]]
-        :[[lastEv.entry,"#B2B5BE","Entry"],[lastEv.sl,C.bear,"SL"],[lastEv.tps[0],C.bull,"TP1 "+partLbl()],[lastEv.tps[2],C.bull,"TP2"]];
-      ctx.font="600 10px Inter, Arial";
-      lv.forEach(([v,col,lab])=>{
-        const yy=Math.round(y(v))+.5;
-        const t=`${lab} ${fmt(v)}`,tw=ctx.measureText(t).width+10,tx=Math.max(left+2,xe-tw);
-        ctx.fillStyle=col==="#B2B5BE"?"#D4A537":col;
-        ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tx,yy-8,tw,16,3);else ctx.rect(tx,yy-8,tw,16);ctx.fill();
-        ctx.fillStyle=col==="#B2B5BE"?"#17120A":"#fff";ctx.fillText(t,tx+5,yy+4);
+    const levelTags=[];                                    // right-edge tags: labels and results keep off them
+    // the running trade's pills at the right end: TP2 +$, TP1 +$ · part, SL −$, entry (pills keep 3px apart)
+    if(lvl){
+      const {e,fixed,tp1Hit}=lvl,xe=left+plotW-4;
+      const usd=v=>{const d=Math.abs(v-e.entry);return "$"+fmt(d,d>=100?0:2);};
+      const items=[[e.tps[2],LV.tp,(fixed?"TP":"TP2")+"  +"+usd(e.tps[2])]];
+      if(!fixed)items.push([e.tps[0],LV.tp,tp1Hit?`TP1 ✓ · ${partLbl()} хаасан`:`TP1  +${usd(e.tps[0])} · ${partLbl()}`]);
+      if(tp1Hit)items.push([e.entry,LV.entry,"Оролт = SL"]);
+      else items.push([e.sl,LV.sl,"SL  −"+usd(e.sl)],[e.entry,LV.entry,"Оролт"]);
+      ctx.font="800 11px Inter, Arial";
+      // a level off the chart (scale kept for the candles) sits at the edge with ↑ / ↓
+      const ph=20,lo=top+ph/2+2,hi=top+plotH-ph/2-2;
+      const pl=items.map(([v,col,t])=>{const yy=y(v),off=yy<lo?"↑ ":yy>hi?"↓ ":"";t=off+t;
+        return {y:clamp(yy,lo,hi),col,t,w:Math.round(ctx.measureText(t).width)+16};}).sort((a,b)=>a.y-b.y);
+      for(let k=1;k<pl.length;k++)if(pl[k].y-pl[k-1].y<ph+3)pl[k].y=pl[k-1].y+ph+3;
+      for(let k=pl.length-1;k>=0;k--){if(pl[k].y>hi)pl[k].y=hi;if(k&&pl[k].y-pl[k-1].y<ph+3)pl[k-1].y=pl[k].y-ph-3;}
+      pl.forEach(q=>{
+        const tx=Math.max(left+2,xe-q.w),ty=q.y-ph/2;
+        levelTags.push({x:tx,y:ty,w:q.w,h:ph});
+        ctx.fillStyle=q.col;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tx,ty,q.w,ph,5);else ctx.rect(tx,ty,q.w,ph);ctx.fill();
+        ctx.fillStyle=LV.ink;ctx.textAlign="left";ctx.fillText(q.t,tx+8,ty+14);
       });
-    }
+      S.lvlAxis=items.map(([v,col])=>[v,col]);        // prices on the axis, drawn with it
+    } else S.lvlAxis=null;
     // labels on candles, each with its timeframe ("BUY 5m", "SELL 1H", "BUY VP", "SELL LIT 4H"); signals of
     // one side on one candle (smaller timeframes on a bigger chart) share a label: "SELL 5m·15m·VP"
     const groups=new Map(),ord=["PB 5m","⚡5m","5m","PB 15m","⚡15m","15m","VP","1H","LIT 1H"];   // signals of one candle, in this order
@@ -1259,7 +1289,7 @@ function draw(){
       const l=sigLabel(e);if(!g.labs.includes(l))g.labs.push(l);
     });
     // newest first: the newest 3 get a text label (if it does not cover another), older ones a small arrow
-    const taken=[],free=(r)=>!taken.some(q=>r.x<q.x+q.w+3&&q.x<r.x+r.w+3&&r.y<q.y+q.h+2&&q.y<r.y+r.h+2);
+    const taken=[...levelTags],free=(r)=>!taken.some(q=>r.x<q.x+q.w+3&&q.x<r.x+r.w+3&&r.y<q.y+q.h+2&&q.y<r.y+r.h+2);
     [...groups.values()].sort((a,b)=>b.i-a.i).forEach((g,rank)=>{
       const c=p[g.i],xx=x(g.i),buy=g.side==="BUY",col=buy?"#089981":"#F23645";
       g.labs.sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
@@ -1281,14 +1311,14 @@ function draw(){
       if(ctx.roundRect)ctx.roundRect(box.x,by,lw,lh,4);else ctx.rect(box.x,by,lw,lh);
       ctx.fill();
       if(g.strong){ctx.strokeStyle=buy?"rgba(43,212,168,.9)":"rgba(255,138,147,.9)";ctx.lineWidth=1.2;ctx.stroke();}
-      ctx.fillStyle="#fff";ctx.font="bold 10px Inter, Arial";ctx.textAlign="center";
+      ctx.fillStyle=LV.ink;ctx.font="bold 10px Inter, Arial";ctx.textAlign="center";
       ctx.fillText(txt,xx,by+11.5);
       ctx.textAlign="left";
     });
     // where each finished trade ended: LONG TP / SHORT TP, TP1 + BE, SL (one tag per kind and candle: "SL ×2")
     const ends=new Map();
     ev.forEach(e=>{
-      if(e.exitI==null||e.exitI<i0||e.exitI>=i1||!["TP2","TP3","BE","SL","TIME"].includes(e.result))return;
+      if(CLEAN||e.exitI==null||e.exitI<i0||e.exitI>=i1||!["TP2","TP3","BE","SL","TIME"].includes(e.result))return;
       if(e.tf&&TF_SEC[e.tf]<TF_SEC[S.tf])return;          // smaller-timeframe trades: their result shows on their own chart
       const k=e.exitI+e.result+e.dir;
       if(ends.has(k))ends.get(k).n++;else ends.set(k,{e,n:1});
@@ -1319,7 +1349,7 @@ function draw(){
 
   // forecast projection: arrow to target, profit (green) and risk (red) zones
   const plan=S.plan;
-  if(plan&&futureVisible&&!sigOn){
+  if(!CLEAN&&plan&&futureVisible&&!sigOn){
     const x0=x(n-1)+barW*.8,x1=x(n-1+FUTURE-1);
     const ye=y(plan.entry),yt=y(plan.tp),ys=y(plan.sl);
     const good=plan.dir>0?"rgba(8,153,129,":"rgba(242,54,69,";
@@ -1355,6 +1385,14 @@ function draw(){
   ctx.font="11px Inter, Arial";ctx.fillStyle=C.axis;
   for(let k=0;k<=6;k++){const val=max-(max-min)*k/6;ctx.fillText(fmt(val),left+plotW+6,top+plotH*k/6+4);}
   const sec=TF_SEC[S.tf];
+  if(S.lvlAxis){
+    ctx.font="bold 11px Inter, Arial";
+    S.lvlAxis.forEach(([v,col])=>{
+      const y0=y(v),yy=clamp(y0,top+9,top+plotH-9),off=y0<top+9?"↑":y0>top+plotH-9?"↓":"";
+      ctx.fillStyle=col;ctx.fillRect(left+plotW+1,yy-9,right-1,18);
+      ctx.fillStyle=LV.ink;ctx.fillText(off+fmt(v),left+plotW+(off?3:6),yy+4);
+    });
+  }
   if(Number.isFinite(live)){
     const yy=clamp(y(live),top+10,top+plotH-10),last=p[n-1];
     const left2=Math.max(0,last.t+sec-Date.now()/1000);
@@ -2744,11 +2782,6 @@ function renderSettings(){
   <div class="card"><div class="card-head"><h2>График</h2></div>
     <div class="set-row"><div><b>Үндсэн хэрэгсэл</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-sym">${Object.entries(SYM).map(([k,v])=>`<option value="${k}"${k===S.symbol?" selected":""}>${v.name}</option>`).join("")}</select></div>
     <div class="set-row"><div><b>Үндсэн timeframe</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-tf">${["1m","5m","15m","30m","1h","4h","1d"].map(t=>`<option value="${t}"${t===PREFS.tf?" selected":""}>${t.toUpperCase()}</option>`).join("")}</select></div>
-    <div class="set-row"><div><b>SMC тэмдэглэгээ</b><span>Order block, BOS / CHoCH, liquidity</span></div>${sw("st-smc",S.smcOn)}</div>
-    <div class="set-row"><div><b>Мэдээний шугам</b><span>Томоохон USD мэдээг график дээр харуулах</span></div>${sw("st-news",S.smcShow.news)}</div>
-    <div class="set-row"><div><b>Сешн тодруулах</b><span>Лондон, Нью-Йоркийн цагийг өнгөөр</span></div>${sw("st-sess",S.smcShow.sess)}</div>
-    <div class="set-row"><div><b>Volume profile</b><span>POC, VAH, VAL: өмнөх өдрийн болон харагдаж буй лаануудын</span></div>${sw("st-vp",S.smcShow.vp)}</div>
-    <div class="set-row"><div><b>Volume</b><span>Лаа бүрийн арилжааны хэмжээ доор нь</span></div>${sw("st-vol",S.smcShow.vol)}</div>
     <div class="set-row"><div><b>⚡ Идэвхтэй сигнал</b><span>Олон гардаг ч шалгалтад тэнцээгүй сигнал (алт дээр туршилтаар алдагдалтай). Унтраавал зөвхөн шалгагдсан сигнал харагдана.</span></div>${sw("st-fast",PREFS.fast)}</div>
   </div>
   <div class="card"><div class="card-head"><h2>Данс ба эрсдэл</h2></div>
