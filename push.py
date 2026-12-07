@@ -52,7 +52,8 @@ def telegram(sym, e):
     risk = abs(e["entry"] - e["sl"])
     part = "1/3" if abs(engine.PART - 1 / 3) < 1e-6 else f"{engine.PART:.0%}"
     lines = [f"{'🟢' if e['dir'] > 0 else '🔴'} <b>{NAMES[sym]} {engine.source_label(e['tf'], kind)} {e['side']}</b>"
-             + {"vp": " · Volume profile", "vlb": " · Volume breakout", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(kind, ""),
+             + {"vp": " · Volume profile", "vlb": " · Volume breakout", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)",
+                "fast": " · ⚡ Идэвхтэй"}.get(kind, ""),
              f"Entry: <b>{f(e['entry'])}</b> (зах зээлийн үнээр шууд)",
              f"Stop loss: {f(e['sl'])}  ({f(risk)}$)"]
     if e.get("exit_mode") == "fixed":
@@ -66,6 +67,8 @@ def telegram(sym, e):
         dur = f"{round(h['hours'] * 60)} минут" if h["hours"] < 1 else f"{h['hours']:g} цаг"
         mid = f"{h['time']} нь өдрийн төгсгөлд" if h.get("exit") == "fixed" else f"{h['be']} нь TP1→entry"
         lines.append(f"Түүхэнд 100-аас {h['sl']} нь SL, {mid}, {h['tp2']} нь TP · дунджаар {h['avg']:+.2f}R · ихэвчлэн {dur}")
+        if h.get("fast"):
+            lines.append("⚠️ ⚡ сигнал шалгалтад тэнцээгүй: туршилтад " + ("алдагдалтай" if h["avg"] < 0 else "тэгтэй ойролцоо") + " гарсан. Эрсдэлээ бага байлга.")
     lines += [f"\nЛотоо сайтын тооцоолуураар:\n{SITE}", "<i>Сигнал баталгаа биш. Stop loss-оо заавал тавина.</i>"]
     try:
         r = requests.post(f"https://api.telegram.org/bot{os.getenv('TELEGRAM_BOT_TOKEN')}/sendMessage",
@@ -184,6 +187,8 @@ def message(sym, e):
         body += " · Pullback (богино арилжаа)"
     elif kind == "vlb":
         body += " · Volume breakout"
+    elif kind == "fast":
+        body += " · ⚡ Идэвхтэй (шалгалтад тэнцээгүй)"
     return {"title": title, "body": body, "tag": f"{sym}-{e['tf']}-{e['t']}" + ("" if kind == "trend" else f"-{kind}"),
             "url": f"{SITE}?sym={sym}&tf={e['tf']}"}
 
@@ -240,7 +245,7 @@ def check(signals_for, now=None):
         except Exception as exc:
             print(f"push: {sym} {tf} skipped: {type(exc).__name__}: {exc}")
             continue
-        own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "vlb", "lit", "pb")]
+        own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "vlb", "lit", "pb", "fast")]
         record(sym, tf, own)
         newest = max([e["t"] for e in own], default=last.get(key, 0))
         fresh = [e for e in own if e["t"] > last.get(key, 0)

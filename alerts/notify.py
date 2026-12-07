@@ -49,7 +49,7 @@ import main  # noqa: E402
 import engine  # noqa: E402
 
 # day trading (Dec 5 2026): no new 4H signals; open 4H entries are still followed to the end
-WATCH = [("btc", "15m"), ("xau", "5m"), ("xau", "15m"), ("xau", "1h")]   # engine.MARKET_SOURCES (Dec 7 2026)
+WATCH = [("btc", "5m"), ("btc", "15m"), ("xau", "5m"), ("xau", "15m"), ("xau", "1h")]   # engine.MARKET_SOURCES
 RULES = 3                                    # journal entries carry the rule set they were made with
 TF_SECONDS = engine.TF_SEC
 COST = engine.COST                           # approx. spread per trade, in price units (as the chart)
@@ -127,6 +127,8 @@ def fresh_signals(points, tf, since, h4=None, d1=None, cost=0.0, h1=None, symbol
         ev += [{**e, "kind": "vlb"} for e in engine.vlb_signals(points, tf, D1, cost=cost, closed=True)]
     if ok("pb") and h1:                                               # pullback: gold 5m, 15m
         ev += [{**e, "kind": "pb"} for e in engine.pb_signals(points, tf, engine.build_htf(h1), H4=H4, cost=cost, closed=True, D1=D1)]
+    if ok("fast") and H:                                              # ⚡ fast signals (not validated)
+        ev += [{**e, "kind": "fast"} for e in engine.fast_signals(symbol, points, tf, H, H4, D1, cost=cost, closed=True)]
     if ok("lit"):                                                     # LIT: gold 1H
         lit, _ = engine.lit_signals(points, tf, None, True, H4=H4, chase=engine.CHASE_ATR, cost=cost, D1=D1, closed=True)
         ev += [{**e, "kind": "lit"} for e in lit]
@@ -221,7 +223,7 @@ def message(symbol, tf, s, news):
     name = main.SYMBOLS[symbol]["name"]
     icon = "🟢" if s["side"] == "BUY" else "🔴"
     lines = [
-        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + {"vp": " · Volume profile", "vlb": " · Volume breakout (VP)", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(s.get("kind"), ""),
+        f"{icon} <b>{name} {tf.upper()} {s['side']}</b>" + {"vp": " · Volume profile", "vlb": " · Volume breakout (VP)", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)", "fast": " · ⚡ Идэвхтэй (шалгалтад тэнцээгүй)"}.get(s.get("kind"), ""),
         f"Entry: {fmt(s['entry'])}",
         f"Stop loss: {fmt(s['sl'])}  ({fmt(s['risk'])}$)",
     ] + ([

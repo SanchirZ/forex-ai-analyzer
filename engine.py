@@ -350,10 +350,19 @@ def manage_fixed(p, i, d, entry, sl, target):
 
 def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
     """Pullback signals (see PB_RSI). H: 1H trend, H4: 4H trend, D1: daily trend (build_htf)."""
-    n = len(p)
-    if n < 60 or H is None or D1 is None or tf not in PB_RSI:
+    if tf not in PB_RSI:
         return []
-    lo, sec = PB_RSI[tf], TF_SEC[tf]
+    return _pullbacks(p, tf, H, H4, D1, cost, closed, PB_RSI[tf], "with", PB_TARGET_R.get(tf))
+
+
+def _pullbacks(p, tf, H, H4, D1, cost, closed, lo, d1_mode, target_r):
+    """RSI(2) dips with the 1H trend (4H not against it); d1_mode "with": only with the daily trend,
+    "not_with": only when the daily trend does not agree (the fast gold signals), "any": no daily
+    filter. Stop 2 ATR; site exits, or one target at target_r R (out at the UTC day's end)."""
+    n = len(p)
+    if n < 60 or H is None or (D1 is None and d1_mode != "any"):
+        return []
+    sec = TF_SEC[tf]
     cl = [c["c"] for c in p]
     r2, at = rsi(cl, 2), atr(p)
     ev, busy = [], -1
@@ -365,7 +374,9 @@ def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
         if d == 0:
             continue
         h4 = htf_dir_at(t, H4) if H4 else 0
-        if (h4 and h4 != d) or htf_dir_at(t, D1) != d:
+        if h4 and h4 != d:
+            continue
+        if d1_mode != "any" and (htf_dir_at(t, D1) == d) != (d1_mode == "with"):
             continue
         if not (r2[i] < lo if d > 0 else r2[i] > 100 - lo):
             continue
@@ -374,8 +385,8 @@ def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
         risk = abs(entry - sl)
         if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * cost):
             continue
-        if tf in PB_TARGET_R:
-            tgt = entry + d * PB_TARGET_R[tf] * risk
+        if target_r:
+            tgt = entry + d * target_r * risk
             tps, mode = [tgt, tgt, tgt], "fixed"
             mt = manage_fixed(p, i, d, entry, sl, tgt)
         else:
@@ -385,6 +396,28 @@ def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
         ev.append({"i": i, "side": "BUY" if d > 0 else "SELL", "dir": d, "entry": entry, "sl": sl, "tps": tps,
                    "result": mt["result"], "r": mt["r"], "exit": mt["exit"], "exit_mode": mode})
     return ev
+
+
+# ------------------------------------------------------------------ fast signals (⚡)
+# Dec 8 2026, the owner's choice: more signals than the validated ones, knowing they did not pass.
+# They show as "⚡ 5m" / "⚡ 15m", can be switched off in the settings, and carry their real record
+# (next-open entries, spread off, all data to Nov 2026; bt/loose2.py):
+#   gold 5m / 15m: RSI(2) < 10 pullbacks with the 1H trend (4H not against) when the daily trend does
+#     NOT agree (the validated pullbacks cover the rest): -0.05R / -0.03R a signal, 8.8 / 3.2 a week
+#   BTC 5m: the trend signal without the daily filter: +0.04R, 4.6 a week
+#   BTC 15m: RSI(2) < 5 pullbacks with the 1H trend (4H not against), no daily filter: +0.03R, 8.8 a week
+FAST = {("xau", "5m"): ("pb", 10, "not_with"), ("xau", "15m"): ("pb", 10, "not_with"),
+        ("btc", "5m"): ("trend", None, None), ("btc", "15m"): ("pb", 5, "any")}
+
+
+def fast_signals(symbol, p, tf, H1, H4, D1, cost=0.0, closed=False):
+    how = FAST.get((symbol, tf))
+    if not how:
+        return []
+    if how[0] == "trend":
+        return trend_signals(p, tf, H1, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=None, closed=closed,
+                             min_adx=own_adx(symbol, tf) or 25)
+    return _pullbacks(p, tf, H1, H4, D1, cost, closed, how[1], how[2], None)
 
 
 # ------------------------------------------------------------------ volume-level breakout (BTC 15m)
@@ -1002,8 +1035,8 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
 # 1H (BTC, gold), trend 15m (gold), the old pullback (gold) and the value-area breakout (BTC 15m,
 # replaced by vlb). Kept: BTC 15m trend and gold 1H LIT (passed the research years, too few hidden-
 # month trades to confirm).
-MARKET_SOURCES = {"btc": (("15m", "trend"), ("15m", "vlb")),
-                  "xau": (("5m", "pb"), ("15m", "pb"), ("1h", "lit"))}
+MARKET_SOURCES = {"btc": (("15m", "trend"), ("15m", "vlb"), ("5m", "fast"), ("15m", "fast")),
+                  "xau": (("5m", "pb"), ("15m", "pb"), ("1h", "lit"), ("5m", "fast"), ("15m", "fast"))}
 SOURCES = tuple(dict.fromkeys(s for v in MARKET_SOURCES.values() for s in v))
 SOURCE_TFS = ("5m", "15m", "1h", "4h")         # candles fetched: the 4H ones for the filter
 # How each kind of signal did (bt/port_check.py: these engine rules on all the data, Sep-Nov 2026
@@ -1018,6 +1051,11 @@ HISTORY = {
     ("xau", "15m", "pb"): {"n": 2051, "sl": 43, "time": 22, "tp2": 35, "avg": 0.08, "per_week": 9.4, "hours": 2.5,
                            "exit": "fixed"},
     ("xau", "1h", "lit"): {"n": 115, "sl": 39, "be": 39, "tp2": 22, "avg": 0.18, "per_week": 0.4, "hours": 12},
+    # fast (⚡): not validated, see FAST
+    ("xau", "5m", "fast"): {"n": 1012, "sl": 41, "be": 46, "tp2": 13, "avg": -0.05, "per_week": 8.8, "hours": 0.8, "fast": True},
+    ("xau", "15m", "fast"): {"n": 703, "sl": 40, "be": 48, "tp2": 13, "avg": -0.03, "per_week": 3.2, "hours": 3.0, "fast": True},
+    ("btc", "5m", "fast"): {"n": 532, "sl": 37, "be": 48, "tp2": 15, "avg": 0.04, "per_week": 4.6, "hours": 1.7, "fast": True},
+    ("btc", "15m", "fast"): {"n": 1917, "sl": 41, "be": 42, "tp2": 17, "avg": 0.03, "per_week": 8.8, "hours": 3.2, "fast": True},
 }
 TF_LABEL = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D"}
 
@@ -1028,7 +1066,8 @@ def source_ok(symbol, tf, kind):
 
 
 def source_label(tf, kind):
-    return {"trend": TF_LABEL[tf], "vp": "VP", "vlb": "VP", "lit": "LIT " + TF_LABEL[tf], "pb": "PB " + TF_LABEL[tf]}[kind]
+    return {"trend": TF_LABEL[tf], "vp": "VP", "vlb": "VP", "lit": "LIT " + TF_LABEL[tf], "pb": "PB " + TF_LABEL[tf],
+            "fast": "⚡" + TF_LABEL[tf]}[kind]
 
 
 def source_labels(symbol):
@@ -1070,6 +1109,8 @@ def all_signals(symbol, data):
             ev = pb_signals(p, tf, H1, H4=H4, cost=cost, D1=D1)
         elif kind == "vlb":
             ev = vlb_signals(p, tf, D1, cost=cost)
+        elif kind == "fast":
+            ev = fast_signals(symbol, p, tf, H1, H4, D1, cost=cost)
         else:
             ev, marks = lit_signals(p, tf, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
         strength = adx(p)
@@ -1149,6 +1190,7 @@ def compute_all(points, tf, symbol, sigs, share=1.0, h1=None, h4=None, d1=None, 
         return {**base, "note": NOTES["eur"] if symbol == "eur" else "Энэ зах зээл дээр сигнал гаргахгүй."}
     ev, marks = chart_signals(sigs, points, tf, symbol, share)
     res = {**base, "events": ev, "marks": marks, "stats": stats(ev, cost), "note": None,
+           "stats_core": stats([e for e in ev if e["kind"] != "fast"], cost),
            "vp": "VP" in base["sources"], "profile": chart_profile(points, tf), "history": history(symbol)}
     if heads_up and tf in SOURCE_TF:                   # 1m-4h: heads-up before the next signal
         try:
