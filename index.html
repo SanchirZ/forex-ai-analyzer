@@ -365,6 +365,8 @@ details.lesson.done .l-num{background:var(--accent);border-color:var(--accent);c
 .wr-entry-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold-line);color:var(--gold-text);font-size:20px;flex:none}
 .wr{max-width:1280px}
 .wr-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 12px}
+.wr-head-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.wr-cmd-btn{width:auto;min-height:36px;padding:0 14px}
 .wr-kicker{font:700 11px var(--mono);letter-spacing:.18em;color:var(--muted)}
 .wr-head h1{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:.14em;color:#fff}
 .wr-live{display:flex;align-items:center;gap:8px;font:700 11px var(--mono);letter-spacing:.08em;color:var(--muted);padding:6px 10px;border:1px solid var(--line);border-radius:999px}
@@ -681,7 +683,8 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 <div class="wrap view wr" data-view="warroom" hidden>
   <div class="wr-head">
     <div><div class="wr-kicker">ADMIN · XAUUSD</div><h1>AI WAR ROOM</h1></div>
-    <div class="wr-live" id="wr-live"><i></i><span>—</span></div>
+    <div class="wr-head-r"><div class="wr-live" id="wr-live"><i></i><span>—</span></div>
+      <button type="button" class="btn btn-primary wr-cmd-btn" data-wr-go="command">+ Команд өгөх</button></div>
   </div>
   <div class="wr-subnav" id="wr-subnav" role="tablist">
     <button type="button" data-wr="room" aria-selected="true">Хурлын өрөө</button>
@@ -2897,7 +2900,7 @@ function wrTable(){
     ${nodes}</svg>`;
 }
 function wrDecision(m){
-  if(!m)return `<div class="wr-dec"><p class="note">Хурал хараахан болоогүй. "Команд" хэсгээс даалгавар өгч эхлүүлнэ үү.</p></div>`;
+  if(!m)return `<div class="wr-dec"><p class="note" style="margin:0 0 12px">Хурал хараахан болоогүй. Багт даалгавар өгч эхний хурлаа эхлүүлнэ үү.</p><button type="button" class="btn btn-primary" style="width:auto" data-wr-go="command">+ Команд өгөх</button></div>`;
   const d=m.decision||{},k=d.decision||(m.status==="running"?"…":"—");
   const snap=m.snapshot||{};
   return `<div class="wr-dec ${esc(k)}"><div class="wr-kicker">CHIEF AI · ЭЦСИЙН ШИЙДВЭР</div><div class="big">${esc(k)}</div>
@@ -3005,6 +3008,8 @@ function wrRender(){
   open.forEach(id=>{const d=$(id);if(d)d.open=true;});
   if(taVal!=null&&$("wr-task"))$("wr-task").value=taVal;
 }
+document.addEventListener("click",e=>{const b=e.target.closest("[data-wr-go]");if(!b)return;
+  WR.tab=b.dataset.wrGo;WR.msg="";wrRender();const t=$("wr-task");if(t){t.focus();t.scrollIntoView({behavior:"smooth",block:"center"});}});
 $("wr-subnav").addEventListener("click",e=>{const b=e.target.closest("[data-wr]");if(!b)return;WR.tab=b.dataset.wr;WR.msg="";
   if(["reports","decisions","lab"].includes(WR.tab))wrLoadList(WR.tab);wrRender();});
 $("wr-out").addEventListener("click",async e=>{
