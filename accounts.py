@@ -229,6 +229,8 @@ def plan_info(doc):
     if not doc:
         return None
     plan, exp = doc.get("plan"), doc.get("plan_expires")
+    if doc.get("admin"):                              # admins see everything, whatever plan they bought
+        plan, exp = "premium", "2099-12-31"
     if plan not in licensing.PLANS or not exp:
         return None
     try:
@@ -278,7 +280,7 @@ def login(login_name, password):
 
 
 def change_password(doc, old, new):
-    if doc.get("admin"):
+    if doc.get("_id") == ADMIN_ID:
         raise AuthError("Админы нууц үг нь Render дээрх ADMIN_KEY. Тэндээс солино.", 400)
     if not check_pw(str(old or ""), doc.get("pw", "")):
         raise AuthError("Одоогийн нууц үг буруу байна.", 401)
@@ -351,8 +353,20 @@ def admin_list(q="", limit=30):
     out = []
     for d in cur.sort("created", -1).limit(limit):
         out.append({"email": d.get("email"), "phone": d.get("phone"), "created": d.get("created"),
-                    "plan": plan_info(d)})
+                    "plan": plan_info(d), "admin": bool(d.get("admin"))})
     return out
+
+
+def admin_set_admin(login_name, on):
+    """Make an account an admin of the site (or not): with its own e-mail and password it then sees
+    the Admin tab, manages users and gets every signal, from any device."""
+    doc = find(login_name)
+    if not doc:
+        raise AuthError("Хэрэглэгч олдсонгүй.", 404)
+    users().update_one({"_id": doc["_id"]}, {"$set": {"admin": bool(on)}})
+    _forget(doc["_id"])
+    doc["admin"] = bool(on)
+    return doc
 
 
 def admin_delete(login_name):
