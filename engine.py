@@ -320,7 +320,32 @@ def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=
 # ~0.15% of price. Without the daily trend: 2.5/day but drawdowns to -34R, and Dec 4 2026 had ten
 # stopped BUYs in a row while gold fell $110 against the daily trend, so the daily trend is required.
 # BTC lost money with it (-0.02 to -0.07R), so gold only.
-PB_RSI = {"5m": 5, "15m": 10}
+PB_RSI = {"5m": 5, "15m": 15}
+# Dec 7 2026, after the team study (bt/team, validated on the hidden Sep-Nov 2026 data with entries
+# at the next candle's open, as a trader acting on the alert gets them): the structure stop sat at
+# its 0.75 ATR floor on most dips and was under the 10-spread minimum 70% of the time on 5m, and the
+# old edge came mostly from filling at the dip candle's close (gold's closes bounce back). A stop of
+# 2 ATR(14) keeps those signals: 5m (site exits) research +0.05R both halves, hidden months +0.13R
+# (161 trades); 15m with RSI(2) < 15 and one target at 1.5R (out at the UTC day's end if neither
+# is hit): research +0.06 / +0.12R, hidden months +0.11R (128 trades).
+PB_STOP_ATR = 2.0
+PB_TARGET_R = {"15m": 1.5}
+
+
+def manage_fixed(p, i, d, entry, sl, target):
+    """All out at the target or the stop (the stop first within a candle), otherwise at the close of
+    the UTC day's last candle. result: "TP2" (target), "SL", "TIME" (day's end) or "open"."""
+    risk = abs(entry - sl) or 1e-9
+    day = p[i]["t"] // 86400
+    for k in range(i + 1, len(p)):
+        c = p[k]
+        if (c["l"] <= sl) if d > 0 else (c["h"] >= sl):
+            return {"result": "SL", "r": -1.0, "exit": k}
+        if (c["h"] >= target) if d > 0 else (c["l"] <= target):
+            return {"result": "TP2", "r": (target - entry) * d / risk, "exit": k}
+        if k + 1 < len(p) and p[k + 1]["t"] // 86400 != day:
+            return {"result": "TIME", "r": (c["c"] - entry) * d / risk, "exit": k}
+    return {"result": "open", "r": None, "exit": len(p)}
 
 
 def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
@@ -345,6 +370,82 @@ def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
         if not (r2[i] < lo if d > 0 else r2[i] > 100 - lo):
             continue
         entry = cl[i]
+        sl = entry - d * PB_STOP_ATR * at[i]
+        risk = abs(entry - sl)
+        if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * cost):
+            continue
+        if tf in PB_TARGET_R:
+            tgt = entry + d * PB_TARGET_R[tf] * risk
+            tps, mode = [tgt, tgt, tgt], "fixed"
+            mt = manage_fixed(p, i, d, entry, sl, tgt)
+        else:
+            tps, mode = targets(entry, d, risk), "site"
+            mt = manage_trade(p, i, d, entry, sl, tps)
+        busy = mt["exit"]
+        ev.append({"i": i, "side": "BUY" if d > 0 else "SELL", "dir": d, "entry": entry, "sl": sl, "tps": tps,
+                   "result": mt["result"], "r": mt["r"], "exit": mt["exit"], "exit_mode": mode})
+    return ev
+
+
+# ------------------------------------------------------------------ volume-level breakout (BTC 15m)
+# Dec 7 2026 (team study bt/team/liquidity, validated on the hidden Sep-Nov 2026 data with next-open
+# entries: research +0.07 / +0.13R, hidden months +0.12R on 42 trades, 0.36 signals a day). It
+# replaces the value-area breakout (vp_signals) on BTC 15m, which it contains.
+# Levels of the day, from the previous full trading day: its value-area high/low (day_profiles) and
+# its high/low. BUY when a close crosses above VAH or the high, SELL below VAL or the low, on volume
+# at least VLB_VOL x the average of the same time-of-day candle over the last VLB_DAYS days; the
+# first such cross per level and side a day, and only with the daily trend. Site exits.
+VLB_MARKETS = {("btc", "15m")}
+VLB_VOL = 1.5
+VLB_DAYS = 20
+
+
+def vlb_signals(p, tf, D1, cost=0.0, closed=False):
+    n = len(p)
+    if n < 60 or D1 is None:
+        return []
+    sec = TF_SEC[tf]
+    last = n if closed else n - 1                    # closed candles only
+    base, hist = [None] * n, {}
+    for i, c in enumerate(p):                        # same time-of-day volume over the previous days
+        hv = hist.setdefault((c["t"] % 86400) // sec, [])
+        if len(hv) >= VLB_DAYS:
+            base[i] = sum(hv[-VLB_DAYS:]) / VLB_DAYS
+        hv.append(c.get("v") or 0.0)
+    starts = [i for i in range(n) if i == 0 or p[i]["t"] // 86400 != p[i - 1]["t"] // 86400]
+    ends = starts[1:] + [n]
+    days = [p[i]["t"] // 86400 for i in starts]
+    full = 86400 // sec
+    prof = day_profiles(p, sec)
+    found = set()
+    for k in range(1, len(days)):
+        s, e = starts[k], min(ends[k], last)
+        m = k - 1                                     # the previous full trading day
+        while m > 0 and ends[m] - starts[m] < 0.5 * full and days[k] - days[m] <= 4:
+            m -= 1
+        if ends[m] - starts[m] < 0.5 * full or days[k] - days[m] > 4:
+            continue
+        lv = []
+        pr = prof.get(days[m])
+        if pr:
+            lv += [(pr[1], 1), (pr[2], -1)]
+        s0, e0 = starts[k - 1], ends[k - 1]
+        lv.append((max(max(c["h"] for c in p[starts[m]:ends[m]]), max(c["h"] for c in p[s0:e0])), 1))
+        lv.append((min(min(c["l"] for c in p[starts[m]:ends[m]]), min(c["l"] for c in p[s0:e0])), -1))
+        for x, d in lv:
+            for i in range(max(s, 30), e):
+                if base[i] is None or (p[i].get("v") or 0) < VLB_VOL * base[i]:
+                    continue
+                if (p[i - 1]["c"] <= x < p[i]["c"]) if d > 0 else (p[i - 1]["c"] >= x > p[i]["c"]):
+                    if htf_dir_at(p[i]["t"] + sec, D1) == d:
+                        found.add((i, d))
+                    break                             # one try per level and side a day
+    at = atr(p)
+    ev, busy = [], -1
+    for i, d in sorted(found):
+        if i <= busy or at[i] is None:
+            continue
+        entry = p[i]["c"]
         sl = structure_stop(p, i, d, at[i])
         risk = abs(entry - sl)
         if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * cost):
@@ -353,7 +454,7 @@ def pb_signals(p, tf, H, H4=None, cost=0.0, closed=False, D1=None):
         mt = manage_trade(p, i, d, entry, sl, tps)
         busy = mt["exit"]
         ev.append({"i": i, "side": "BUY" if d > 0 else "SELL", "dir": d, "entry": entry, "sl": sl, "tps": tps,
-                   "result": mt["result"], "r": mt["r"], "exit": mt["exit"]})
+                   "result": mt["result"], "r": mt["r"], "exit": mt["exit"], "exit_mode": "site"})
     return ev
 
 
@@ -897,39 +998,37 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
 # journal and the backtests do), so a signal has the same levels and result on every chart.
 # Dec 5 2026 (day trading): 5m, 15m and 1H only; 4H signals (stops of 3-8%) are no longer shown,
 # the 4H trend is still one of the filters.
-SOURCES = (("5m", "trend"), ("5m", "pb"), ("15m", "trend"), ("15m", "pb"), ("15m", "vp"), ("1h", "trend"),
-           ("1h", "lit"))
+# Dec 7 2026: only what held up with next-open entries (bt/team/validation). Removed: trend 5m and
+# 1H (BTC, gold), trend 15m (gold), the old pullback (gold) and the value-area breakout (BTC 15m,
+# replaced by vlb). Kept: BTC 15m trend and gold 1H LIT (passed the research years, too few hidden-
+# month trades to confirm).
+MARKET_SOURCES = {"btc": (("15m", "trend"), ("15m", "vlb")),
+                  "xau": (("5m", "pb"), ("15m", "pb"), ("1h", "lit"))}
+SOURCES = tuple(dict.fromkeys(s for v in MARKET_SOURCES.values() for s in v))
 SOURCE_TFS = ("5m", "15m", "1h", "4h")         # candles fetched: the 4H ones for the filter
-# How each kind of signal did over the whole history (research: bt/daytrade.py, production rules,
-# spread taken off; BTC 5m since 2024, 15m 2022, 1H 2015; gold 5m 2024, 15m 2022, 1H 2020):
-# % of signals that hit the stop / TP1 then entry / TP2, average R per signal, signals per week,
-# median hours until closed.
+# How each kind of signal did (bt/port_check.py: these engine rules on all the data, Sep-Nov 2026
+# included, entering at the next candle's open as a trader acting on the alert does, spread taken
+# off): % of signals that hit the stop / TP1 then entry ("be") / TP2; for the 1.5R pullback (exit
+# "fixed") % at the target ("tp2"), the stop and the UTC day's end ("time"); average R a signal,
+# signals a week, median hours until closed.
 HISTORY = {
-    ("btc", "5m", "trend"): {"n": 427, "sl": 37, "be": 48, "tp2": 15, "avg": 0.03, "per_week": 3.8, "hours": 2},
-    ("btc", "15m", "trend"): {"n": 185, "sl": 37, "be": 45, "tp2": 17, "avg": 0.09, "per_week": 0.9, "hours": 4},
-    ("btc", "15m", "vp"): {"n": 391, "sl": 39, "be": 42, "tp2": 19, "avg": 0.10, "per_week": 1.8, "hours": 4},
-    ("btc", "1h", "trend"): {"n": 1239, "sl": 38, "be": 38, "tp2": 24, "avg": 0.22, "per_week": 2.1, "hours": 14},
-    ("xau", "5m", "trend"): {"n": 326, "sl": 39, "be": 45, "tp2": 16, "avg": 0.05, "per_week": 2.9, "hours": 1},
-    ("xau", "15m", "trend"): {"n": 367, "sl": 38, "be": 46, "tp2": 16, "avg": 0.06, "per_week": 1.7, "hours": 4},
-    ("xau", "1h", "trend"): {"n": 607, "sl": 37, "be": 44, "tp2": 18, "avg": 0.14, "per_week": 1.9, "hours": 17},
-    ("xau", "1h", "lit"): {"n": 123, "sl": 40, "be": 38, "tp2": 22, "avg": 0.18, "per_week": 0.4, "hours": 15},
-    ("xau", "5m", "pb"): {"n": 782, "sl": 35, "be": 45, "tp2": 20, "avg": 0.14, "per_week": 6.8, "hours": 0.3},
-    ("xau", "15m", "pb"): {"n": 1736, "sl": 36, "be": 47, "tp2": 17, "avg": 0.08, "per_week": 7.9, "hours": 1.0},
+    ("btc", "15m", "trend"): {"n": 150, "sl": 37, "be": 43, "tp2": 20, "avg": 0.13, "per_week": 0.7, "hours": 3.2},
+    ("btc", "15m", "vlb"): {"n": 566, "sl": 41, "be": 40, "tp2": 19, "avg": 0.09, "per_week": 2.6, "hours": 5.5},
+    ("xau", "5m", "pb"): {"n": 1396, "sl": 41, "be": 40, "tp2": 19, "avg": 0.08, "per_week": 12.2, "hours": 0.8},
+    ("xau", "15m", "pb"): {"n": 2051, "sl": 43, "time": 22, "tp2": 35, "avg": 0.08, "per_week": 9.4, "hours": 2.5,
+                           "exit": "fixed"},
+    ("xau", "1h", "lit"): {"n": 115, "sl": 39, "be": 39, "tp2": 22, "avg": 0.18, "per_week": 0.4, "hours": 12},
 }
 TF_LABEL = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D"}
 
 
 def source_ok(symbol, tf, kind):
-    """Whether this market gets signals of this kind on this timeframe (backtested edge only)."""
-    if kind == "vp":
-        return (symbol, tf) in VP_MARKETS
-    if symbol not in EDGE.get(kind, ()):
-        return False
-    return kind != "trend" or tf not in OWN_TFS or own_adx(symbol, tf) is not None
+    """Whether this market gets signals of this kind on this timeframe (validated edge only)."""
+    return (tf, kind) in MARKET_SOURCES.get(symbol, ())
 
 
 def source_label(tf, kind):
-    return {"trend": TF_LABEL[tf], "vp": "VP", "lit": "LIT " + TF_LABEL[tf], "pb": "PB " + TF_LABEL[tf]}[kind]
+    return {"trend": TF_LABEL[tf], "vp": "VP", "vlb": "VP", "lit": "LIT " + TF_LABEL[tf], "pb": "PB " + TF_LABEL[tf]}[kind]
 
 
 def source_labels(symbol):
@@ -969,6 +1068,8 @@ def all_signals(symbol, data):
             ev = vp_signals(p, tf, H4=H4, D1=D1, cost=cost)
         elif kind == "pb":
             ev = pb_signals(p, tf, H1, H4=H4, cost=cost, D1=D1)
+        elif kind == "vlb":
+            ev = vlb_signals(p, tf, D1, cost=cost)
         else:
             ev, marks = lit_signals(p, tf, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1)
         strength = adx(p)
@@ -977,7 +1078,8 @@ def all_signals(symbol, data):
             s = {"t": p[e["i"]]["t"], "tf": tf, "kind": kind, "side": e["side"], "dir": e["dir"],
                  "entry": e["entry"], "sl": e["sl"], "tps": e["tps"], "result": e["result"], "r": e["r"],
                  "exit_t": p[e["exit"]]["t"] if e["exit"] < len(p) else None,
-                 "strong": bool(a is not None and a >= STRONG_ADX), "adx": None if a is None else round(a, 1)}
+                 "strong": bool(a is not None and a >= STRONG_ADX), "adx": None if a is None else round(a, 1),
+                 "exit_mode": e.get("exit_mode", "site")}
             if marks:                                  # LIT: the swept level of this signal
                 m = marks[k]
                 s["mark"] = {"from": p[m["from"]]["t"], "to": p[m["to"]]["t"], "price": m["price"], "dir": m["dir"]}
@@ -1025,7 +1127,8 @@ def chart_signals(sigs, points, tf, symbol, share=1.0):
             if j is None:                              # a gap in the chart: the next candle there is
                 j = next((k for k in range(i, len(points)) if points[k]["t"] >= s["exit_t"]), len(points) - 1)
             exit_t = points[max(i, j)]["t"]
-        e = {k: s[k] for k in ("tf", "kind", "side", "dir", "entry", "sl", "tps", "result", "r", "strong", "adx")}
+        e = {k: s[k] for k in ("tf", "kind", "side", "dir", "entry", "sl", "tps", "result", "r", "strong", "adx",
+                               "exit_mode")}
         e.update(t=points[i]["t"], exit_t=exit_t, sig_t=s["t"], _o=s["t"] + span)
         ev.append(e)
         if "mark" in s:

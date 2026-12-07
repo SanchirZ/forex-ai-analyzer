@@ -52,15 +52,20 @@ def telegram(sym, e):
     risk = abs(e["entry"] - e["sl"])
     part = "1/3" if abs(engine.PART - 1 / 3) < 1e-6 else f"{engine.PART:.0%}"
     lines = [f"{'🟢' if e['dir'] > 0 else '🔴'} <b>{NAMES[sym]} {engine.source_label(e['tf'], kind)} {e['side']}</b>"
-             + {"vp": " · Volume profile", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(kind, ""),
-             f"Entry: <b>{f(e['entry'])}</b>",
-             f"Stop loss: {f(e['sl'])}  ({f(risk)}$)",
-             f"TP1: {f(e['tps'][0])}  ({engine.TP1_R:g}R) → {part}-ийг хааж, SL-ээ {f(e['entry'])} (entry) рүү зөө",
-             f"TP2: {f(e['tps'][2])}  ({engine.TP2_R:g}R) → үлдсэнийг хаа"]
+             + {"vp": " · Volume profile", "vlb": " · Volume breakout", "lit": " · LIT (liquidity sweep)", "pb": " · Pullback (богино арилжаа)"}.get(kind, ""),
+             f"Entry: <b>{f(e['entry'])}</b> (зах зээлийн үнээр шууд)",
+             f"Stop loss: {f(e['sl'])}  ({f(risk)}$)"]
+    if e.get("exit_mode") == "fixed":
+        lines += [f"TP: {f(e['tps'][2])}  ({abs(e['tps'][2] - e['entry']) / (risk or 1):.1f}R) → бүгдийг хаа",
+                  "Хаагдаагүй бол УБ-ын 07:55-д (UTC өдрийн төгсгөл) хаа"]
+    else:
+        lines += [f"TP1: {f(e['tps'][0])}  ({engine.TP1_R:g}R) → {part}-ийг хааж, SL-ээ {f(e['entry'])} (entry) рүү зөө",
+                  f"TP2: {f(e['tps'][2])}  ({engine.TP2_R:g}R) → үлдсэнийг хаа"]
     h = engine.HISTORY.get((sym, e["tf"], kind))
     if h:
         dur = f"{round(h['hours'] * 60)} минут" if h["hours"] < 1 else f"{h['hours']:g} цаг"
-        lines.append(f"Түүхэнд 100-аас {h['sl']} нь SL, {h['be']} нь TP1→entry, {h['tp2']} нь TP2 · ихэвчлэн {dur}")
+        mid = f"{h['time']} нь өдрийн төгсгөлд" if h.get("exit") == "fixed" else f"{h['be']} нь TP1→entry"
+        lines.append(f"Түүхэнд 100-аас {h['sl']} нь SL, {mid}, {h['tp2']} нь TP · дунджаар {h['avg']:+.2f}R · ихэвчлэн {dur}")
     lines += [f"\nЛотоо сайтын тооцоолуураар:\n{SITE}", "<i>Сигнал баталгаа биш. Stop loss-оо заавал тавина.</i>"]
     try:
         r = requests.post(f"https://api.telegram.org/bot{os.getenv('TELEGRAM_BOT_TOKEN')}/sendMessage",
@@ -177,6 +182,8 @@ def message(sym, e):
         body += " · LIT"
     elif kind == "pb":
         body += " · Pullback (богино арилжаа)"
+    elif kind == "vlb":
+        body += " · Volume breakout"
     return {"title": title, "body": body, "tag": f"{sym}-{e['tf']}-{e['t']}" + ("" if kind == "trend" else f"-{kind}"),
             "url": f"{SITE}?sym={sym}&tf={e['tf']}"}
 
@@ -233,7 +240,7 @@ def check(signals_for, now=None):
         except Exception as exc:
             print(f"push: {sym} {tf} skipped: {type(exc).__name__}: {exc}")
             continue
-        own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "lit", "pb")]
+        own = [e for e in res.get("events", []) if e.get("tf") == tf and e.get("kind") in ("trend", "vp", "vlb", "lit", "pb")]
         record(sym, tf, own)
         newest = max([e["t"] for e in own], default=last.get(key, 0))
         fresh = [e for e in own if e["t"] > last.get(key, 0)

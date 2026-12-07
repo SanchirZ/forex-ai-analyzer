@@ -545,16 +545,18 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
     <section class="card">
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
-        <li><span><b>BTC 15m</b> дээр volume profile-ийн сигнал (VP): өмнөх өдрийн value area-гаас их volume-тэй гарахад, өдрийн ба H4 трендийн дагуу.</span></li>
-        <li><span><b>5m, 15m</b> дээр зөвхөн тодорхой тренд байхад (ADX 25+) сигнал гарна. Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь timeframe-ийг бичсэн (BUY 5m, SELL 1H, BUY LIT 1H). 4H сигнал гаргахгүй: stop нь хэт том, day trade-д тохирохгүй.</span></li>
-        <li><span><b>PB (pullback, алт 5m/15m)</b>: өдрийн, 1H тренд нэг чиглэлтэй (4H эсрэг биш) үед үнэ богино хугацаанд эсрэгээрээ ухрахад (RSI(2) 5m дээр 5-аас, 15m дээр 10-аас доош/дээш) тренд рүүгээ орно. ADX хүлээхгүй тул trend сигналаас олон гарна (өдөрт 1–2), арилжаа 20–50 минутад хаагдаж, stop нь жижиг (~$6). Брокерын spread $0.40-оос их бол ашиг нь бага болно. Олон жилийн туршилтад ашигтай гарсан нь эдгээр.</span></li>
+        <li><span>Сайт зөвхөн <b>бодит нөхцлөөр шалгагдсан</b> сигнал гаргана: олон жилийн дата болон судалгаанд оролцоогүй сүүлийн 3 сарын (2026 оны 9–11-р сар) дата дээр, сигналын дараагийн лааны нээлтээр орсноор (алерт хараад орох хүн шиг) spread хасаад ашигтай гарсан нь. Шалгалтад унасан 5m/1H trend, хуучин PB-г 12-р сарын 7-нд хассан.</span></li>
+        <li><span><b>PB 5m (алт)</b>: өдрийн, 1H тренд нэг чиглэлтэй (4H эсрэг биш) үед RSI(2) 5-аас доош (SELL: 95-аас дээш) унахад тренд рүүгээ орно. Stop 2 ATR, TP1-д 1/3 хааж stop-ийг entry рүү, TP2 3R. Өдөрт 2 орчим.</span></li>
+        <li><span><b>PB 15m (алт)</b>: ижил, RSI(2) 15-аас доош (SELL: 85-аас дээш), stop 2 ATR, <b>нэг TP 1.5R-д бүгдийг хаана</b>; УБ-ын 07:55 (UTC өдрийн төгсгөл) хүртэл хаагдаагүй бол үнээр нь хаана. Өдөрт 1–2.</span></li>
+        <li><span><b>VP 15m (BTC)</b>: өмнөх өдрийн value area-гийн зах (VAH/VAL) эсвэл high/low-ыг тухайн цагийн дунджаас 1.5 дахин их volume-тэй хаалтаар давахад, өдрийн трендийн дагуу. Өдөрт 0.4 орчим.</span></li>
+        <li><span><b>15m trend (BTC)</b>, <b>LIT 1H (алт)</b>: олон жилийн туршилтад тэнцсэн, сүүлийн 3 сард арилжаа цөөн байсан ч ашигтай.</span></li>
+        <li><span>Бүх timeframe-ийн сигнал аль ч график дээр нэг дор харагдана, шошгон дээр нь төрлийг бичсэн (BUY PB 5m, SELL VP, BUY LIT 1H).</span></li>
         <li><span><b>Өдрийн (D1)</b> болон H4-ийн чиглэлийн эсрэг орохгүй.</span></li>
-        <li><span>Үнэ EMA20-оос хэт холдсон үед (1.25 ATR-ээс их) <b>хөөж орохгүй</b>, буцаж ойртохыг хүлээнэ.</span></li>
-        <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
+                <li><span>Stop нь spread-ийн <b>10</b> дахин хэмжээнээс бага бол тэр сигналыг алгасна: spread ашгийг идчихнэ.</span></li>
         <li><span>USD томоохон мэдээний <b>±30 минутад</b> арилжаа нээхгүй.</span></li>
         <li><span>Нэг арилжаанд балансын <b>1–2%</b>-иас илүүг эрсдэлд оруулахгүй.</span></li>
         <li><span>Stop loss-ийг <b>заавал</b> тавина, алдагдал руу хэзээ ч зөөхгүй.</span></li>
-        <li><span><b>TP1</b> (0.75R)-д 1/3-ийг хааж SL-ийг entry рүү зөөнө, үлдсэнийг <b>TP2</b> (3R)-д хаана.</span></li>
+        <li><span><b>TP1</b> (0.75R)-д 1/3-ийг хааж SL-ийг entry рүү зөөнө, үлдсэнийг <b>TP2</b> (3R)-д хаана (PB 15m-аас бусад).</span></li>
         <li><span>Өдөрт <b>3</b> удаа эсвэл балансын <b>3%</b>-ийг алдвал тэр өдөртөө зогсоно.</span></li>
       </ol>
     </section>
@@ -641,7 +643,7 @@ const PLANS={   // all plans: real time, every timeframe; the number of signals 
   pro:{name:"Pro",price:100000,share:70,speed:"Сигналын ~70%",cls:"s1"},
   elite:{name:"Elite",price:50000,share:40,speed:"Сигналын ~40%",cls:"s2"},
 };
-const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Олон жилийн туршилтаар шалгагдсан 5m, 15m, 1H сигнал (day trade)","Бүх timeframe-ийн сигнал аль ч график дээр нэг дор","Entry, Stop loss, TP1, TP2 түвшин","Trend, volume profile (BTC), LIT ба pullback (алт) сигнал","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
+const FEATURES=["XAUUSD, BTCUSD график дээр BUY / SELL","Нууц 3 сарын дата дээр бодит оролтоор шалгагдсан сигнал (day trade)","Бүх timeframe-ийн сигнал аль ч график дээр нэг дор","Entry, Stop loss, TP түвшин ба сигнал бүрийн түүхэн үр дүн","Алт: pullback 5m/15m, LIT 1H · BTC: volume breakout, 15m trend","Volume profile (POC, VAH, VAL) график дээр","Чиглэлийн тойм ба лот тооцоолуур"];
 const mnt=v=>"₮"+Number(v).toLocaleString("en-US");
 const lsGet=k=>{try{return localStorage.getItem(k)||"";}catch(_){return "";}};
 const lsSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(_){}};
@@ -809,7 +811,7 @@ function renderSigStats(){
 
 /* ---------- Trade plan (where price is expected to go) ---------- */
 // name of a signal's source on its label: "5m", "1H", "VP", "LIT 4H"
-function sigLabel(e){const tf=e.tf?(e.tf==="1h"||e.tf==="4h"?e.tf.toUpperCase():e.tf):"";return e.kind==="vp"?"VP":e.kind==="lit"?"LIT "+tf:e.kind==="pb"?"PB "+tf:tf;}
+function sigLabel(e){const tf=e.tf?(e.tf==="1h"||e.tf==="4h"?e.tf.toUpperCase():e.tf):"";return e.kind==="vp"||e.kind==="vlb"?"VP":e.kind==="lit"?"LIT "+tf:e.kind==="pb"?"PB "+tf:tf;}
 // the newest trade that is still running (any timeframe), or null
 function openSignal(){const ev=S.sigEvents||[];for(let k=ev.length-1;k>=0;k--)if(ev[k].result==="open"||ev[k].result==="TP1")return ev[k];return null;}
 function newsNear(ts,win=1800){return S.news.find(ev=>Math.abs(ev.time-ts)<=win)||null;}
@@ -825,7 +827,7 @@ function buildPlan(){
     return null;
   }
   return {dir:e.dir,side:e.side,entry:e.entry,sl:e.sl,tp1:e.tps[0],tp:e.tps[2],t:e.sig_t??e.t,tp1Hit:e.result==="TP1",
-    src:sigLabel(e),hist:raw&&raw.history?raw.history[sigLabel(e)]:null};
+    src:sigLabel(e),hist:raw&&raw.history?raw.history[sigLabel(e)]:null,fixed:e.exit_mode==="fixed"};
 }
 
 // heads-up before a signal: which side, which rules are met, where price may pull back to
@@ -860,22 +862,26 @@ function renderPlan(){
   <div class="rows">
     <div class="big"><span>Entry</span><b>${fmt(p.entry)}</b></div>
     <div><span>Stop loss</span><b class="neg">${fmt(p.tp1Hit?p.entry:p.sl)}${p.tp1Hit?" (entry)":""}</b></div>
-    <div><span>TP1 · ${partLbl()} хаах</span><b class="pos">${fmt(p.tp1)}${p.tp1Hit?" ✓":""}</b></div>
-    <div><span>TP2</span><b class="pos">${fmt(p.tp)}</b></div>`;
+    ${p.fixed?`<div><span>TP · бүгдийг хаах</span><b class="pos">${fmt(p.tp)}</b></div>
+    <div><span>Хаах хугацаа</span><b>УБ 07:55 хүртэл</b></div>`:`<div><span>TP1 · ${partLbl()} хаах</span><b class="pos">${fmt(p.tp1)}${p.tp1Hit?" ✓":""}</b></div>
+    <div><span>TP2</span><b class="pos">${fmt(p.tp)}</b></div>`}`;
   if(ACC.balance>0){
     const L=lotFor(p),part=Math.max(0.01,Math.round(L.lot*sigRules().part*100)/100);
     html+=`<div><span>Лот</span><b>${fmt(L.lot,2)}</b></div>
     <div><span>SL хүрвэл</span><b class="neg">${money(-L.realRisk)}</b></div>
-    <div><span>Хоёр TP хүрвэл</span><b class="pos">+${money(L.profit)}</b></div>
+    <div><span>${p.fixed?"TP хүрвэл":"Хоёр TP хүрвэл"}</span><b class="pos">+${money(L.profit)}</b></div>
   </div>
-  <div class="tip">TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(part,2)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.</div>`;
+  <div class="tip">${p.fixed?`TP <b>${fmt(p.tp)}</b>-д бүгдийг хаа. УБ-ын 07:55 (UTC өдрийн төгсгөл) хүртэл TP, SL-д хүрээгүй бол үнээр нь хаа.`
+    :`TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(part,2)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.`}</div>`;
     if(L.tooSmall)html+=`<div class="warn">${fmt(ACC.riskPct,1)}% эрсдэл 0.01 лотоос бага гарч байна. 0.01 лотоор бодит эрсдэл ${money(L.realRisk)} (${fmt(L.realRisk/ACC.balance*100,1)}%) болно.`+
       (L.realRisk/ACC.balance>0.03?` Энэ stop таны дансанд хэт том: энэ сигналыг алгасах нь аюулгүй.`:"")+`</div>`;
   }else{
-    html+=`</div><div class="tip">TP1-д ${partWord()} хааж SL-ийг entry рүү зөө. Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
+    html+=`</div><div class="tip">${p.fixed?"TP-д бүгдийг хаа; УБ-ын 07:55 хүртэл хаагдаагүй бол үнээр нь хаа.":`TP1-д ${partWord()} хааж SL-ийг entry рүү зөө.`} Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
   }
   if(p.hist){const h=p.hist;
-    html+=`<div class="tip">Түүхэнд ийм ${esc(p.src)} сигналын 100-аас <b class="neg">${h.sl}</b> нь stop-д хүрсэн, <b>${h.be}</b> нь TP1 аваад entry дээр хаагдсан, <b class="pos">${h.tp2}</b> нь TP2 хүрсэн. Дунджаар ${h.avg>=0?"+":""}${fmt(h.avg,2)}R, ихэвчлэн ${h.hours<1?Math.round(h.hours*60)+" минутын":h.hours+" цагийн"} дотор хаагддаг.</div>`;}
+    html+=`<div class="tip">Түүхэнд ийм ${esc(p.src)} сигналын 100-аас <b class="neg">${h.sl}</b> нь stop-д хүрсэн, `+
+      (h.exit==="fixed"?`<b>${h.time}</b> нь өдрийн төгсгөлд хаагдсан, <b class="pos">${h.tp2}</b> нь TP хүрсэн`:`<b>${h.be}</b> нь TP1 аваад entry дээр хаагдсан, <b class="pos">${h.tp2}</b> нь TP2 хүрсэн`)+
+      ` (дараагийн лааны нээлтээр орсноор тооцсон). Дунджаар ${h.avg>=0?"+":""}${fmt(h.avg,2)}R, ихэвчлэн ${h.hours<1?Math.round(h.hours*60)+" минутын":h.hours+" цагийн"} дотор хаагддаг.</div>`;}
   html+=`<div class="tip">Сигнал: ${esc(when)} · ${p.tp1Hit?"TP1 авсан, stop entry дээр":"нээлттэй"}`+
     (rNow!=null?` · одоогийн үнэ entry-ээс <b class="${rNow>=0?"pos":"neg"}">${rNow>=0?"+":""}${fmt(rNow,2)}R</b>`:"")+`</div>`;
   if(!p.tp1Hit&&rNow!=null&&rNow>0.3)html+=`<div class="warn">Үнэ entry-ээс ${fmt(rNow,2)}R холдсон. Одоо орвол stop илүү хол, ашиг бага болно: буцаж ойртохыг хүлээх нь дээр.</div>`;
@@ -1237,7 +1243,7 @@ function draw(){
     }
     // labels on candles, each with its timeframe ("BUY 5m", "SELL 1H", "BUY VP", "SELL LIT 4H"); signals of
     // one side on one candle (smaller timeframes on a bigger chart) share a label: "SELL 5m·15m·VP"
-    const groups=new Map(),ord=["PB 5m","5m","PB 15m","15m","VP","1H","LIT 1H"];
+    const groups=new Map(),ord=["PB 5m","5m","PB 15m","15m","VP","1H","LIT 1H"];   // signals of one candle, in this order
     ev.forEach(e=>{
       if(e.i<i0||e.i>=i1)return;
       const k=e.i+(e.side==="BUY"?"b":"s");
