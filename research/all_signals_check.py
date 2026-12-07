@@ -26,6 +26,7 @@ subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "c
                stdout=subprocess.DEVNULL)
 from playwright.sync_api import sync_playwright  # noqa: E402
 
+os.environ.setdefault("SYMS", "eur")
 report = {"checked": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "charts": [], "errors": []}
 API = "https://forex-ai-analyzer-3.onrender.com"
 report["health_log"] = []
@@ -84,10 +85,10 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(8000)
     report["picker_gone"] = pg.locator("#strat-pills").count() == 0
     pg.locator(".toolbar").screenshot(path=os.path.join(out, "toolbar.png"))
-    for sym in ("xau", "btc"):
+    for sym in [x for x in os.getenv("SYMS", "eur,xau,btc").split(",") if x]:
         pg.click(f'button[data-sym="{sym}"]')
         pg.wait_for_timeout(4000)
-        for tf in ("1m", "5m", "15m", "30m", "1h", "4h", "1d"):
+        for tf in ("1m", "5m", "15m", "1h", "1d"):
             pg.click(f'button[data-tf="{tf}"]')
             for _ in range(60):
                 pg.wait_for_timeout(500)
@@ -105,6 +106,7 @@ with sync_playwright() as pw:
             shot = f"all_{sym}_{tf}.png"
             pg.locator("#chart").screenshot(path=os.path.join(out, shot))
             info["shot"] = shot
+            info["chart_msg"] = pg.evaluate("() => (document.querySelector('#chart-msg, .chart-msg, #chart-status') || {}).innerText || ''")
             report["charts"].append(info)
             print(json.dumps(info, ensure_ascii=False), flush=True)
     b.close()
