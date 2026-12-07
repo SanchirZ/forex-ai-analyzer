@@ -1234,6 +1234,7 @@ function draw(){
   // BUY / SELL labels (SweetAlgo style) and levels of the latest signal
   if(S.showSig&&S.sigEvents.length){
     const ev=S.sigEvents,lastEv=openSignal()||ev[ev.length-1];
+    const levelTags=[];                                    // right-edge tags: labels and results keep off them
     // levels of the newest running trade (any timeframe): lines with small tags at the right end
     if(running&&lastEv.exitI!==undefined){
       const xe=left+plotW-2;
@@ -1244,6 +1245,7 @@ function draw(){
         const yy=Math.round(y(v))+.5;
         const t=`${lab} ${fmt(v)}`,tw=ctx.measureText(t).width+10,tx=Math.max(left+2,xe-tw);
         ctx.fillStyle=col==="#B2B5BE"?"#D4A537":col;
+        levelTags.push({x:tx,y:yy-8,w:tw,h:16});
         ctx.beginPath();if(ctx.roundRect)ctx.roundRect(tx,yy-8,tw,16,3);else ctx.rect(tx,yy-8,tw,16);ctx.fill();
         ctx.fillStyle=col==="#B2B5BE"?"#17120A":"#fff";ctx.fillText(t,tx+5,yy+4);
       });
@@ -1259,7 +1261,7 @@ function draw(){
       const l=sigLabel(e);if(!g.labs.includes(l))g.labs.push(l);
     });
     // newest first: the newest 3 get a text label (if it does not cover another), older ones a small arrow
-    const taken=[],free=(r)=>!taken.some(q=>r.x<q.x+q.w+3&&q.x<r.x+r.w+3&&r.y<q.y+q.h+2&&q.y<r.y+r.h+2);
+    const taken=[...levelTags],free=(r)=>!taken.some(q=>r.x<q.x+q.w+3&&q.x<r.x+r.w+3&&r.y<q.y+q.h+2&&q.y<r.y+r.h+2);
     [...groups.values()].sort((a,b)=>b.i-a.i).forEach((g,rank)=>{
       const c=p[g.i],xx=x(g.i),buy=g.side==="BUY",col=buy?"#089981":"#F23645";
       g.labs.sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
