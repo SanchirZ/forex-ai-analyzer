@@ -1,23 +1,25 @@
 {
- "checked": "2026-12-07 14:59 UTC",
+ "checked": "2026-12-07 16:50 UTC",
  "charts": [
   {
    "symbol": "xau",
    "tf": "5m",
-   "candles": 946,
-   "events": 4,
+   "candles": 967,
+   "events": 31,
    "byTf": {
-    "PB 5m": 4
+    "PB 5m": 4,
+    "⚡5m": 19,
+    "⚡15m": 8
    },
    "last": [
-    "12-02T10:30 SELL PB 5m BE",
-    "12-02T12:15 SELL PB 5m SL",
-    "12-02T13:30 SELL PB 5m SL",
-    "12-02T13:40 SELL PB 5m TP2"
+    "12-07T06:50 BUY ⚡5m BE",
+    "12-07T11:55 BUY ⚡5m SL",
+    "12-07T11:55 BUY ⚡15m BE",
+    "12-07T14:10 BUY ⚡5m TP1"
    ],
-   "open": null,
-   "stats": "Бүх сигнал: PB 5m, PB 15m, LIT 1H · Сүүлийн 945 лаанд 4 сигнал · 2 ✓ · 2 ✗ · нийт +0.3R · Сүүлийнх: SELL+ @ 3,698.89 (TP2)",
-   "plan": "WAIT\nОдоогоор нээлттэй сигнал алга. 5m, 15m эсвэл 1H дээр шинэ сигнал гарахад entry, stop loss, take profit энд гарна. X",
+   "open": "BUY ⚡5m @ 3746.1933513030635",
+   "stats": "Бүх сигнал: ⚡5m, ⚡15m, PB 5m, PB 15m, LIT 1H · Сүүлийн 967 лаанд 30 сигнал · 15 ✓ · 15 ✗ · нийт -2.2R · Сүүлийнх: BUY @ 3,746.19 (TP1 авсан)",
+   "plan": "▲ BUY · XAUUSD ⚡5m\nR:R 1:3.0\nEntry\n3,746.19\nStop loss\n3,746.19 (entry)\nTP1 · ⅓ хаах\n3,756.56 ✓\nTP2\n3,787.68\nTP1-д 1/3-ий",
    "setup": "WAIT\n1/3 нөхцөл\nТренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй.\n✓ Өдрийн тренд: буурах ↓\n✗ H4 тренд: өсөх ↑ (өдрийнхтэй зөрж байна)\n✗ H1 тренд: өсөх ↑",
    "shot": "all_xau_5m.png",
    "chart_msg": ""
@@ -25,20 +27,22 @@
   {
    "symbol": "xau",
    "tf": "15m",
-   "candles": 316,
-   "events": 4,
+   "candles": 324,
+   "events": 31,
    "byTf": {
-    "PB 5m": 4
+    "PB 5m": 4,
+    "⚡5m": 19,
+    "⚡15m": 8
    },
    "last": [
-    "12-02T10:30 SELL PB 5m BE",
-    "12-02T12:15 SELL PB 5m SL",
-    "12-02T13:30 SELL PB 5m SL",
-    "12-02T13:30 SELL PB 5m TP2"
+    "12-07T06:45 BUY ⚡5m BE",
+    "12-07T11:45 BUY ⚡5m SL",
+    "12-07T11:45 BUY ⚡15m BE",
+    "12-07T14:00 BUY ⚡5m TP1"
    ],
-   "open": null,
-   "stats": "Бүх сигнал: PB 5m, PB 15m, LIT 1H · Сүүлийн 316 лаанд 4 сигнал · 2 ✓ · 2 ✗ · нийт +0.3R · Сүүлийнх: SELL+ @ 3,698.89 (TP2)",
-   "plan": "WAIT\nОдоогоор нээлттэй сигнал алга. 5m, 15m эсвэл 1H дээр шинэ сигнал гарахад entry, stop loss, take profit энд гарна. X",
+   "open": "BUY ⚡5m @ 3746.1933513030635",
+   "stats": "Бүх сигнал: ⚡5m, ⚡15m, PB 5m, PB 15m, LIT 1H · Сүүлийн 323 лаанд 30 сигнал · 15 ✓ · 15 ✗ · нийт -2.2R · Сүүлийнх: BUY @ 3,746.19 (TP1 авсан)",
+   "plan": "▲ BUY · XAUUSD ⚡5m\nR:R 1:3.0\nEntry\n3,746.19\nStop loss\n3,746.19 (entry)\nTP1 · ⅓ хаах\n3,756.56 ✓\nTP2\n3,787.68\nTP1-д 1/3-ий",
    "setup": "WAIT\n1/3 нөхцөл\nТренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй.\n✓ Өдрийн тренд: буурах ↓\n✗ H4 тренд: өсөх ↑ (өдрийнхтэй зөрж байна)\n✗ H1 тренд: өсөх ↑",
    "shot": "all_xau_15m.png",
    "chart_msg": ""
@@ -47,107 +51,44 @@
    "symbol": "xau",
    "tf": "1h",
    "candles": 1000,
-   "events": 12,
+   "events": 39,
    "byTf": {
     "LIT 1H": 8,
-    "PB 5m": 4
+    "PB 5m": 4,
+    "⚡5m": 19,
+    "⚡15m": 8
    },
    "last": [
-    "12-02T10:00 SELL PB 5m BE",
-    "12-02T12:00 SELL PB 5m SL",
-    "12-02T13:00 SELL PB 5m SL",
-    "12-02T13:00 SELL PB 5m TP2"
+    "12-07T06:00 BUY ⚡5m BE",
+    "12-07T11:00 BUY ⚡5m SL",
+    "12-07T11:00 BUY ⚡15m BE",
+    "12-07T14:00 BUY ⚡5m TP1"
    ],
-   "open": null,
-   "stats": "Бүх сигнал: PB 5m, PB 15m, LIT 1H · Сүүлийн 1000 лаанд 12 сигнал · 8 ✓ · 4 ✗ · нийт +1.7R · Сүүлийнх: SELL+ @ 3,698.89 (TP2)",
-   "plan": "WAIT\nОдоогоор нээлттэй сигнал алга. 5m, 15m эсвэл 1H дээр шинэ сигнал гарахад entry, stop loss, take profit энд гарна. X",
+   "open": "BUY ⚡5m @ 3746.1933513030635",
+   "stats": "Бүх сигнал: ⚡5m, ⚡15m, PB 5m, PB 15m, LIT 1H · Сүүлийн 1000 лаанд 38 сигнал · 21 ✓ · 17 ✗ · нийт -0.8R · Сүүлийнх: BUY @ 3,746.19 (TP1 авсан)",
+   "plan": "▲ BUY · XAUUSD ⚡5m\nR:R 1:3.0\nEntry\n3,746.19\nStop loss\n3,746.19 (entry)\nTP1 · ⅓ хаах\n3,756.56 ✓\nTP2\n3,787.68\nTP1-д 1/3-ий",
    "setup": "WAIT\n1/2 нөхцөл\nТренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй.\n✓ Өдрийн тренд: буурах ↓\n✗ H4 тренд: өсөх ↑ (өдрийнхтэй зөрж байна)\n\nЭнэ нь сигнал биш",
    "shot": "all_xau_1h.png",
-   "chart_msg": ""
-  },
-  {
-   "symbol": "btc",
-   "tf": "5m",
-   "candles": 1000,
-   "events": 2,
-   "byTf": {
-    "VP": 2
-   },
-   "last": [
-    "12-04T07:10 SELL VP TP2",
-    "12-05T12:55 SELL VP SL"
-   ],
-   "open": null,
-   "stats": "Бүх сигнал: 15m, VP · Сүүлийн 1000 лаанд 2 сигнал · 1 ✓ · 1 ✗ · нийт +1.2R · Сүүлийнх: SELL+ @ 41,257.02 (SL)",
-   "plan": "WAIT\nОдоогоор нээлттэй сигнал алга. 5m, 15m эсвэл 1H дээр шинэ сигнал гарахад entry, stop loss, take profit энд гарна. B",
-   "setup": "WAIT\n2/3 нөхцөл\nТренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй.\n✓ Өдрийн тренд: буурах ↓\n✓ H4 тренд: буурах ↓\n✗ H1 тренд: өсөх ↑ (өдрийнхтэй зөрж байн",
-   "shot": "all_btc_5m.png",
-   "chart_msg": ""
-  },
-  {
-   "symbol": "btc",
-   "tf": "15m",
-   "candles": 1000,
-   "events": 9,
-   "byTf": {
-    "VP": 7,
-    "15m": 2
-   },
-   "last": [
-    "12-02T21:30 SELL VP TP2",
-    "12-03T13:00 SELL 15m SL",
-    "12-04T07:00 SELL VP TP2",
-    "12-05T12:45 SELL VP SL"
-   ],
-   "open": null,
-   "stats": "Бүх сигнал: 15m, VP · Сүүлийн 1000 лаанд 9 сигнал · 5 ✓ · 4 ✗ · нийт +1.1R · Сүүлийнх: SELL+ @ 41,257.02 (SL)",
-   "plan": "WAIT\nОдоогоор нээлттэй сигнал алга. 5m, 15m эсвэл 1H дээр шинэ сигнал гарахад entry, stop loss, take profit энд гарна. B",
-   "setup": "WAIT\n2/3 нөхцөл\nТренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй.\n✓ Өдрийн тренд: буурах ↓\n✓ H4 тренд: буурах ↓\n✗ H1 тренд: өсөх ↑ (өдрийнхтэй зөрж байн",
-   "shot": "all_btc_15m.png",
-   "chart_msg": ""
-  },
-  {
-   "symbol": "btc",
-   "tf": "1h",
-   "candles": 1000,
-   "events": 17,
-   "byTf": {
-    "15m": 10,
-    "VP": 7
-   },
-   "last": [
-    "12-02T21:00 SELL VP TP2",
-    "12-03T13:00 SELL 15m SL",
-    "12-04T07:00 SELL VP TP2",
-    "12-05T12:00 SELL VP SL"
-   ],
-   "open": null,
-   "stats": "Бүх сигнал: 15m, VP · Сүүлийн 1000 лаанд 17 сигнал · 10 ✓ · 7 ✗ · нийт +3.2R · Сүүлийнх: SELL+ @ 41,257.02 (SL)",
-   "plan": "WAIT\nОдоогоор нээлттэй сигнал алга. 5m, 15m эсвэл 1H дээр шинэ сигнал гарахад entry, stop loss, take profit энд гарна. B",
-   "setup": "▼ SELL тал\n5/6 нөхцөл\nӨдрийн тренд SELL талдаа, гэхдээ 1h дээр одоо эсрэгээрээ хөдөлж байна. EMA20 EMA50-ыг доош огтлоход SELL сигнал гарч эхэлнэ.\n✓ Өдрийн трен",
-   "shot": "all_btc_1h.png",
    "chart_msg": ""
   }
  ],
  "errors": [
   "console: WebSocket connection to 'wss://stream.binance.com:9443/ws/paxgusdt@bookTicker' failed: Error during WebSocket handshake: Unexpected response code: 451",
   "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-  "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-  "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
   "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
  ],
  "health_log": [
-  "14:59:14 200 {\"status\":\"healthy\",\"version\":\"2026.12.07-validated\",\"telegram\":false}"
+  "16:50:13 200 {\"status\":\"healthy\",\"version\":\"2026.12.08-fast\",\"telegram\":false}"
  ],
  "health": {
   "status": "healthy",
-  "version": "2026.12.07-validated",
+  "version": "2026.12.08-fast",
   "telegram": false
  },
  "picker_gone": true,
  "health_after": [
-  "14:59:52 200 {\"status\":\"healthy\",\"version\":\"2026.12.07-validated\",\"telegram\":false}",
-  "15:00:13 200 {\"status\":\"healthy\",\"version\":\"2026.12.07-validated\",\"telegram\":false}",
-  "15:00:33 200 {\"status\":\"healthy\",\"version\":\"2026.12.07-validated\",\"telegram\":false}"
+  "16:50:36 200 {\"status\":\"healthy\",\"version\":\"2026.12.08-fast\",\"telegram\":false}",
+  "16:50:56 200 {\"status\":\"healthy\",\"version\":\"2026.12.08-fast\",\"telegram\":false}",
+  "16:51:16 200 {\"status\":\"healthy\",\"version\":\"2026.12.08-fast\",\"telegram\":false}"
  ]
 }
