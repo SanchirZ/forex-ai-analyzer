@@ -1,5 +1,5 @@
 {
- "updated": 1796755753,
+ "updated": 1796755904,
  "employees": [
   {
    "id": "monitor",
@@ -11,17 +11,17 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Backend ажиллаж байна (2026.12.08-warroom, 0.3 с)"
+     "text": "Backend ажиллаж байна (2026.12.08-warroom, 0.4 с)"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 825 лаа, 1.8 с"
+     "text": "XAUUSD 1m: 830 лаа, 0.9 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 991 лаа, 0.3 с"
+     "text": "XAUUSD 5m: 992 лаа, 1.2 с"
     },
     {
      "ok": true,
@@ -31,7 +31,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1h: 1000 лаа, 1.1 с"
+     "text": "XAUUSD 1h: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
@@ -41,12 +41,12 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1d: 414 лаа, 2.7 с"
+     "text": "XAUUSD 1d: 414 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 2.0 с"
+     "text": "BTCUSD 1m: 1000 лаа, 1.9 с"
     },
     {
      "ok": true,
@@ -56,27 +56,27 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 1.9 с"
+     "text": "BTCUSD 15m: 1000 лаа, 2.5 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1h: 1000 лаа, 1.1 с"
+     "text": "BTCUSD 1h: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 4h: 451 лаа, 0.6 с"
+     "text": "BTCUSD 4h: 451 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 1.7 с"
+     "text": "BTCUSD 1d: 1000 лаа, 0.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "Алтны үнэ 3,768.45, spot (Swissquote) 3,768.34: зөрүү +0.00%"
+     "text": "Алтны үнэ 3,767.87, spot (Swissquote) 3,768.89: зөрүү -0.03%"
     }
    ]
   },
