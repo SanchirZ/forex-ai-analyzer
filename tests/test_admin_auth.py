@@ -125,7 +125,7 @@ def test_regular_user_is_not_an_admin(api):
 
 
 def test_db_admin_account_acts_as_itself(api):
-    api.register("boss@example.com")
+    api.verify_email(api.register("boss@example.com"), "boss@example.com")
     owner = api.owner_token()
     r = call(api, "POST", "/admin/users/admin", {"login": "boss@example.com", "admin": True}, **bearer(owner))
     assert r.status_code == 200

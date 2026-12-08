@@ -19,3 +19,9 @@ def test_audit_view_present_and_escaped():
     cells = re.findall(r"<td>\$\{(.*?)\}</td>", fn)
     assert cells and all(c.startswith("esc(") for c in cells), cells
     assert "innerHTML" in fn and "/admin/audit" in fn
+
+
+def test_verification_ui():
+    assert 'data-act="verify-send"' in HTML and 'data-act="verify-confirm"' in HTML
+    assert '"/auth/verify/send"' in HTML and '"/auth/verify/confirm"' in HTML
+    assert "баталгаажаагүй" in HTML and "verifyLine(ACCESS.user)" in HTML

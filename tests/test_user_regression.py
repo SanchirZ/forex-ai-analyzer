@@ -23,7 +23,7 @@ def give_plan(api, login, plan="pro", days=30):
 def test_register_login_me(api):
     tok = api.register(EMAIL)
     me = api.client.get("/auth/me", headers=h(tok)).json()["user"]
-    assert me == {"email": EMAIL, "phone": None, "plan": None, "admin": False}
+    assert me == {"email": EMAIL, "phone": None, "plan": None, "admin": False, "email_verified": False}
     assert api.login(EMAIL, PW).status_code == 200
     assert api.login(EMAIL, "nope-nope-1").status_code == 401
 

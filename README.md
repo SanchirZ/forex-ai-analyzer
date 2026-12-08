@@ -6,6 +6,14 @@ Users sign up on the site with an email address or a phone number and a password
 email or phone, gives a plan for N days (0 = remove it) and can set a new password.
 Old access codes still work until they expire.
 
+E-mail verification: sign-up does not prove that an e-mail belongs to the person, so an account
+can only be made an admin after its owner verified the address (Миний бүртгэл → «Баталгаажуулах»:
+a 6-digit code by e-mail, 15 minutes, 5 tries). Resetting the password by e-mail also verifies it
+(and gives a squatted address back to its real owner). Phone accounts cannot be made admins.
+Existing admins keep their rights; the admin page asks unverified ones to verify. The user list
+shows ✓ / ⚠ next to every e-mail: check it before giving a paid plan. Needs `SMTP_USER` and
+`SMTP_PASS` on Render (as for password reset).
+
 Setup, once:
 1. cloud.mongodb.com: create a free M0 cluster; Database Access: add a user with a password;
    Network Access: allow 0.0.0.0/0 (Render has no fixed IP); Connect → Drivers: copy the

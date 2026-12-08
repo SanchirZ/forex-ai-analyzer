@@ -63,8 +63,19 @@ import fakedb  # noqa: E402
 class Api:
     """One test's backend: .client (TestClient), .db (fakedb.Database), .main and helpers."""
 
-    def __init__(self, main, db, client):
-        self.main, self.db, self.client = main, db, client
+    def __init__(self, main, db, client, mailbox):
+        self.main, self.db, self.client, self.mailbox = main, db, client, mailbox
+
+    def last_code(self, to):
+        """The 6-digit code in the newest mail sent to `to` (mail is captured, never sent)."""
+        text = [m for m in self.mailbox if m["to"] == to][-1]["text"]
+        return next(w for w in text.split() if w.isdigit() and len(w) == 6)
+
+    def verify_email(self, token, email, ip="198.51.100.70"):
+        h = {"Authorization": "Bearer " + token, "X-Forwarded-For": ip}
+        assert self.client.post("/auth/verify/send", headers=h).json() == {"sent": "sent"}
+        r = self.client.post("/auth/verify/confirm", json={"code": self.last_code(email)}, headers=h)
+        assert r.status_code == 200 and r.json()["user"]["email_verified"] is True, r.text
 
     def login(self, name, password, ip="198.51.100.1"):
         return self.client.post("/auth/login", json={"login": name, "password": password},
@@ -89,6 +100,7 @@ class Api:
 def api(monkeypatch):
     from fastapi.testclient import TestClient
     import accounts
+    import mail
     import main
     import ratelimit
     import warroom
@@ -99,10 +111,13 @@ def api(monkeypatch):
     accounts._cache.clear()
     ratelimit.set_collection(db["ratelimit"])
     monkeypatch.setattr(warroom, "_kick", lambda: None)          # no War Room worker thread
+    mailbox = []                                                  # mail is captured, never sent
+    monkeypatch.setattr(mail, "configured", lambda: True)
+    monkeypatch.setattr(mail, "send", lambda to, subject, text: mailbox.append({"to": to, "subject": subject, "text": text}))
     for lim in (main.LICENSE_FAILS, main.ADMIN_FAILS, main.AUTH_FAILS, main.SIGNUPS, main.RESETS, main.HISTORY_HITS):
         lim.clear()
     NET_ATTEMPTS.clear()
-    yield Api(main, db, TestClient(main.app))
+    yield Api(main, db, TestClient(main.app), mailbox)
     ratelimit.reset()
     accounts._cache.clear()
     assert not NET_ATTEMPTS, f"test tried to use the network: {NET_ATTEMPTS}"
