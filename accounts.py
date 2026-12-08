@@ -174,7 +174,7 @@ def admin_ver():
 
 
 def admin_doc():
-    return {"_id": ADMIN_ID, "email": "admin", "phone": None, "tv": admin_ver(), "admin": True,
+    return {"_id": ADMIN_ID, "email": "admin", "phone": None, "tv": admin_ver(), "admin": True, "email_verified": True,
             "plan": "premium", "plan_expires": "2099-12-31"}
 
 
@@ -249,7 +249,8 @@ def plan_info(doc):
 
 def public(doc):
     """What the browser may see about a user."""
-    return {"email": doc.get("email"), "phone": doc.get("phone"), "plan": plan_info(doc), "admin": bool(doc.get("admin"))}
+    return {"email": doc.get("email"), "phone": doc.get("phone"), "plan": plan_info(doc), "admin": bool(doc.get("admin")),
+            "email_verified": bool(doc.get("email_verified"))}
 
 
 def find(login):
@@ -341,8 +342,71 @@ def reset_confirm(login_name, code, new_password):
         users().update_one({"_id": doc["_id"]}, {"$inc": {"reset_tries": 1}})
         raise bad
     doc = set_password(doc, new_password)
-    users().update_one({"_id": doc["_id"]}, {"$set": {"reset_hash": None, "reset_until": 0}})
-    return doc
+    # the code reached this mailbox: its owner now holds the account (also takes back an account
+    # someone else registered with this address), so the address counts as verified
+    users().update_one({"_id": doc["_id"]}, {"$set": {"reset_hash": None, "reset_until": 0, "email_verified": True}})
+    _forget(doc["_id"])
+    return {**doc, "email_verified": True}
+
+
+# ---------- e-mail verification ----------
+# Sign-up does not prove that an address belongs to the person (and stays that way, so nobody is
+# held up). Verification proves it with a code sent to the address; it is required before an
+# account can be made an admin (admin_set_admin), and shown to the owner next to every account.
+VERIFY_MINUTES = 15
+
+
+def _verify_hash(doc, code):
+    """Bound to the account and to the address the code was sent to."""
+    return hashlib.sha256(f"verify|{doc['_id']}|{doc.get('email')}|{code}".encode()).hexdigest()
+
+
+def verify_request(doc):
+    """E-mail a 6-digit code to the logged-in account's address. "sent", or "verified" if it already is."""
+    import mail
+    if not doc or doc.get("_id") == ADMIN_ID:
+        raise AuthError("Энэ бүртгэлд имэйл баталгаажуулалт хэрэггүй.")
+    doc = users().find_one({"_id": doc["_id"]}) or doc
+    if not doc.get("email"):
+        raise AuthError("Утсаар бүртгүүлсэн бүртгэлийг имэйлээр баталгаажуулах боломжгүй.")
+    if doc.get("email_verified"):
+        return "verified"
+    if not mail.configured():
+        raise AuthError("Имэйл илгээх тохиргоо хараахан хийгдээгүй байна. Админтай холбогдоно уу.", 503)
+    now = int(time.time())
+    if now - int(doc.get("verify_sent", 0)) < 60:
+        raise AuthError("Код саяхан илгээгдсэн. 1 минутын дараа дахин оролдоно уу.", 429)
+    code = f"{secrets.randbelow(10 ** 6):06d}"
+    users().update_one({"_id": doc["_id"]}, {"$set": {
+        "verify_hash": _verify_hash(doc, code), "verify_until": now + VERIFY_MINUTES * 60,
+        "verify_sent": now, "verify_tries": 0}})
+    mail.send(doc["email"], f"Имэйл баталгаажуулах код: {code}",
+              f"Сайн байна уу,\n\nForex AI Analyzer дээрх имэйлээ баталгаажуулах код: {code}\n\n"
+              f"Код {VERIFY_MINUTES} минут хүчинтэй. Та хүсэлт гаргаагүй бол энэ имэйлийг үл тоомсорлоно уу.\n")
+    return "sent"
+
+
+def verify_confirm(doc, code):
+    """Check the code; the account's address becomes verified. Returns the updated account."""
+    if not doc or doc.get("_id") == ADMIN_ID:
+        raise AuthError("Энэ бүртгэлд имэйл баталгаажуулалт хэрэггүй.")
+    doc = users().find_one({"_id": doc["_id"]})
+    if not doc:
+        raise AuthError("Дахин нэвтэрнэ үү.", 401)
+    if doc.get("email_verified"):
+        return doc
+    bad = AuthError("Код буруу эсвэл хугацаа нь дууссан байна.", 400)
+    if not doc.get("email") or not doc.get("verify_hash") or int(doc.get("verify_until", 0)) < time.time():
+        raise bad
+    if int(doc.get("verify_tries", 0)) >= 5:
+        raise AuthError("Хэт олон буруу оролдлого. Шинэ код авна уу.", 429)
+    if not hmac.compare_digest(_verify_hash(doc, str(code or "").strip()), doc["verify_hash"]):
+        users().update_one({"_id": doc["_id"]}, {"$inc": {"verify_tries": 1}})
+        raise bad
+    upd = {"email_verified": True, "email_verified_at": licensing.today().isoformat(), "verify_hash": None, "verify_until": 0}
+    users().update_one({"_id": doc["_id"]}, {"$set": upd})
+    _forget(doc["_id"])
+    return {**doc, **upd}
 
 
 # ---------- admin ----------
@@ -356,7 +420,7 @@ def admin_list(q="", limit=30):
     out = []
     for d in cur.sort("created", -1).limit(limit):
         out.append({"email": d.get("email"), "phone": d.get("phone"), "created": d.get("created"),
-                    "plan": plan_info(d), "admin": bool(d.get("admin"))})
+                    "plan": plan_info(d), "admin": bool(d.get("admin")), "email_verified": bool(d.get("email_verified"))})
     return out
 
 
@@ -366,6 +430,12 @@ def admin_set_admin(login_name, on):
     doc = find(login_name)
     if not doc:
         raise AuthError("Хэрэглэгч олдсонгүй.", 404)
+    if on and not doc.get("email"):
+        raise AuthError("Утсаар бүртгүүлсэн бүртгэлийг админ болгох боломжгүй. Имэйлтэй бүртгэл ашиглана уу.", 409)
+    if on and not doc.get("email_verified"):
+        # whoever signed up first with an address holds that account: only its proven owner may be admin
+        raise AuthError("Энэ бүртгэлийн имэйл баталгаажаагүй байна. Хэрэглэгч эхлээд нэвтэрч имэйлээ "
+                        "баталгаажуулсны дараа админ болгоно уу.", 409)
     users().update_one({"_id": doc["_id"]}, {"$set": {"admin": bool(on)}})
     _forget(doc["_id"])
     doc["admin"] = bool(on)

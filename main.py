@@ -1216,6 +1216,43 @@ async def auth_password(request: Request):
     return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
 
 
+@app.post("/auth/verify/send")
+def auth_verify_send(request: Request):
+    """E-mail a code that proves the logged-in account owns its address (needed to become an admin)."""
+    doc = current_user(request)
+    if not doc:
+        raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
+    ticket = _reserve(RESETS, client_ip(request), "Хэт олон оролдлого. 1 цагийн дараа дахин оролдоно уу.")
+    try:
+        kind = accounts.verify_request(doc)
+    except accounts.AuthError as exc:
+        ticket.refund()                                # nothing was sent
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    except Exception as exc:
+        print("auth: verify mail failed:", type(exc).__name__, exc)
+        raise HTTPException(status_code=502, detail="Имэйл илгээж чадсангүй. Дахин оролдоно уу.")
+    if kind != "sent":
+        ticket.refund()
+    return {"sent": kind}
+
+
+@app.post("/auth/verify/confirm")
+async def auth_verify_confirm(request: Request):
+    doc = current_user(request)
+    if not doc:
+        raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
+    ticket = _reserve(AUTH_FAILS, client_ip(request), MSG_10MIN)
+    try:
+        body = await _body(request)
+        doc = _auth_call(accounts.verify_confirm, doc, body.get("code"))
+    except HTTPException as exc:
+        if exc.status_code != 400:
+            ticket.refund()                            # wrong or expired codes count
+        raise
+    ticket.refund()
+    return {"user": accounts.public(doc)}
+
+
 def _check_admin_key(request, need_license=False):
     """X-Admin-Key: the owner's key. Wrong keys count against ADMIN_FAILS (5 per IP per 15 min)."""
     if not licensing.admin_key_ok() or (need_license and not licensing.configured()):
