@@ -9,6 +9,7 @@ import time
 import threading
 import hmac
 import bisect
+import contextlib
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -18,6 +19,8 @@ import licensing
 import accounts
 import push
 import warroom
+import audit
+import ratelimit
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -660,7 +663,7 @@ def price(symbol: str = "xau"):
         raise HTTPException(status_code=502, detail="Price unavailable")
 
 
-HISTORY_HITS = licensing.Limiter(90, 300)      # history pages per IP per 5 minutes
+HISTORY_HITS = ratelimit.Limiter("history", 90, 300, shared=False)   # history pages per IP per 5 minutes (memory: busy path)
 
 
 @app.get("/candles")
@@ -676,9 +679,8 @@ def candles(request: Request, interval: str = "5m", symbol: str = "xau", limit: 
 
     if before is not None:                          # older candles for the chart's scroll-back
         ip = client_ip(request)
-        if HISTORY_HITS.blocked(ip):
+        if HISTORY_HITS.reserve(ip) is None:
             raise HTTPException(status_code=429, detail="Too many history requests, slow down")
-        HISTORY_HITS.fail(ip)
         try:
             page = history.page(symbol, interval, before, min(limit, history.PAGE_MAX),
                                 live=lambda tf: get_candles(tf, symbol, pages_needed(tf, 1000)))
@@ -1020,15 +1022,28 @@ Never promise profit.
 # Every plan gets BUY/SELL signals in real time on every timeframe; Premium sees all
 # of them, Pro about 70%, Elite about 40%. Free visitors get the chart and prices only.
 # See licensing.py and engine.visible.
-LICENSE_FAILS = licensing.Limiter(20, 600)     # wrong codes per IP per 10 minutes
-ADMIN_FAILS = licensing.Limiter(5, 900)        # wrong admin passwords per IP per 15 minutes
+# Rate limits (ratelimit.py): an attempt is counted before it is checked and given back when it
+# should not count, so parallel requests cannot slip past a limit. Shared ones are also kept in
+# MongoDB (all servers, across restarts); every one also works from memory alone.
+LICENSE_FAILS = ratelimit.Limiter("license", 20, 600, shared=False)   # wrong codes per IP per 10 min (memory: polled path)
+ADMIN_FAILS = ratelimit.Limiter("admin", 5, 900)         # wrong owner passwords / admin keys per IP per 15 minutes
 STRATEGIES = ("all", "trend", "lit", "london")   # "all": the website; the rest for old pages
 SIGNAL_CACHE = {}
 SIGNAL_CACHE_LOCK = threading.Lock()
 
 
-AUTH_FAILS = licensing.Limiter(10, 600)        # wrong passwords per IP per 10 minutes
-SIGNUPS = licensing.Limiter(8, 3600)           # new accounts per IP per hour
+AUTH_FAILS = ratelimit.Limiter("auth", 10, 600)          # wrong passwords / reset codes per IP per 10 minutes
+SIGNUPS = ratelimit.Limiter("signup", 8, 3600)           # new accounts per IP per hour
+MSG_10MIN = "Хэт олон буруу оролдлого. 10 минутын дараа дахин оролдоно уу."
+MSG_15MIN = "Хэт олон буруу оролдлого. 15 минутын дараа дахин оролдоно уу."
+
+
+def _reserve(limiter, ip, detail):
+    """Count one attempt now (429 if over the limit); the caller refunds attempts that should not count."""
+    ticket = limiter.reserve(ip)
+    if ticket is None:
+        raise HTTPException(status_code=429, detail=detail)
+    return ticket
 
 
 def bearer(request):
@@ -1057,12 +1072,10 @@ def access(request):
     code = request.headers.get("x-access-code", "").strip()
     if not code:
         return None
-    ip = client_ip(request)
-    if LICENSE_FAILS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон буруу код. 10 минутын дараа дахин оролдоно уу.")
+    ticket = _reserve(LICENSE_FAILS, client_ip(request), "Хэт олон буруу код. 10 минутын дараа дахин оролдоно уу.")
     info = licensing.verify(code)
-    if not info:
-        LICENSE_FAILS.fail(ip)
+    if info:
+        ticket.refund()                                # only wrong codes count
     return info
 
 
@@ -1112,12 +1125,13 @@ def _auth_call(fn, *args):
 
 @app.post("/auth/register")
 async def auth_register(request: Request):
-    ip = client_ip(request)
-    if SIGNUPS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон бүртгэл. Түр хүлээгээд дахин оролдоно уу.")
-    body = await _body(request)
-    doc = _auth_call(accounts.register, body.get("login"), body.get("password"))
-    SIGNUPS.fail(ip)
+    ticket = _reserve(SIGNUPS, client_ip(request), "Хэт олон бүртгэл. Түр хүлээгээд дахин оролдоно уу.")
+    try:
+        body = await _body(request)
+        doc = _auth_call(accounts.register, body.get("login"), body.get("password"))
+    except BaseException:
+        ticket.refund()                                # only accounts actually made count
+        raise
     print("auth: new account")
     return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
 
@@ -1125,28 +1139,34 @@ async def auth_register(request: Request):
 @app.post("/auth/login")
 async def auth_login(request: Request):
     ip = client_ip(request)
-    if AUTH_FAILS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 10 минутын дараа дахин оролдоно уу.")
     body = await _body(request)
+    owner = accounts.is_admin_login(body.get("login"))
+    # the owner's password is ADMIN_KEY: the stricter admin limit (shared with X-Admin-Key)
+    ticket = _reserve(ADMIN_FAILS, ip, MSG_15MIN) if owner else _reserve(AUTH_FAILS, ip, MSG_10MIN)
     try:
         doc = _auth_call(accounts.login, body.get("login"), body.get("password"))
     except HTTPException as exc:
-        if exc.status_code == 401:
-            AUTH_FAILS.fail(ip)
+        if exc.status_code != 401:
+            ticket.refund()                            # only wrong passwords count
+        if owner:
+            audit.note({"actor": None, "via": "login"}, "owner_login", ip,
+                       status="failed" if exc.status_code == 401 else "error")
         raise
+    ticket.refund()
+    if owner:
+        audit.note({"actor": "owner", "via": "login"}, "owner_login", ip, uid="owner")
+    elif doc.get("admin"):
+        audit.note({"actor": doc["_id"], "via": "login"}, "admin_login", ip, uid=doc["_id"])
     return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
 
 
-RESETS = licensing.Limiter(6, 3600)            # reset codes asked per IP per hour
+RESETS = ratelimit.Limiter("reset", 6, 3600)            # reset codes asked per IP per hour
 
 
 @app.post("/auth/forgot")
 async def auth_forgot(request: Request):
-    ip = client_ip(request)
-    if RESETS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон оролдлого. 1 цагийн дараа дахин оролдоно уу.")
+    _reserve(RESETS, client_ip(request), "Хэт олон оролдлого. 1 цагийн дараа дахин оролдоно уу.")  # every ask counts
     body = await _body(request)
-    RESETS.fail(ip)
     try:
         kind = accounts.reset_request(body.get("login"))
     except accounts.AuthError as exc:
@@ -1159,16 +1179,15 @@ async def auth_forgot(request: Request):
 
 @app.post("/auth/reset")
 async def auth_reset(request: Request):
-    ip = client_ip(request)
-    if AUTH_FAILS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 10 минутын дараа дахин оролдоно уу.")
-    body = await _body(request)
+    ticket = _reserve(AUTH_FAILS, client_ip(request), MSG_10MIN)
     try:
+        body = await _body(request)
         doc = _auth_call(accounts.reset_confirm, body.get("login"), body.get("code"), body.get("password"))
     except HTTPException as exc:
-        if exc.status_code == 400:
-            AUTH_FAILS.fail(ip)
+        if exc.status_code != 400:
+            ticket.refund()                            # wrong or expired codes count
         raise
+    ticket.refund()
     return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
 
 
@@ -1185,102 +1204,138 @@ async def auth_password(request: Request):
     doc = current_user(request)
     if not doc:
         raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
-    ip = client_ip(request)
-    if AUTH_FAILS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 10 минутын дараа дахин оролдоно уу.")
-    body = await _body(request)
+    ticket = _reserve(AUTH_FAILS, client_ip(request), MSG_10MIN)
     try:
+        body = await _body(request)
         doc = _auth_call(accounts.change_password, doc, body.get("old"), body.get("new"))
     except HTTPException as exc:
-        if exc.status_code == 401:
-            AUTH_FAILS.fail(ip)
+        if exc.status_code != 401:
+            ticket.refund()                            # only a wrong current password counts
         raise
+    ticket.refund()
     return {"token": accounts.make_token(doc), "user": accounts.public(doc)}
 
 
+def _check_admin_key(request, need_license=False):
+    """X-Admin-Key: the owner's key. Wrong keys count against ADMIN_FAILS (5 per IP per 15 min)."""
+    if not licensing.admin_key_ok() or (need_license and not licensing.configured()):
+        need = f"ADMIN_KEY ({licensing.MIN_ADMIN_KEY}+ тэмдэгт)" + (", LICENSE_SECRET (16+ тэмдэгт)" if need_license else "")
+        raise HTTPException(status_code=503, detail=f"Render дээр {need} тохируулна уу.")
+    ip = client_ip(request)
+    ticket = _reserve(ADMIN_FAILS, ip, MSG_15MIN)
+    if not hmac.compare_digest(request.headers.get("x-admin-key", "").encode(), licensing.admin_key().encode()):
+        audit.note({"actor": None, "via": "x-admin-key"}, "admin_key", ip, status="failed")
+        raise HTTPException(status_code=401, detail="Админ нууц үг буруу.")
+    ticket.refund()
+    return {"actor": "owner", "via": "x-admin-key"}
+
+
 def require_admin(request):
+    """Who is acting: {"actor": "owner" or the admin account's _id, "via": "token" or "x-admin-key"}."""
     if bearer(request):                                # logged in as admin on the site
         doc = current_user(request)
         if doc and doc.get("admin"):
-            return
+            return {"actor": "owner" if doc["_id"] == accounts.ADMIN_ID else doc["_id"], "via": "token"}
         raise HTTPException(status_code=401, detail="Админаар нэвтэрнэ үү.")
-    ip = client_ip(request)
-    if ADMIN_FAILS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 15 минутын дараа дахин оролдоно уу.")
-    key = licensing.admin_key()
-    if len(key) < 8:
-        raise HTTPException(status_code=503, detail="Render дээр ADMIN_KEY (8+ тэмдэгт) тохируулна уу.")
-    if not hmac.compare_digest(request.headers.get("x-admin-key", "").encode(), key.encode()):
-        ADMIN_FAILS.fail(ip)
-        raise HTTPException(status_code=401, detail="Админ нууц үг буруу.")
+    return _check_admin_key(request)
+
+
+@contextlib.contextmanager
+def _audited(actor, name, request, login=None, params=None):
+    """A high-privilege action: done only if its audit entry was stored first (audit.action)."""
+    try:
+        with audit.action(actor, name, client_ip(request), login=login, params=params) as rec:
+            yield rec
+    except audit.AuditUnavailable:
+        raise HTTPException(status_code=503, detail="Аудитын бүртгэл хадгалагдсангүй, үйлдэл хийгдсэнгүй. Дахин оролдоно уу.")
+
+
+def _short(value, n=40):
+    return str(value if value is not None else "")[:n]
 
 
 @app.get("/admin/users")
 def admin_users(request: Request, q: str = ""):
-    require_admin(request)
-    return {"users": _auth_call(accounts.admin_list, q)}
+    actor = require_admin(request)
+    found = _auth_call(accounts.admin_list, q)
+    audit.note(actor, "user_search", client_ip(request), params={"found": len(found)})   # the query itself is not kept
+    return {"users": found}
 
 
 @app.post("/admin/users/plan")
 async def admin_user_plan(request: Request):
-    require_admin(request)
+    actor = require_admin(request)
     body = await _body(request)
     try:
         days = int(body.get("days", 30))
     except (TypeError, ValueError):
         raise HTTPException(status_code=400, detail="Хоног буруу.")
-    doc = _auth_call(accounts.admin_set_plan, body.get("login"), str(body.get("plan", "")), days)
+    plan = str(body.get("plan", ""))
+    with _audited(actor, "user_plan", request, login=body.get("login"), params={"plan": _short(plan, 20), "days": days}) as rec:
+        doc = _auth_call(accounts.admin_set_plan, body.get("login"), plan, days)
+        rec.target(doc["_id"])
     print(f"admin: plan={doc.get('plan')} until={doc.get('plan_expires')}")
     return {"user": accounts.public(doc)}
 
 
 @app.post("/admin/users/admin")
 async def admin_user_admin(request: Request):
-    require_admin(request)
+    actor = require_admin(request)
     body = await _body(request)
-    doc = _auth_call(accounts.admin_set_admin, body.get("login"), bool(body.get("admin", True)))
+    on = bool(body.get("admin", True))
+    with _audited(actor, "user_admin", request, login=body.get("login"), params={"admin": on}) as rec:
+        doc = _auth_call(accounts.admin_set_admin, body.get("login"), on)
+        rec.target(doc["_id"])
     print(f"admin: admin={doc.get('admin')}")
     return {"user": accounts.public(doc)}
 
 
 @app.post("/admin/users/delete")
 async def admin_user_delete(request: Request):
-    require_admin(request)
+    actor = require_admin(request)
     body = await _body(request)
-    doc = _auth_call(accounts.admin_delete, body.get("login"))
+    with _audited(actor, "user_delete", request, login=body.get("login")) as rec:
+        doc = _auth_call(accounts.admin_delete, body.get("login"))
+        rec.target(doc["_id"])
     print("admin: account deleted")
     return {"ok": True, "deleted": doc.get("email") or doc.get("phone")}
 
 
 @app.post("/admin/users/password")
 async def admin_user_password(request: Request):
-    require_admin(request)
+    actor = require_admin(request)
     body = await _body(request)
-    doc = _auth_call(accounts.find, body.get("login"))
-    if not doc:
-        raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй.")
-    _auth_call(accounts.set_password, doc, body.get("password"))
+    with _audited(actor, "user_password", request, login=body.get("login")) as rec:   # the password is never logged
+        doc = _auth_call(accounts.find, body.get("login"))
+        if not doc:
+            raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй.")
+        rec.target(doc["_id"])
+        _auth_call(accounts.set_password, doc, body.get("password"))
     return {"ok": True}
 
 
 @app.post("/admin/codes")
 async def admin_codes(request: Request):
-    ip = client_ip(request)
-    if ADMIN_FAILS.blocked(ip):
-        raise HTTPException(status_code=429, detail="Хэт олон буруу оролдлого. 15 минутын дараа дахин оролдоно уу.")
-    key = licensing.admin_key()
-    if len(key) < 8 or not licensing.configured():
-        raise HTTPException(status_code=503, detail="Render дээр ADMIN_KEY (8+ тэмдэгт), LICENSE_SECRET (16+ тэмдэгт) тохируулна уу.")
-    if not hmac.compare_digest(request.headers.get("x-admin-key", "").encode(), key.encode()):
-        ADMIN_FAILS.fail(ip)
-        raise HTTPException(status_code=401, detail="Админ нууц үг буруу.")
+    actor = _check_admin_key(request, need_license=True)
     try:
         body = await request.json()
-        made = licensing.create(str(body.get("plan", "")), int(body.get("days", 30)))
+        plan, days = str(body.get("plan", "")), int(body.get("days", 30))
     except (ValueError, TypeError, AttributeError) as exc:
         raise HTTPException(status_code=400, detail=f"Буруу утга: {exc}")
+    with _audited(actor, "code_create", request, params={"plan": _short(plan, 20), "days": days}):   # the code is never logged
+        try:
+            made = licensing.create(plan, days)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=f"Буруу утга: {exc}")
     print(f"admin: code created plan={made['plan']} expires={made['expires']}")
     return made
+
+
+@app.get("/admin/audit")
+def admin_audit(request: Request, login: str = "", limit: int = 200):
+    """Newest audit entries; with ?login=, only those about that e-mail/phone."""
+    require_admin(request)
+    return {"entries": _auth_call(audit.recent, limit, login.strip() or None)}
 
 
 def _clean_points(points):
@@ -1354,6 +1409,12 @@ def signals_for_push(symbol, interval):
     if data is None:
         return {"events": []}
     return engine.compute_all(data[interval], interval, symbol, sigs, 1.0, heads_up=False)
+
+
+@app.on_event("startup")
+def _start_audit():
+    if accounts.configured():
+        threading.Thread(target=audit.ensure_indexes, daemon=True).start()
 
 
 @app.on_event("startup")
@@ -1447,9 +1508,10 @@ def cron_push(key: str = ""):
 
 @app.get("/admin/push")
 def admin_push(request: Request):
-    require_admin(request)
-    return {"subscribers": _auth_call(push.count),
-            "cron_url": f"{str(request.base_url).rstrip('/').replace('http://', 'https://')}/cron/push?key={_auth_call(push.cron_key)}"}
+    actor = require_admin(request)
+    with _audited(actor, "cron_link_view", request):   # the link holds the cron key: who saw it is kept
+        return {"subscribers": _auth_call(push.count),
+                "cron_url": f"{str(request.base_url).rstrip('/').replace('http://', 'https://')}/cron/push?key={_auth_call(push.cron_key)}"}
 
 
 # ---------------------------------------------------------------- AI War Room (admin)
@@ -1476,9 +1538,12 @@ def wr_meeting(request: Request, id: str = ""):
 
 @app.post("/warroom/command")
 async def wr_command(request: Request):
-    require_admin(request)
+    actor = require_admin(request)
     body = await _body(request)
-    return {"id": _auth_call(warroom.submit, body.get("task"), "command")}
+    with _audited(actor, "warroom_command", request, params={"task_len": len(str(body.get("task") or ""))}) as rec:
+        mid = _auth_call(warroom.submit, body.get("task"), "command")
+        rec.add(meeting=_short(mid))
+    return {"id": mid}
 
 
 @app.get("/warroom/decisions")
@@ -1496,16 +1561,20 @@ def wr_lab(request: Request):
 
 @app.post("/warroom/lab")
 async def wr_lab_run(request: Request):
-    require_admin(request)
+    actor = require_admin(request)
     body = await _body(request)
-    return _auth_call(warroom.lab_run, body.get("name"), body.get("sources"))
+    src = body.get("sources")
+    src = [_short(x) for x in src[:20]] if isinstance(src, list) else _short(src)
+    with _audited(actor, "lab_run", request, params={"name": _short(body.get("name"), 60), "sources": src}):
+        return _auth_call(warroom.lab_run, body.get("name"), body.get("sources"))
 
 
 @app.post("/warroom/lab/promote")
 async def wr_lab_promote(request: Request):
-    require_admin(request)
+    actor = require_admin(request)
     body = await _body(request)
-    return {"ok": _auth_call(warroom.lab_promote, body.get("id"), body.get("source"))}
+    with _audited(actor, "lab_promote", request, params={"id": _short(body.get("id")), "source": _short(body.get("source"))}):
+        return {"ok": _auth_call(warroom.lab_promote, body.get("id"), body.get("source"))}
 
 
 @app.get("/warroom/latest")

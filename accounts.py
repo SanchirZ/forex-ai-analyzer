@@ -167,8 +167,10 @@ ADMIN_ID = "admin"
 
 
 def admin_ver():
-    """Changes when ADMIN_KEY changes, so old admin logins stop working."""
-    return "a" + hashlib.sha256(licensing.admin_key().encode()).hexdigest()[:12]
+    """The owner token's version: changes when ADMIN_KEY changes, so old owner logins stop working.
+    Keyed with the token secret: a token's body is readable (base64), and a plain hash of the key
+    there would let anyone holding an owner token guess a weak ADMIN_KEY offline."""
+    return "h" + hmac.new(secret(), b"admin-ver|" + licensing.admin_key().encode(), hashlib.sha256).hexdigest()[:24]
 
 
 def admin_doc():
@@ -182,8 +184,9 @@ def is_admin_login(name):
 
 def admin_login(password):
     key = licensing.admin_key()
-    if len(key) < 8:
-        raise AuthError("Render дээр ADMIN_KEY (8+ тэмдэгт) тохируулна уу.", 503)
+    if not licensing.admin_key_ok():
+        print(f"auth: owner login refused: ADMIN_KEY is shorter than {licensing.MIN_ADMIN_KEY} characters")
+        raise AuthError(f"Render дээр ADMIN_KEY ({licensing.MIN_ADMIN_KEY}+ тэмдэгт) тохируулна уу.", 503)
     if not hmac.compare_digest(str(password or "").encode(), key.encode()):
         raise AuthError("Имэйл/утас эсвэл нууц үг буруу байна.", 401)
     return admin_doc()
@@ -217,7 +220,7 @@ def user_from_token(token):
     if not data:
         return None
     if data["u"] == ADMIN_ID:
-        return admin_doc() if len(licensing.admin_key()) >= 8 and data["v"] == admin_ver() else None
+        return admin_doc() if licensing.admin_key_ok() and hmac.compare_digest(str(data["v"]), admin_ver()) else None
     doc = _get(data["u"])
     if not doc or doc.get("tv", 0) != data["v"]:
         return None
