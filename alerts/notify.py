@@ -27,15 +27,20 @@ The R of each outcome comes from the levels saved with the signal, so older
 entries (other rules) keep their own results. Spread is subtracted.
 
 Signals are sold as paid plans, so live (open) signals must not be public:
-  STATE    private file with every signal, kept in the GitHub Actions cache
+  STATE    private file with every signal, encrypted (AES-256-GCM, key STATE_KEY), kept in
+           the GitHub Actions cache. Caches of a public repository can be restored by pull
+           request workflows, also from forks, so only ciphertext may go there; workflows of
+           pull requests get no secrets, so they cannot decrypt it.
   JOURNAL  public journal on the `data` branch: closed signals only
-STATE defaults to state/journal_state.json (outside the data checkout): open trades are never
-written to JOURNAL, whatever the settings (C1-B).
+STATE defaults to state/journal_state.enc (outside the data checkout): open trades are never
+written to JOURNAL, whatever the settings (C1-B). Without STATE_KEY no private state is written
+at all (each run starts from the public journal).
 
 Environment:
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   (optional; without them only the journal runs)
   JOURNAL        path of the public journal.json (default data/journal.json)
-  STATE          path of the private state file (default state/journal_state.json)
+  STATE          path of the private state file (default state/journal_state.enc)
+  STATE_KEY      secret for encrypting STATE (GitHub secret, 32+ characters); unset: no STATE
   ALERT_DRY_RUN  "1" to print messages instead of sending
 """
 import json
@@ -77,7 +82,8 @@ def lookback(tf, last_run=None):
     return min(lb, MAX_LOOKBACK)
 SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
 JOURNAL = os.getenv("JOURNAL", "data/journal.json")
-STATE = os.getenv("STATE") or "state/journal_state.json"
+STATE = os.getenv("STATE") or "state/journal_state.enc"
+MIN_STATE_KEY = 32
 NEWS_FILE = os.path.join(os.path.dirname(JOURNAL) or ".", "news.json")
 
 
@@ -280,7 +286,7 @@ def send(text):
             timeout=20,
         )
     except requests.RequestException as exc:
-        print("Telegram error:", exc)
+        print("Telegram error:", type(exc).__name__)   # the message can hold the URL with the bot token
         return False
     if not r.ok:
         print("Telegram error:", r.status_code, r.text[:300])
@@ -299,9 +305,53 @@ def _read(path):
     return None
 
 
+def _state_key():
+    """AES-256 key from STATE_KEY, or None (then no private state is read or written)."""
+    raw = os.getenv("STATE_KEY", "")
+    if len(raw) < MIN_STATE_KEY:
+        return None
+    import hashlib
+    return hashlib.sha256(b"fxa-journal-state|" + raw.encode()).digest()
+
+
+def _read_state():
+    key = _state_key()
+    if not key:
+        return None
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        with open(STATE, "rb") as f:
+            blob = f.read()
+        data = json.loads(AESGCM(key).decrypt(blob[:12], blob[12:], b"journal-state"))
+        if isinstance(data, dict) and isinstance(data.get("signals"), list):
+            return data
+    except FileNotFoundError:
+        pass
+    except Exception as exc:                     # wrong key, old plain file, damaged cache
+        print("private state unreadable:", type(exc).__name__)
+    return None
+
+
+def _write_state(data):
+    key = _state_key()
+    if not key:
+        try:
+            os.remove(STATE)                     # never leave a plain or stale file to be cached
+        except OSError:
+            pass
+        print("STATE_KEY not set: private state not saved (open signals are not cached)")
+        return
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = os.urandom(12)
+    blob = nonce + AESGCM(key).encrypt(nonce, json.dumps(data, ensure_ascii=False).encode(), b"journal-state")
+    os.makedirs(os.path.dirname(STATE) or ".", exist_ok=True)
+    with open(STATE, "wb") as f:
+        f.write(blob)
+
+
 def load_journal():
-    # private state first; the public journal is the fallback (first run / lost cache)
-    return (STATE and _read(STATE)) or _read(JOURNAL) or {"started": int(time.time()), "signals": []}
+    # private state first; the public journal is the fallback (first run / lost cache / no key)
+    return _read_state() or _read(JOURNAL) or {"started": int(time.time()), "signals": []}
 
 
 def _write(path, data):
@@ -327,7 +377,7 @@ def save_journal(data):
     else:
         data["updated"] = public["updated"] = now
         _write(JOURNAL, public)
-    _write(STATE, data)
+    _write_state(data)
 
 
 def run():

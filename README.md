@@ -56,7 +56,12 @@ Security notes:
 - Open Premium trades (entry, stop, targets) are kept in MongoDB only (collection `signals`) and
   shown to the owner at Admin → «Нээлттэй арилжаа» (`GET /admin/trades`; each look is in the audit
   log first). The public `data` branch gets closed signals only: `alerts/notify.py` keeps its full
-  state in `state/` (Actions cache), never in `data/journal.json`, whatever its settings.
+  state in `state/journal_state.enc`, never in `data/journal.json`, whatever its settings.
+  That file goes to the Actions cache, which pull request workflows (forks too) can restore, so it
+  is encrypted (AES-256-GCM) with the GitHub secret `STATE_KEY` (32+ random characters); pull
+  request workflows get no secrets. Without `STATE_KEY` no private state is cached at all.
+- ⚡ fast signals are off live (`engine.LIVE_FAST = False`): after spread, slippage and commission
+  they lost money in `research/backtest_costs.py`. Their code and research are kept.
 
 Tests: `pip install -r requirements.txt -r requirements-dev.txt && python -m pytest` (no network,
 no MongoDB; runs on GitHub for every push to a `claude/` branch and every pull request).
