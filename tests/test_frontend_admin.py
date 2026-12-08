@@ -25,3 +25,9 @@ def test_verification_ui():
     assert 'data-act="verify-send"' in HTML and 'data-act="verify-confirm"' in HTML
     assert '"/auth/verify/send"' in HTML and '"/auth/verify/confirm"' in HTML
     assert "баталгаажаагүй" in HTML and "verifyLine(ACCESS.user)" in HTML
+
+
+def test_stale_price_and_unavailable_data_are_shown():
+    assert "function priceTime(d)" in HTML and "хуучирсан" in HTML
+    assert 'setStatus("error","Өгөгдөл хуучирсан")' in HTML
+    assert ".WAIT,.UNAVAILABLE" in HTML                # per-timeframe UNAVAILABLE is styled, not hidden

@@ -456,6 +456,7 @@ def get_price(symbol="xau"):
             if hit and now - hit[0] < 600:
                 return dict(hit[1])
             raise
+        data["fetched"] = time.time()                # when this server got it (for /price age_sec)
         with _cache_lock:
             _price_cache[symbol] = (time.time(), data)
         return dict(data)
@@ -525,9 +526,55 @@ def rsi(values, period=14):
     return 100 - (100 / (1 + rs))
 
 
-def analyze_timeframe(interval, points=None, symbol="xau"):
+# ---------------------------------------------------------------- data freshness
+# A decision is only made on fresh, complete candles. Candles can be old because the source is
+# down (get_candles then serves its last good copy for up to an hour) or the market is shut; in
+# both cases the analysis says so instead of computing BUY/SELL from old prices.
+MIN_ANALYZE_CANDLES = 100          # EMA50 / MACD need history before their values settle
+FEED_SLACK = {"xau": 900, "eur": 300, "btc": 300}   # gold futures arrive ~10 min late (see _live_tail)
+
+
+class StaleData(ValueError):
+    """The newest candle is too old (or there are too few) to analyse."""
+
+
+def market_closed(symbol, now=None):
+    """Gold and EUR/USD: the weekend (history._closed); gold also its daily 17:00-18:00 New York
+    break. BTC trades all the time."""
+    if symbol == "btc":
+        return False
+    now = time.time() if now is None else now
+    reopen = 18 if symbol == "xau" else 17
+    if history._closed(now, reopen):
+        return True
+    if symbol == "xau":
+        ny = datetime.fromtimestamp(now + history._ny_offset(now) * 3600, timezone.utc)
+        return ny.weekday() < 5 and ny.hour == 17
+    return False
+
+
+def candle_age(points, interval, now=None):
+    """Seconds since the newest candle ended (0 while it is still forming)."""
+    now = time.time() if now is None else now
+    return max(0, int(now - (int(points[-1]["t"]) + engine.TF_SEC[interval])))
+
+
+def check_fresh(points, interval, symbol, now=None):
+    """Raise StaleData unless there are enough candles and the newest is recent."""
+    if len(points) < MIN_ANALYZE_CANDLES:
+        raise StaleData(f"only {len(points)} candles")
+    age = candle_age(points, interval, now)
+    limit = engine.TF_SEC[interval] + FEED_SLACK.get(symbol, 300)
+    if age > limit:
+        raise StaleData(f"newest {interval} candle is {age // 60} min old")
+    return age
+
+
+def analyze_timeframe(interval, points=None, symbol="xau", now=None):
     if points is None:
         points = get_candles(interval, symbol)
+    points = _clean_points(points)                 # non-numbers / non-finite prices are dropped
+    age = check_fresh(points, interval, symbol, now)
     closes = [float(p["c"]) for p in points]
     dp = 5 if symbol == "eur" else 2               # price decimals
 
@@ -569,6 +616,7 @@ def analyze_timeframe(interval, points=None, symbol="xau"):
         "timeframe": interval,
         "price": round(closes[-1], dp),
         "signal": signal,
+        "data": {"last_candle": int(points[-1]["t"]), "age_sec": age, "candles": len(points)},
         "indicators": {
             "RSI": round(current_rsi, 2),
             "EMA20": round(ema20[-1], dp),
@@ -652,12 +700,16 @@ def price(symbol: str = "xau"):
     symbol = check_symbol(symbol)
     try:
         data = get_price(symbol)
+        age = max(0, int(time.time() - data.get("fetched", time.time())))
         return {
             "symbol": SYMBOLS[symbol]["name"],
             "price": data["price"],
             "currency": "USD",
             "source": SYMBOLS[symbol]["source"],
-            "price_as_of": data["price_as_of"]
+            "price_as_of": data["price_as_of"],
+            "age_sec": age,                             # > a minute: the source is down, this is the last price
+            "stale": age > 60,
+            "market_open": not market_closed(symbol),
         }
     except (requests.RequestException, ValueError, KeyError, TypeError):
         raise HTTPException(status_code=502, detail="Price unavailable")
@@ -718,25 +770,34 @@ def analyze(request: Request, symbol: str = "xau"):
     plan = require_plan(request)
     symbol = check_symbol(symbol)
     results = {}
+    closed = market_closed(symbol)
 
     for interval in ANALYZE_TFS:
         try:
             results[interval] = analyze_timeframe(interval, symbol=symbol)
-        except Exception:
-            results[interval] = {
-                "signal": "UNAVAILABLE",
-                "error": "Data unavailable"
-            }
+        except StaleData as exc:
+            print(f"analyze {symbol} {interval}: stale data ({exc})")
+            results[interval] = {"signal": "UNAVAILABLE", "error": "Data stale"}
+        except Exception as exc:
+            print(f"analyze {symbol} {interval}: {type(exc).__name__}")
+            results[interval] = {"signal": "UNAVAILABLE", "error": "Data unavailable"}
 
-    signals = [
-        results[tf]["signal"]
-        for tf in ANALYZE_TFS
-        if "signal" in results[tf]
-    ]
+    signals = [results[tf]["signal"] for tf in ANALYZE_TFS]
+    missing = [tf for tf in ANALYZE_TFS if signals[ANALYZE_TFS.index(tf)] == "UNAVAILABLE"]
 
-    if len(signals) != 3:
+    if closed:
+        for r in results.values():                 # last week's candles are no setup
+            if r["signal"] in ("BUY", "SELL"):
+                r["signal"] = "WAIT"
+        signals = [results[tf]["signal"] for tf in ANALYZE_TFS]
         overall = "WAIT"
-        reason = "Зарим timeframe-ийн мэдээлэл дутуу байна."
+        data_status = "market_closed"
+        reason = "Зах зээл хаалттай: шинэ үнэ ирэхгүй тул BUY/SELL гаргахгүй."
+    elif missing:
+        overall = "DATA UNAVAILABLE"
+        data_status = "unavailable"
+        reason = ("Өгөгдөл хуучирсан эсвэл ирээгүй (" + ", ".join(missing) +
+                  "): BUY/SELL гаргахгүй. Эх сурвалж сэргэхэд автоматаар шинэчлэгдэнэ.")
 
     elif signals.count("BUY") >= 2 and "SELL" not in signals:
         overall = "BUY"
@@ -749,10 +810,13 @@ def analyze(request: Request, symbol: str = "xau"):
     else:
         overall = "WAIT"
         reason = "Timeframe-үүдийн дохио зөрүүтэй байна."
+    if not closed and not missing:
+        data_status = "ok"
 
     return {
         "symbol": SYMBOLS[symbol]["name"],
         "overall_signal": overall,
+        "data_status": data_status,
         "timeframes": results,
         "reason": reason,
         "data_source": SYMBOLS[symbol]["source"],
@@ -835,6 +899,8 @@ def run_ai_analysis(symbol):
             detail="AI API түлхүүр тохируулаагүй байна."
         )
 
+    if market_closed(symbol):
+        raise HTTPException(status_code=503, detail="Зах зээл хаалттай: AI шинжилгээ хийхгүй.")
     try:
         market = {}
 
@@ -872,11 +938,6 @@ def run_ai_analysis(symbol):
                     "type": "string",
                     "enum": ["BUY", "SELL", "WAIT"]
                 },
-                "confidence_percent": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100
-                },
                 "summary": {"type": "string"},
                 "reasons": {
                     "type": "array",
@@ -910,7 +971,6 @@ def run_ai_analysis(symbol):
             },
             "required": [
                 "action",
-                "confidence_percent",
                 "summary",
                 "reasons",
                 "entry_price",
@@ -939,8 +999,8 @@ defensible setup exists. Otherwise return null for all three.
 For BUY: stop loss below entry and take profit above entry.
 For SELL: stop loss above entry and take profit below entry.
 
-Confidence is a qualitative AI estimate, NOT a proven
-win probability. Explain the reasons and risks.
+Do not state any confidence or win probability: there is
+no measured statistic for it. Explain the reasons and risks.
 The {source} price is not the exact XM execution quote.
 Never promise profit.
 """
@@ -994,6 +1054,10 @@ Never promise profit.
         }
 
   
+    except StaleData as exc:
+        print(f"AI analysis skipped: stale data ({exc})", flush=True)
+        raise HTTPException(status_code=503, detail="DATA UNAVAILABLE: өгөгдөл хуучирсан тул AI шинжилгээ хийхгүй.")
+
     except requests.HTTPError as exc:
         status = exc.response.status_code if exc.response is not None else "unknown"
         body = exc.response.text[:1000] if exc.response is not None else str(exc)

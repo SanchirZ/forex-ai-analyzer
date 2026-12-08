@@ -1771,7 +1771,7 @@ async function tick(){
       if(WS.got){WS.alive=true;p=WS.raw+S.basis;}   // live feed is ready: continue from its level
     }
     S.price=p;S.priceAsOf=d.price_as_of;
-    if(!WS.alive)$("price-time").textContent=d.price_as_of?new Date(d.price_as_of).toLocaleTimeString():"—";
+    if(!WS.alive)$("price-time").textContent=priceTime(d);
     rollCandle(p);
     startAnim(p);
   }catch(_){/* keep last value */}
@@ -1808,6 +1808,10 @@ async function loadChart(attempt=0){
   }
 }
 
+function priceTime(d){                                  // the price's time, and a warning when it is old
+  const t=d.price_as_of?new Date(d.price_as_of).toLocaleTimeString():"—";
+  return d.stale?`${t} · хуучирсан (${Math.round((d.age_sec||0)/60)} мин)`:t;
+}
 function liveStatus(){
   if(S.symbol==="xau"&&!goldMarketOpen())setStatus("closed","Зах хаалттай");
   else setStatus("","LIVE");
@@ -1830,7 +1834,7 @@ async function loadData(){
     if(cr&&cr.ok){const cd=await cr.json();S.m5=clean(cd.points||[]);}
 
     S.price=Number(priceData.price);
-    if(!WS.alive)$("price-time").textContent=priceData.price_as_of?new Date(priceData.price_as_of).toLocaleTimeString():"—";
+    if(!WS.alive)$("price-time").textContent=priceTime(priceData);
 
     S.overall=data.overall_signal||"WAIT";
     const tf=data.timeframes||{};
@@ -1839,7 +1843,8 @@ async function loadData(){
     $("reason").textContent=data.reason||"";
     setSignal("tf1",S.sigs[0]);setSignal("tf5",S.sigs[1]);setSignal("tf15",S.sigs[2]);
 
-    liveStatus();
+    if(priceData.stale&&priceData.market_open!==false)setStatus("error","Өгөгдөл хуучирсан");   // the source is down: last price only
+    else liveStatus();
     await loadChart();
     if(!Number.isFinite(S.lastShown)&&Number.isFinite(S.price)){S.lastShown=S.price;showPrice(S.price,0);updateLastCandle(S.price);}
     refreshPlan();
