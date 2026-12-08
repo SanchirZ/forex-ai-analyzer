@@ -307,5 +307,4 @@ def test_stale_tv_subscription_skipped_even_without_revoke_flag(api, sent):
     tok = api.register(EMAIL)
     _with_plan(api, tok)
     api.db["users"].update_one({"email": EMAIL}, {"$inc": {"tv": 1}})
-    accounts._cache.clear()
     assert push.broadcast({"title": "t"}, 1.0) == 0

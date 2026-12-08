@@ -34,13 +34,9 @@ import licensing
 
 TOKEN_DAYS = 60
 ADMIN_TOKEN_HOURS = 12       # the owner's and admins' logins last 12 hours (users: TOKEN_DAYS)
-EPOCH_CACHE_SEC = 15
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _coll = None
 _coll_lock = threading.Lock()
-_cache = {}                  # user id -> (time, doc): signals are polled often, spare the database
-_cache_lock = threading.Lock()
-CACHE_SEC = 30
 
 
 class AuthError(Exception):
@@ -148,23 +144,17 @@ def _unb64(s):
 # ---------- admin sessions ----------
 # Every owner/admin token carries the admin epoch (collection `meta`, _id "admin_epoch"). The owner
 # can end every admin session at once (revoke_admin_sessions): the epoch goes up and older admin
-# tokens stop working everywhere within EPOCH_CACHE_SEC seconds. Users' tokens do not depend on it.
-_epoch = {"n": None, "t": 0.0}
-
-
-def admin_epoch(fresh=False):
-    now = time.time()
-    if not fresh and _epoch["n"] is not None and now - _epoch["t"] < EPOCH_CACHE_SEC:
-        return _epoch["n"]
+# tokens stop working on every server at once: the epoch is read from MongoDB for every admin
+# request (no copy in memory), and if it cannot be read the request is refused (503).
+def admin_epoch(fresh=True):
     d = users().database["meta"].find_one({"_id": "admin_epoch"})
-    _epoch.update(n=int((d or {}).get("n", 0)), t=now)
-    return _epoch["n"]
+    return int((d or {}).get("n", 0))
 
 
 def revoke_admin_sessions():
     """End every owner/admin login (they log in again). Returns the new epoch."""
     users().database["meta"].update_one({"_id": "admin_epoch"}, {"$inc": {"n": 1}}, upsert=True)
-    return admin_epoch(fresh=True)
+    return admin_epoch()
 
 
 def role(doc):
@@ -225,24 +215,12 @@ def admin_login(password):
 
 
 # ---------- users ----------
-def _get(uid, fresh=False):
-    now = time.time()
-    if not fresh:
-        with _cache_lock:
-            hit = _cache.get(uid)
-            if hit and now - hit[0] < CACHE_SEC:
-                return hit[1]
-    doc = users().find_one({"_id": uid})
-    with _cache_lock:
-        if len(_cache) > 5000:
-            _cache.clear()
-        _cache[uid] = (now, doc)
-    return doc
-
-
-def _forget(uid):
-    with _cache_lock:
-        _cache.pop(uid, None)
+def _get(uid, fresh=True):
+    """The account as MongoDB has it now. No copy is kept in memory: a deleted account, a new
+    password or removed rights take effect on every server at once (several Render instances
+    share nothing but the database). If MongoDB cannot be read this raises, and the request is
+    refused (503), never answered from an old copy."""
+    return users().find_one({"_id": uid})
 
 
 def user_from_token(token):
@@ -342,7 +320,6 @@ def set_password(doc, new):
     # leaves the old password in place rather than the old subscriptions running.
     users().database["push"].update_many({"uid": doc["_id"]}, {"$set": {"revoked": True}})
     users().update_one({"_id": doc["_id"]}, {"$set": {"pw": hash_pw(pw), "tv": tv}})
-    _forget(doc["_id"])
     return {**doc, "tv": tv}
 
 
@@ -445,7 +422,6 @@ def reset_confirm(login_name, code, new_password):
     # the code reached this mailbox: its owner now holds the account (also takes back an account
     # someone else registered with this address), so the address counts as verified
     users().update_one({"_id": doc["_id"]}, {"$set": {"reset_hash": None, "reset_until": 0, "email_verified": True}})
-    _forget(doc["_id"])
     return {**doc, "email_verified": True}
 
 
@@ -495,7 +471,6 @@ def verify_confirm(doc, code):
     _code_check("verify", doc, code, doc["verify_hash"])
     upd = {"email_verified": True, "email_verified_at": licensing.today().isoformat(), "verify_hash": None, "verify_until": 0}
     users().update_one({"_id": doc["_id"]}, {"$set": upd})
-    _forget(doc["_id"])
     return {**doc, **upd}
 
 
@@ -526,9 +501,11 @@ def admin_set_admin(login_name, on):
         # whoever signed up first with an address holds that account: only its proven owner may be admin
         raise AuthError("Энэ бүртгэлийн имэйл баталгаажаагүй байна. Хэрэглэгч эхлээд нэвтэрч имэйлээ "
                         "баталгаажуулсны дараа админ болгоно уу.", 409)
-    users().update_one({"_id": doc["_id"]}, {"$set": {"admin": bool(on)}})
-    _forget(doc["_id"])
-    doc["admin"] = bool(on)
+    # a new token version: every login of this account ends on every device (admin rights given:
+    # log in again for a 12-hour admin login; taken away: the old admin login stops at once)
+    tv = doc.get("tv", 0) + 1
+    users().update_one({"_id": doc["_id"]}, {"$set": {"admin": bool(on), "tv": tv}})
+    doc.update(admin=bool(on), tv=tv)
     return doc
 
 
@@ -538,7 +515,6 @@ def admin_delete(login_name):
         raise AuthError("Хэрэглэгч олдсонгүй.", 404)
     users().delete_one({"_id": doc["_id"]})
     users().database["push"].delete_many({"uid": doc["_id"]})
-    _forget(doc["_id"])
     return doc
 
 
@@ -551,7 +527,6 @@ def admin_set_plan(login_name, plan, days):
     days = int(days)
     if days == 0:
         users().update_one({"_id": doc["_id"]}, {"$set": {"plan": None, "plan_expires": None}})
-        _forget(doc["_id"])
         return {**doc, "plan": None, "plan_expires": None}
     if plan not in licensing.PLANS:
         raise AuthError("Багц буруу.")
@@ -561,5 +536,4 @@ def admin_set_plan(login_name, plan, days):
     start = date.fromisoformat(cur["expires"]) if cur and cur["plan"] == plan else licensing.today()
     expires = (start + timedelta(days=days)).isoformat()
     users().update_one({"_id": doc["_id"]}, {"$set": {"plan": plan, "plan_expires": expires}})
-    _forget(doc["_id"])
     return {**doc, "plan": plan, "plan_expires": expires}

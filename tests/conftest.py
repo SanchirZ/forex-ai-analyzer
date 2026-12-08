@@ -108,8 +108,6 @@ def api(monkeypatch):
     monkeypatch.setenv("ADMIN_KEY", OWNER_KEY)
     db = fakedb.Database()
     monkeypatch.setattr(accounts, "_coll", db["users"])
-    accounts._cache.clear()
-    accounts._epoch.update(n=None, t=0.0)
     ratelimit.set_collection(db["ratelimit"])
     monkeypatch.setattr(warroom, "_kick", lambda: None)          # no War Room worker thread
     mailbox = []                                                  # mail is captured, never sent
@@ -120,5 +118,4 @@ def api(monkeypatch):
     NET_ATTEMPTS.clear()
     yield Api(main, db, TestClient(main.app), mailbox)
     ratelimit.reset()
-    accounts._cache.clear()
     assert not NET_ATTEMPTS, f"test tried to use the network: {NET_ATTEMPTS}"

@@ -141,12 +141,12 @@ def test_revoke_ends_every_admin_session_but_not_users(api, team):
     assert api.client.get("/admin/users", headers=h(admin)).status_code == 200
 
 
-def test_revoke_reaches_other_servers_within_the_cache_time(api, team, monkeypatch):
-    accounts.admin_epoch()                                                    # this server's cached epoch
-    api.db["meta"].update_one({"_id": "admin_epoch"}, {"$inc": {"n": 1}}, upsert=True)   # another server revoked
-    real = time.time
-    monkeypatch.setattr(time, "time", lambda: real() + accounts.EPOCH_CACHE_SEC + 1)
+def test_revoke_reaches_other_servers_at_once(api, team):
+    """Another server ended the admin sessions (only MongoDB changed): refused here at once."""
+    assert api.client.get("/admin/users", headers=h(team["admin"])).status_code == 200   # warm
+    api.db["meta"].update_one({"_id": "admin_epoch"}, {"$inc": {"n": 1}}, upsert=True)
     assert api.client.get("/admin/users", headers=h(team["admin"])).status_code == 401
+    assert api.client.get("/admin/users", headers=h(team["owner"])).status_code == 401
 
 
 def test_revoke_refused_without_audit(api, team):

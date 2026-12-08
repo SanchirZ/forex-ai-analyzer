@@ -42,6 +42,11 @@ give plans, set users' passwords (not an admin's) and use the War Room. Owner an
 log in again.
 
 Security notes:
+- Logins are checked against MongoDB on every request (no copy in memory, on any server): a
+  deleted account, a new password or reset, removed plan or admin rights, and «end all admin
+  sessions» take effect on every Render instance at once. If MongoDB cannot be read, logged-in
+  requests get 503, never access from an old copy. Giving or taking admin rights logs that
+  account out everywhere. (Old X-Access-Code codes are signed, not stored: they end at expiry.)
 - Client IP (rate limits, audit): proxies append to `X-Forwarded-For`, so only the entries our own
   proxies added can be trusted. The IP is taken `TRUSTED_PROXY_HOPS` entries from the right
   (default 1, Render's own entry); forged entries a client puts on the left never change it.
