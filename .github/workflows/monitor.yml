@@ -43,8 +43,12 @@ jobs:
           JOURNAL: data/journal.json
         run: python admin/monitor.py
 
+      # The data branch is public. Publish only when the report step succeeded (it refuses to write
+      # a report with open-trade data) and the written file passes the guard again; no force push.
+      - name: Check the report is safe to publish
+        run: python admin/public_guard.py data/admin/status.json
+
       - name: Publish it
-        if: always()
         run: |
           cd data
           git add -A admin
