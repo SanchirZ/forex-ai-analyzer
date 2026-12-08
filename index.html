@@ -3414,7 +3414,16 @@ if(ACCESS.token||ACCESS.code){
   $("plan-btn").innerHTML=`<span class="full">Шалгаж байна…</span><span class="short">…</span>`;
   initAccess().then(()=>{renderAccess();if(ACCESS.info)applyAccess();});
 }
-setInterval(()=>{if(ACCESS.token||ACCESS.code){const had=!!ACCESS.info;checkAccess().then(()=>{if(had!==!!ACCESS.info)applyAccess();});}},10*60000);   // plan given / expired
+// plan given / expired, account deleted, password changed or admin rights removed: the page follows
+// the server within 2 minutes, and at once when the tab is opened again
+let accessCheckAt=0;
+function recheckAccess(){
+  if(!(ACCESS.token||ACCESS.code)||Date.now()-accessCheckAt<20000)return;accessCheckAt=Date.now();
+  const was=JSON.stringify([!!ACCESS.token,!!ACCESS.info,!!(ACCESS.user&&ACCESS.user.admin),ACCESS.user&&ACCESS.user.role]);
+  checkAccess().then(()=>{if(was!==JSON.stringify([!!ACCESS.token,!!ACCESS.info,!!(ACCESS.user&&ACCESS.user.admin),ACCESS.user&&ACCESS.user.role]))applyAccess();});
+}
+setInterval(recheckAccess,2*60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)recheckAccess();});
 
 setInterval(loadData,30000);
 setInterval(tick,TICK_MS);
