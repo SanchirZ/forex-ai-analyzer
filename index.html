@@ -2242,18 +2242,26 @@ const VIEWS={
       <button class="btn btn-primary" type="submit">Солих</button>
       <p class="m-msg" id="au-msg" role="status"></p>
     </form>`,
+  verify:()=>{const u=ACCESS.user||{};const back=u.admin?"admin":"account";
+    return `<button class="back" type="button" data-open="${back}">← Буцах</button>
+    <h2 class="m-title">Имэйл баталгаажуулах</h2>
+    <p class="m-sub"><b>${esc(u.email||"")}</b> руу 6 оронтой код илгээнэ. Имэйл ирэхгүй бол Spam хавтсаа шалгаарай.</p>
+    <div class="btn-row"><button class="btn btn-ghost" type="button" data-act="verify-send">Код илгээх</button></div>
+    <div class="field"><label for="vf-code">Код</label><input id="vf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="verify-confirm">Баталгаажуулах</button></div>
+    <p class="m-msg" id="vf-msg" role="status"></p>`;},
   code:()=>`<button class="back" type="button" data-open="login">← Нэвтрэх</button>
     <h2 class="m-title">Багцын код оруулах</h2>
     <p class="m-sub">Өмнө нь авсан кодоо оруулна уу. Шинэ багцыг бүртгэлд тань идэвхжүүлнэ.</p>${codeForm()}`,
   account:()=>{const u=ACCESS.user,i=ACCESS.info;
     if(!u&&!i)return VIEWS.login();
     return `<h2 class="m-title">Миний бүртгэл</h2>
-    <div class="acct">${u?`<span>${esc(who(u))}</span>`:`<span>Хуучин кодоор нэвтэрсэн</span>`}
+    <div class="acct">${u?`<span>${esc(who(u))}</span>`:`<span>Хуучин кодоор нэвтэрсэн</span>`}${verifyLine(u)}
       ${i?`<b>${esc(i.name.toUpperCase())}</b><span>${i.expires} хүртэл · ${i.days_left} хоног үлдсэн</span><span>${PLANS[i.plan]?PLANS[i.plan].speed:""}</span>`
          :`<b>Багцгүй</b><span>BUY/SELL сигнал харахын тулд багц сонгоно уу.</span>`}
     </div>
     <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-open="plans">${i?"Сунгах / солих":"Багц сонгох"}</button>${u?'<button class="btn btn-ghost" type="button" data-open="password">Нууц үг солих</button>':""}<button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div>`;},
-  admin:()=>`<h2 class="m-title">Хэрэглэгчид (админ)</h2>
+  admin:()=>`<h2 class="m-title">Хэрэглэгчид (админ)</h2>${verifyLine(ACCESS.user)}
     <p class="m-sub">Төлбөр баталгаажсаны дараа хэрэглэгчийн имэйл эсвэл утсаар багц идэвхжүүлнэ.</p>
     <div class="admin-grid">
       ${ACCESS.user&&ACCESS.user.admin?`<input id="adm-key" type="hidden" value="">`:`<div class="field" style="grid-column:1/-1"><label for="adm-key">Админ нууц үг (Render дээрх ADMIN_KEY)</label><input id="adm-key" type="password" autocomplete="off"></div>`}
@@ -2264,6 +2272,32 @@ const VIEWS={
     <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button><button class="btn btn-ghost" type="button" data-act="pushinfo">🔔 Мэдэгдэл</button><button class="btn btn-ghost" type="button" data-act="mkadmin">Админ болгох</button><button class="btn btn-ghost" type="button" data-act="rmadmin">Админ эрх хасах</button><button class="btn btn-ghost" type="button" data-act="deluser" style="color:var(--red)">Хэрэглэгч устгах</button><button class="btn btn-ghost" type="button" data-act="audit">Аудитын лог</button></div>
     <p class="m-msg" id="adm-msg" role="status"></p><div id="adm-out"></div>`,
 };
+function verifyLine(u){                                  // e-mail accounts: verified or not (owner: nothing)
+  if(!u||!u.email||u.email==="admin")return "";
+  if(u.email_verified)return `<span class="muted">✓ Имэйл баталгаажсан</span>`;
+  return `<span class="m-msg err" style="display:block">⚠ Имэйл баталгаажаагүй${u.admin?" — админ эрхтэй бүртгэлийн имэйлийг баталгаажуулна уу":""}. <button class="link" type="button" data-open="verify">Баталгаажуулах</button></span>`;
+}
+async function verifyCall(path,body){
+  const msg=$("vf-msg");msg.className="m-msg";msg.textContent="Түр хүлээнэ үү…";
+  try{
+    const r=await fetch(`${API}${path}`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+ACCESS.token},body:JSON.stringify(body||{})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
+    return d;
+  }catch(e){msg.className="m-msg err";msg.textContent=e.message==="Failed to fetch"?NET_ERR:e.message;return null;}
+}
+async function verifySend(){
+  const d=await verifyCall("/auth/verify/send");if(!d)return;
+  const msg=$("vf-msg");msg.className="m-msg ok";
+  msg.textContent=d.sent==="verified"?"Имэйл аль хэдийн баталгаажсан байна ✓":"Код илгээлээ. Имэйлээ шалгана уу.";
+}
+async function verifyConfirm(){
+  const code=$("vf-code").value.trim(),msg=$("vf-msg");
+  if(!/^\d{6}$/.test(code)){msg.className="m-msg err";msg.textContent="6 оронтой кодоо оруулна уу.";return;}
+  const d=await verifyCall("/auth/verify/confirm",{code});if(!d)return;
+  setSession(ACCESS.token,d.user);applyAccess();
+  msg.className="m-msg ok";msg.textContent="Имэйл баталгаажлаа ✓";
+}
 async function redeem(){
   const inp=$("code-in"),msg=$("code-msg"),code=inp.value.trim();
   if(code.replace(/[^A-Za-z0-9]/g,"").length!==20){msg.className="m-msg err";msg.textContent="Код 20 тэмдэгттэй (XXXXX-XXXXX-XXXXX-XXXXX).";return;}
@@ -2296,7 +2330,7 @@ async function adminAudit(){
 const planTxt=p=>p?`${p.name} · ${p.expires} хүртэл`:"багцгүй";
 async function adminUsers(){
   const d=await adminCall(`/admin/users?q=${encodeURIComponent($("adm-login").value.trim())}`);if(!d)return;
-  $("adm-out").innerHTML=d.users.length?`<div class="ulist">${d.users.map(u=>`<button type="button" class="urow" data-pick="${esc(u.email||u.phone)}"><b>${esc(u.email||u.phone)}${u.admin?" · АДМИН":""}</b><span>${esc(planTxt(u.plan))} · ${esc(u.created||"")}</span></button>`).join("")}</div>`:`<p class="m-msg">Хэрэглэгч олдсонгүй.</p>`;
+  $("adm-out").innerHTML=d.users.length?`<div class="ulist">${d.users.map(u=>`<button type="button" class="urow" data-pick="${esc(u.email||u.phone)}"><b>${esc(u.email||u.phone)}${u.admin?" · АДМИН":""}${u.email?(u.email_verified?" · ✓ баталгаажсан":" · ⚠ баталгаажаагүй"):""}</b><span>${esc(planTxt(u.plan))} · ${esc(u.created||"")}</span></button>`).join("")}</div>`:`<p class="m-msg">Хэрэглэгч олдсонгүй.</p>`;
 }
 async function adminGive(){
   const login=$("adm-login").value.trim();
@@ -2400,6 +2434,8 @@ document.addEventListener("click",e=>{
   else if(act.dataset.act==="pushinfo")adminPushInfo();
   else if(act.dataset.act==="deluser")adminDelete();
   else if(act.dataset.act==="audit")adminAudit();
+  else if(act.dataset.act==="verify-send")verifySend();
+  else if(act.dataset.act==="verify-confirm")verifyConfirm();
   else if(act.dataset.act==="logout"){setSession("",null);ACCESS.code="";lsSet("fxa_code","");ACCESS.info=null;closeModal();applyAccess();}
 });
 document.addEventListener("keydown",e=>{
