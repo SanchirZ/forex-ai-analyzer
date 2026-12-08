@@ -1,5 +1,5 @@
 {
- "updated": 1796744447,
+ "updated": 1796755753,
  "employees": [
   {
    "id": "monitor",
@@ -16,22 +16,22 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 638 лаа, 2.2 с"
+     "text": "XAUUSD 1m: 825 лаа, 1.8 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 954 лаа, 1.0 с"
+     "text": "XAUUSD 5m: 991 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 15m: 319 лаа, 1.0 с"
+     "text": "XAUUSD 15m: 331 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1h: 1000 лаа, 1.0 с"
+     "text": "XAUUSD 1h: 1000 лаа, 1.1 с"
     },
     {
      "ok": true,
@@ -41,17 +41,17 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1d: 414 лаа, 2.3 с"
+     "text": "XAUUSD 1d: 414 лаа, 2.7 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 2.5 с"
+     "text": "BTCUSD 1m: 1000 лаа, 2.0 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 5m: 1000 лаа, 2.2 с"
+     "text": "BTCUSD 5m: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
@@ -61,41 +61,36 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1h: 1000 лаа, 0.3 с"
+     "text": "BTCUSD 1h: 1000 лаа, 1.1 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 4h: 450 лаа, 0.3 с"
+     "text": "BTCUSD 4h: 451 лаа, 0.6 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 2.8 с"
+     "text": "BTCUSD 1d: 1000 лаа, 1.7 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "Алтны үнэ 3,771.33, spot (Swissquote) 3,770.07: зөрүү +0.03%"
+     "text": "Алтны үнэ 3,768.45, spot (Swissquote) 3,768.34: зөрүү +0.00%"
     }
    ]
   },
   {
    "id": "analyst",
    "name": "Сигналын шинжээч",
-   "role": "Сигнал, нээлттэй арилжаа, журналыг хянана",
+   "role": "Сигналын тоо, хаагдсан үр дүн, журналыг хянана",
    "every": "цаг тутам",
    "status": "ok",
    "items": [
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 57 сигнал харагдаж байна"
-    },
-    {
-     "ok": true,
-     "level": "info",
-     "text": "Нээлттэй: BTCUSD 15m SELL VP 46,664.83 (12-08 22:45 УБ цаг)"
+     "text": "Premium графикууд дээр одоо 54 сигнал харагдаж байна"
     },
     {
      "ok": false,
@@ -106,36 +101,27 @@
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 5.4,
+     "days": 5.6,
      "signals": 0,
      "closed": 0,
      "wins": 0,
-     "total_r": 0.0,
-     "open": [],
-     "stage": "wait",
-     "headline": "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+     "total_r": 0.0
     },
     {
      "market": "XAUUSD 15m",
-     "days": 5.4,
+     "days": 5.6,
      "signals": 0,
      "closed": 0,
      "wins": 0,
-     "total_r": 0.0,
-     "open": [],
-     "stage": "wait",
-     "headline": "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+     "total_r": 0.0
     },
     {
      "market": "XAUUSD 1h",
-     "days": 62.9,
+     "days": 62.8,
      "signals": 12,
      "closed": 12,
      "wins": 9,
-     "total_r": 11.1,
-     "open": [],
-     "stage": "wait",
-     "headline": "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+     "total_r": 11.1
     },
     {
      "market": "XAUUSD 4h",
@@ -143,40 +129,23 @@
      "signals": 10,
      "closed": 10,
      "wins": 5,
-     "total_r": 0.2,
-     "open": [],
-     "stage": "counter",
-     "headline": "Өдрийн тренд SELL талдаа, гэхдээ 4h дээр одоо эсрэгээрээ хөдөлж байна. EMA20 EMA50-ыг доош огтлоход SELL сигнал гарч эхэлнэ."
+     "total_r": 0.2
     },
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 3,
-     "closed": 3,
-     "wins": 2,
-     "total_r": -0.5,
-     "open": [],
-     "stage": "wait",
-     "headline": "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+     "signals": 1,
+     "closed": 1,
+     "wins": 0,
+     "total_r": -1.0
     },
     {
      "market": "BTCUSD 15m",
      "days": 10.4,
-     "signals": 8,
+     "signals": 7,
      "closed": 7,
-     "wins": 6,
-     "total_r": 4.4,
-     "open": [
-      {
-       "side": "SELL",
-       "tf": "15m",
-       "kind": "vp",
-       "entry": 46664.83,
-       "at": "12-08 22:45"
-      }
-     ],
-     "stage": "open",
-     "headline": "Тренд зөрж байна: шинэ сигнал хүлээхгүй, арилжаа хийхгүй."
+     "wins": 5,
+     "total_r": 3.2
     },
     {
      "market": "BTCUSD 1h",
@@ -184,21 +153,15 @@
      "signals": 18,
      "closed": 18,
      "wins": 15,
-     "total_r": 12.5,
-     "open": [],
-     "stage": "counter",
-     "headline": "Өдрийн тренд SELL талдаа, гэхдээ 1h дээр одоо эсрэгээрээ хөдөлж байна. EMA20 EMA50-ыг доош огтлоход SELL сигнал гарч эхэлнэ."
+     "total_r": 12.5
     },
     {
      "market": "BTCUSD 4h",
-     "days": 74.8,
+     "days": 75.0,
      "signals": 6,
      "closed": 6,
      "wins": 5,
-     "total_r": 4.2,
-     "open": [],
-     "stage": "ready",
-     "headline": "⚠️ SELL сигнал ойрхон: MACD доош эргэхэд SELL гарна. Үнэ EMA20 (47,504.87) / gap 48,858.27–50,641.32 орчим өгсөж очвол илүү сайн entry."
+     "total_r": 4.2
     }
    ]
   },
@@ -212,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 7 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 2 удаа"
+     "text": "Сүүлд 10 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 2 удаа"
     },
     {
      "ok": false,
