@@ -195,3 +195,12 @@ def test_admin_codes_key_only(api, team):
         r = api.client.post("/admin/codes", json={"plan": "pro", "days": 30}, headers=hdr)
         assert r.status_code == 401 and "code" not in r.json()
     assert not [a for a in api.audit() if a["action"] == "code_create"]
+
+
+def test_untracked_kinds_marked(api, team):
+    """An old open fast trade is no longer followed (fast is off live): shown, but marked."""
+    api.db["signals"].insert_one(dict(OPEN, _id="xau_5m_fast", tf="5m", kind="fast", t=OPEN["t"] + 60))
+    api.db["signals"].insert_one(dict(OPEN, _id="xau_5m_pb", tf="5m", kind="pb", t=OPEN["t"] + 120))
+    rows = api.client.get("/admin/trades", headers=h(team["owner"])).json()["trades"]
+    tracked = {r["kind"]: r["tracked"] for r in rows if r["tf"] == "5m"}
+    assert tracked == {"fast": False, "pb": True}

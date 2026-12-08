@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import requests
 import os
 import json
+import ipaddress
 import math
 import time
 import threading
@@ -846,12 +847,43 @@ AI_IP_COOLDOWN = 30
 AI_MAX_PER_HOUR = 40
 
 
+def _ip(value):
+    """A clean IP address string, or None (ports, brackets and junk are refused)."""
+    try:
+        return str(ipaddress.ip_address(str(value).strip().strip('"')))
+    except ValueError:
+        return None
+
+
+def _trusted_hops():
+    try:
+        return min(max(int(os.getenv("TRUSTED_PROXY_HOPS", "1")), 1), 5)
+    except ValueError:
+        return 1
+
+
 def client_ip(request):
-    # the proxy appends the address it saw; earlier entries can be set by the client
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
-    return request.client.host if request.client else "unknown"
+    """The caller's IP for rate limits and the audit log; a client cannot choose it.
+
+    X-Forwarded-For is "<whatever the client sent>, <added by proxy 1>, ..., <added by the last proxy>":
+    proxies append, so every entry left of the ones our own proxies added may be forged. The address
+    is taken TRUSTED_PROXY_HOPS entries from the RIGHT (default 1: the one the nearest proxy, Render,
+    added). Forged entries only grow the list on the left and never move that position. If there
+    are fewer entries than hops, the leftmost one is used (all of them came from our proxies).
+    CLIENT_IP_HEADER (e.g. CF-Connecting-IP) is used instead only when set on purpose, for a
+    header the platform always overwrites. Owner check: GET /admin/ip-check."""
+    name = os.getenv("CLIENT_IP_HEADER", "").strip()
+    if name:
+        ip = _ip(request.headers.get(name, ""))
+        if ip:
+            return ip
+    entries = [e for e in ",".join(request.headers.getlist("x-forwarded-for")).split(",") if e.strip()]
+    if entries:
+        ip = _ip(entries[max(len(entries) - _trusted_hops(), 0)])
+        if ip:
+            return ip
+    peer = request.client.host if request.client else ""
+    return _ip(peer) or "unknown"
 
 
 @app.get("/ai-analyze")
@@ -1449,6 +1481,20 @@ def admin_audit(request: Request, login: str = "", limit: int = 200):
     """Newest audit entries; with ?login=, only those about that e-mail/phone."""
     require_owner(request)
     return {"entries": _auth_call(audit.recent, limit, login.strip() or None)}
+
+
+@app.get("/admin/ip-check")
+def admin_ip_check(request: Request):
+    """For the owner: how the proxy chain shows the caller, to set TRUSTED_PROXY_HOPS. Shows only
+    this request's own headers. Call it once normally and once with a made-up X-Forwarded-For:
+    "client_ip" must be your real address both times."""
+    require_owner(request)
+    xff = [e.strip() for e in ",".join(request.headers.getlist("x-forwarded-for")).split(",") if e.strip()]
+    return {"client_ip": client_ip(request), "trusted_proxy_hops": _trusted_hops(),
+            "client_ip_header": os.getenv("CLIENT_IP_HEADER", "").strip() or None,
+            "x_forwarded_for": xff, "peer": request.client.host if request.client else None,
+            "other": {h: request.headers.get(h) for h in ("cf-connecting-ip", "true-client-ip", "x-real-ip")
+                      if request.headers.get(h)}}
 
 
 @app.get("/admin/trades")

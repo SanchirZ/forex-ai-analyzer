@@ -347,7 +347,11 @@ def open_trades(limit=200):
     (the public journal on the `data` branch holds closed signals only)."""
     rows = []
     for d in db("signals").find({"result": "open"}).sort("t", -1).limit(max(1, min(int(limit), 500))):
-        rows.append({k: d.get(k) for k in ("sym", "tf", "t", "kind", "side", "entry", "sl", "tps", "seen")})
+        row = {k: d.get(k) for k in ("sym", "tf", "t", "kind", "side", "entry", "sl", "tps", "seen")}
+        # a kind that is no longer live (e.g. fast after engine.LIVE_FAST=False) is not followed
+        # any more, so its "open" is only the last state seen, not a live trade
+        row["tracked"] = engine.source_ok(d.get("sym"), d.get("tf"), d.get("kind", "trend"))
+        rows.append(row)
     return rows
 
 

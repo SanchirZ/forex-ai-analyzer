@@ -2335,7 +2335,7 @@ async function adminAudit(){
 async function adminTrades(){
   const d=await adminCall("/admin/trades");if(!d)return;
   const rows=d.trades||[],t=x=>x?new Date(x*1000).toLocaleString():"",n=v=>Number.isFinite(+v)?String(+v):"";
-  $("adm-out").innerHTML=rows.length?`<div style="overflow:auto;max-height:360px"><table class="audit-tbl" style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr><th>Хэзээ</th><th>Зах</th><th>TF</th><th>Төрөл</th><th>Чиг</th><th>Entry</th><th>SL</th><th>TP</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(t(r.t))}</td><td>${esc(r.sym)}</td><td>${esc(r.tf)}</td><td>${esc(r.kind)}</td><td>${esc(r.side)}</td><td>${esc(n(r.entry))}</td><td>${esc(n(r.sl))}</td><td>${esc((r.tps||[]).map(n).join(" / "))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="m-msg">Нээлттэй арилжаа алга.</p>`;
+  $("adm-out").innerHTML=rows.length?`<div style="overflow:auto;max-height:360px"><table class="audit-tbl" style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr><th>Хэзээ</th><th>Зах</th><th>TF</th><th>Төрөл</th><th>Чиг</th><th>Entry</th><th>SL</th><th>TP</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(t(r.t))}</td><td>${esc(r.sym)}</td><td>${esc(r.tf)}</td><td>${esc(r.kind)}</td><td>${esc(r.side)}${r.tracked===false?" · хянагдахгүй":""}</td><td>${esc(n(r.entry))}</td><td>${esc(n(r.sl))}</td><td>${esc((r.tps||[]).map(n).join(" / "))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="m-msg">Нээлттэй арилжаа алга.</p>`;
 }
 const planTxt=p=>p?`${p.name} · ${p.expires} хүртэл`:"багцгүй";
 async function adminUsers(){

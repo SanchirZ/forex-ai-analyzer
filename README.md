@@ -42,6 +42,13 @@ give plans, set users' passwords (not an admin's) and use the War Room. Owner an
 log in again.
 
 Security notes:
+- Client IP (rate limits, audit): proxies append to `X-Forwarded-For`, so only the entries our own
+  proxies added can be trusted. The IP is taken `TRUSTED_PROXY_HOPS` entries from the right
+  (default 1, Render's own entry); forged entries a client puts on the left never change it.
+  `CLIENT_IP_HEADER` (e.g. `CF-Connecting-IP`) only if the platform always overwrites that header.
+  Check once after deploy: Admin key or owner login, `GET /admin/ip-check` normally and with a
+  made-up `X-Forwarded-For`; `client_ip` must be your real address both times. If it shows a
+  proxy's address instead (every user would share one limit), set `TRUSTED_PROXY_HOPS=2`.
 - Rate limits per IP (ratelimit.py): owner password / `X-Admin-Key` 5 wrong tries per 15 min,
   user passwords and reset codes 10 per 10 min, sign-ups 8 per hour, reset e-mails 6 per hour,
   wrong access codes 20 per 10 min. Attempts are counted before they are checked (parallel
