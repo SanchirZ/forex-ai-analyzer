@@ -1,0 +1,21 @@
+"""index.html: the admin key is not kept in the browser any more, and the audit log view escapes
+everything it shows."""
+import os
+import re
+
+HTML = open(os.path.join(os.path.dirname(__file__), "..", "index.html"), encoding="utf-8").read()
+
+
+def test_admin_key_not_saved():
+    assert 'sessionStorage.setItem("fxa_admin"' not in HTML
+    assert 'localStorage.setItem("fxa_admin"' not in HTML
+    assert 'sessionStorage.getItem("fxa_admin")' not in HTML
+    assert 'sessionStorage.removeItem("fxa_admin")' in HTML           # an old saved key is cleared
+
+
+def test_audit_view_present_and_escaped():
+    assert 'data-act="audit"' in HTML and 'act.dataset.act==="audit")adminAudit()' in HTML
+    fn = HTML[HTML.index("async function adminAudit"):HTML.index("const planTxt")]
+    cells = re.findall(r"<td>\$\{(.*?)\}</td>", fn)
+    assert cells and all(c.startswith("esc(") for c in cells), cells
+    assert "innerHTML" in fn and "/admin/audit" in fn

@@ -12,7 +12,30 @@ Setup, once:
    `mongodb+srv://...` string and put the password in it.
 2. Render → Environment: `MONGODB_URI` = that string (optional `MONGODB_DB`, default `fxa`).
    `LICENSE_SECRET` (16+ chars) also signs the login tokens (or set `AUTH_SECRET`); `ADMIN_KEY`
-   is the admin password.
+   is the admin password: at least 24 characters (shorter keys are refused everywhere), a random
+   value from a password manager.
+
+Changing `ADMIN_KEY` (rotation): set the new value on Render; every owner login and old key stops
+working at once (regular users are not affected). Never go back to an old value: that would make
+old owner logins valid again. Before using the new key, reload the admin page so a key the browser
+still remembers is cleared (it is no longer saved), otherwise its wrong tries can lock your IP
+out for 15 minutes.
+
+Security notes:
+- Rate limits per IP (ratelimit.py): owner password / `X-Admin-Key` 5 wrong tries per 15 min,
+  user passwords and reset codes 10 per 10 min, sign-ups 8 per hour, reset e-mails 6 per hour,
+  wrong access codes 20 per 10 min. Attempts are counted before they are checked (parallel
+  requests cannot slip through) and kept in MongoDB collection `ratelimit` (all servers, removed
+  automatically after their window); if MongoDB is down each server still limits from memory.
+- Audit log (audit.py, MongoDB collection `audit`, Admin → «Аудитын лог»): plan changes, admin
+  rights, deleted accounts, passwords set by an admin, access codes, viewing the cron link, War
+  Room commands and lab runs are recorded *before* they are done; if the record cannot be
+  stored the action is refused (503). Logins of the owner and admins, wrong admin keys and user
+  searches are noted when possible. Entries hold the account id, a masked e-mail/phone, a keyed
+  hash to look them up and the IP cut to /24; never passwords, codes, keys or full e-mails.
+
+Tests: `pip install -r requirements.txt -r requirements-dev.txt && python -m pytest` (no network,
+no MongoDB; runs on GitHub for every push to a `claude/` branch and every pull request).
 
 AI War Room (admin)
 -------------------
