@@ -10,6 +10,11 @@ screen, desktop), for logged-in users with an active plan.
     sub   the browser's PushSubscription JSON
     syms  ["xau", "btc", "eur"]  markets wanted
     tfs   ["5m", "15m", "1h", "4h"]  timeframes wanted
+    tv    the account's token version when it subscribed (older subscriptions have none)
+    revoked  true once the account's password changed after it subscribed
+  A subscription gets nothing when it is revoked or its tv is not the account's current one, so
+  the browsers of whoever held the account before a password change or reset stop getting
+  signals. Nothing is deleted: the user turns notifications on again (subscribe) after logging in.
 - Checker: every CHECK_EVERY seconds (a background thread while the server is awake, and
   /cron/push for an outside timer that also keeps a free Render server awake) the signals
   of every watched chart are computed as the website does; a signal newer than the last
@@ -146,8 +151,8 @@ def subscribe(user, sub, syms=None, tfs=None):
         raise accounts.AuthError("Мэдэгдлийн бүртгэл буруу байна.")
     syms, tfs = clean_prefs(syms, tfs)
     db("push").update_one({"_id": sub_id(sub)},
-                          {"$set": {"uid": user["_id"], "sub": sub, "syms": syms, "tfs": tfs,
-                                    "updated": int(time.time())}}, upsert=True)
+                          {"$set": {"uid": user["_id"], "sub": sub, "syms": syms, "tfs": tfs, "tv": user.get("tv", 0),
+                                    "revoked": False, "updated": int(time.time())}}, upsert=True)
     return {"syms": syms, "tfs": tfs}
 
 
@@ -157,7 +162,20 @@ def unsubscribe(sub):
 
 def prefs(sub):
     d = db("push").find_one({"_id": sub_id(sub or {})})
-    return {"on": bool(d), "syms": d["syms"], "tfs": d["tfs"]} if d else {"on": False}
+    if not d or d.get("revoked"):                     # revoked: the page offers to turn it on again
+        return {"on": False}
+    return {"on": True, "syms": d["syms"], "tfs": d["tfs"]}
+
+
+def _owner(uid):
+    return accounts.admin_doc() if uid == accounts.ADMIN_ID else accounts._get(uid, fresh=True)
+
+
+def _active(d, user):
+    """May this subscription get messages for `user` (the account's current document)?"""
+    if not user or d.get("revoked"):
+        return False
+    return "tv" not in d or d["tv"] == user.get("tv", 0)
 
 
 def count():
@@ -214,9 +232,8 @@ def broadcast(payload, min_share=1.0):
     users, n = {}, 0
     for d in list(db("push").find({})):
         if d["uid"] not in users:
-            users[d["uid"]] = accounts.plan_info(accounts.admin_doc() if d["uid"] == accounts.ADMIN_ID
-                                                 else accounts._get(d["uid"], fresh=True))
-        plan = users[d["uid"]]
+            users[d["uid"]] = _owner(d["uid"])
+        plan = accounts.plan_info(users[d["uid"]]) if _active(d, users[d["uid"]]) else None
         if not plan or plan["share"] < min_share:
             continue
         if not send(d["sub"], payload):
@@ -227,7 +244,7 @@ def broadcast(payload, min_share=1.0):
 
 
 def test(user):
-    subs = list(db("push").find({"uid": user["_id"]}))
+    subs = [d for d in db("push").find({"uid": user["_id"]}) if _active(d, user)]
     for d in subs:
         if not send(d["sub"], {"title": "🔔 Мэдэгдэл ажиллаж байна", "body": "Шинэ сигнал гарахад энд ирнэ.",
                                "tag": "test", "url": SITE}):
@@ -277,9 +294,8 @@ def check(signals_for, now=None):
                 if sym not in d.get("syms", []) or tf not in d.get("tfs", []):
                     continue
                 if d["uid"] not in users:
-                    users[d["uid"]] = accounts.plan_info(accounts.admin_doc() if d["uid"] == accounts.ADMIN_ID
-                                                         else accounts._get(d["uid"], fresh=True))
-                plan = users[d["uid"]]
+                    users[d["uid"]] = _owner(d["uid"])
+                plan = accounts.plan_info(users[d["uid"]]) if _active(d, users[d["uid"]]) else None
                 if not plan or not engine.visible(sym, tf, e.get("kind", "trend"), e["t"], plan["share"]):
                     continue
                 if not send(d["sub"], payload):
@@ -323,6 +339,20 @@ def history(share, since=None, limit=500):
             d.pop("_id", None)
             rows.append(d)
     return rows[:limit]
+
+
+def open_trades(limit=200):
+    """Premium trades still open (result "open"), newest first: entry, stop and targets.
+    For the owner's /admin/trades only. They live in MongoDB alone, never in a public file
+    (the public journal on the `data` branch holds closed signals only)."""
+    rows = []
+    for d in db("signals").find({"result": "open"}).sort("t", -1).limit(max(1, min(int(limit), 500))):
+        row = {k: d.get(k) for k in ("sym", "tf", "t", "kind", "side", "entry", "sl", "tps", "seen")}
+        # a kind that is no longer live (e.g. fast after engine.LIVE_FAST=False) is not followed
+        # any more, so its "open" is only the last state seen, not a live trade
+        row["tracked"] = engine.source_ok(d.get("sym"), d.get("tf"), d.get("kind", "trend"))
+        rows.append(row)
+    return rows
 
 
 def start(signals_for):

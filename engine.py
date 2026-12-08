@@ -1060,8 +1060,16 @@ HISTORY = {
 TF_LABEL = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "4h": "4H", "1d": "1D"}
 
 
+# ⚡ fast signals are not used live (site, push, Telegram): research/backtest_costs.py found them
+# losing after spread, slippage and commission (XAU 5m/15m, Sep 2024 - Nov 2026). fast_signals and
+# their research stay; True brings them back.
+LIVE_FAST = False
+
+
 def source_ok(symbol, tf, kind):
     """Whether this market gets signals of this kind on this timeframe (validated edge only)."""
+    if kind == "fast" and not LIVE_FAST:
+        return False
     return (tf, kind) in MARKET_SOURCES.get(symbol, ())
 
 
