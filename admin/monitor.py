@@ -4,11 +4,14 @@ Run by .github/workflows/monitor.yml every hour (GitHub may run it later than th
 
   monitor  : the backend answers, every chart has fresh candles without holes, the gold
              price matches spot (Swissquote)
-  analyst  : the signals each Premium chart shows now, open trades, the heads-up per market,
-             and the forward-test journal
+  analyst  : how many signals each Premium chart shows, their closed results, and the
+             forward-test journal
   alerts   : when the Telegram alert job last ran (it needs a 5-minute timer to be useful)
 
-Nothing here is secret: the report holds prices, counts and times only.
+The `data` branch is public: the report holds counts, closed results and times only. Open
+trades (side, entry, SL, TP) and the pre-signal setup are for paying users and never go in;
+public_guard.py checks the report before it is written (write_public) and the workflow checks
+the file again before the push.
 """
 import calendar
 import json
@@ -22,6 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import engine  # noqa: E402
 import history  # noqa: E402
 import main  # noqa: E402
+import public_guard  # noqa: E402  (admin/public_guard.py: this folder is on sys.path when run as a script)
 
 BACKEND = "https://forex-ai-analyzer-3.onrender.com"
 REPO = "SanchirZ/forex-ai-analyzer"
@@ -143,19 +147,17 @@ def analyst():
                 pts = main._clean_points(main.get_candles(tf, sym, main.pages_needed(tf, 1000))[-1000:])
                 res = engine.compute(pts, tf, sym, "trend", h1=h1, share=1.0, h4=h4, d1=d1)
             except Exception as exc:
-                items.append(item(False, f"{name} {tf}: сигнал бодож чадсангүй ({type(exc).__name__}: {exc})"))
+                # the type only: an exception message could quote signal data into the public file
+                items.append(item(False, f"{name} {tf}: сигнал бодож чадсангүй ({type(exc).__name__})"))
                 continue
             ev = res["events"]
             st = res["stats"]
-            opened = [e for e in ev if e["result"] in ("open", "TP1")]
-            setup = res.get("setup") or {}
             days = (pts[-1]["t"] - pts[0]["t"]) / 86400
+            # Public file (the repository is public): closed-trade statistics only. Open trades
+            # (side, entry, SL, TP) and the pre-signal setup are for paying users and stay out.
             markets.append({
                 "market": f"{name} {tf}", "days": round(days, 1), "signals": len(ev), "closed": st.get("n", 0),
                 "wins": st.get("wins", 0), "total_r": round(st.get("total", 0), 2),
-                "open": [{"side": e["side"], "tf": e.get("tf"), "kind": e.get("kind"), "entry": e["entry"],
-                          "at": time.strftime("%m-%d %H:%M", time.gmtime(e["t"] + 8 * 3600))} for e in opened],
-                "stage": setup.get("stage"), "headline": setup.get("headline"),
             })
             # a losing streak on a chart is worth a look
             closed = [e for e in ev if e["r"] is not None]
@@ -169,10 +171,6 @@ def analyst():
     total = sum(m["signals"] for m in markets)
     items.insert(0, item(total > 0, f"Premium графикууд дээр одоо {total} сигнал харагдаж байна" if total
                          else "Ямар ч график дээр сигнал алга: шалгах хэрэгтэй", "ok" if total else "warn"))
-    for m in markets:
-        for o in m["open"]:
-            items.append(item(True, f"Нээлттэй: {m['market']} {o['side']}{' VP' if o['kind'] == 'vp' else ''} "
-                                    f"{o['entry']:,.2f} ({o['at']} УБ цаг)", "info"))
     try:
         j = json.load(open(JOURNAL))
         cur = j.get("rules", 1)
@@ -217,6 +215,27 @@ def status(items):
     return "error" if "error" in levels else "warn" if "warn" in levels else "ok"
 
 
+class UnsafeReport(SystemExit):
+    """The report would publish paid-user trade data: nothing is written (exit code 1)."""
+
+
+def write_public(report, path):
+    """Write the report to the public `data` branch file only if public_guard finds it safe.
+    Unsafe: the file is left as it was and UnsafeReport stops the job (the workflow then skips
+    the push). Written to a temporary file first, so a failed write never leaves half a file."""
+    bad = public_guard.violations(report)
+    if bad:
+        print(f"public guard: report NOT written ({len(bad)} problem(s)):")
+        for b in bad[:50]:
+            print("  -", b)                              # places and rules only, never the values
+        raise UnsafeReport(1)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
 def run():
     mon = monitor()
     ana, markets = analyst()
@@ -225,14 +244,12 @@ def run():
     report = {"updated": stamp, "employees": [
         {"id": "monitor", "name": "Хяналтын ажилтан", "role": "Сайт, график, үнэ зөв ажиллаж байгааг шалгана",
          "every": "цаг тутам", "status": status(mon), "items": mon},
-        {"id": "analyst", "name": "Сигналын шинжээч", "role": "Сигнал, нээлттэй арилжаа, журналыг хянана",
+        {"id": "analyst", "name": "Сигналын шинжээч", "role": "Сигналын тоо, хаагдсан үр дүн, журналыг хянана",
          "every": "цаг тутам", "status": status(ana), "items": ana, "markets": markets},
         {"id": "alerts", "name": "Telegram мэдэгдэгч", "role": "Шинэ сигнал гармагц Telegram-д мэдэгдэнэ",
          "every": "5 минут тутам (таймертай бол)", "status": status(ale), "items": ale},
     ]}
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w") as f:
-        json.dump(report, f, ensure_ascii=False, indent=1)
+    write_public(report, OUT)
     for e in report["employees"]:
         print(e["name"], e["status"], *[("  " + i["level"] + " " + i["text"]) for i in e["items"]], sep="\n")
 
