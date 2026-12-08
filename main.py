@@ -1451,6 +1451,16 @@ def admin_audit(request: Request, login: str = "", limit: int = 200):
     return {"entries": _auth_call(audit.recent, limit, login.strip() or None)}
 
 
+@app.get("/admin/trades")
+def admin_trades(request: Request, limit: int = 200):
+    """C1-B: open Premium trades (entry, SL, TP) from MongoDB, for the site owner only. Each look
+    is written to the audit log first; with no audit log there is no answer (503)."""
+    actor = require_owner(request)
+    with _audited(actor, "open_trades_view", request):
+        rows = _auth_call(push.open_trades, limit)
+    return {"trades": rows, "count": len(rows)}
+
+
 @app.post("/admin/sessions/revoke")
 def admin_sessions_revoke(request: Request):
     """End every owner/admin login on every device (users stay logged in)."""

@@ -341,6 +341,16 @@ def history(share, since=None, limit=500):
     return rows[:limit]
 
 
+def open_trades(limit=200):
+    """Premium trades still open (result "open"), newest first: entry, stop and targets.
+    For the owner's /admin/trades only. They live in MongoDB alone, never in a public file
+    (the public journal on the `data` branch holds closed signals only)."""
+    rows = []
+    for d in db("signals").find({"result": "open"}).sort("t", -1).limit(max(1, min(int(limit), 500))):
+        rows.append({k: d.get(k) for k in ("sym", "tf", "t", "kind", "side", "entry", "sl", "tps", "seen")})
+    return rows
+
+
 def start(signals_for):
     """Background checker while the server is awake (needs MongoDB)."""
     if not accounts.configured():

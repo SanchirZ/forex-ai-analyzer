@@ -29,12 +29,13 @@ entries (other rules) keep their own results. Spread is subtracted.
 Signals are sold as paid plans, so live (open) signals must not be public:
   STATE    private file with every signal, kept in the GitHub Actions cache
   JOURNAL  public journal on the `data` branch: closed signals only
-Without STATE (local runs) everything is written to JOURNAL as before.
+STATE defaults to state/journal_state.json (outside the data checkout): open trades are never
+written to JOURNAL, whatever the settings (C1-B).
 
 Environment:
   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   (optional; without them only the journal runs)
   JOURNAL        path of the public journal.json (default data/journal.json)
-  STATE          path of the private state file (optional)
+  STATE          path of the private state file (default state/journal_state.json)
   ALERT_DRY_RUN  "1" to print messages instead of sending
 """
 import json
@@ -76,7 +77,7 @@ def lookback(tf, last_run=None):
     return min(lb, MAX_LOOKBACK)
 SITE = "https://sanchirz.github.io/forex-ai-analyzer/"
 JOURNAL = os.getenv("JOURNAL", "data/journal.json")
-STATE = os.getenv("STATE", "")
+STATE = os.getenv("STATE") or "state/journal_state.json"
 NEWS_FILE = os.path.join(os.path.dirname(JOURNAL) or ".", "news.json")
 
 
@@ -313,13 +314,11 @@ def save_journal(data):
     now = int(time.time())
     data["checked"] = now                        # this run: the next one looks back to here
     data["signals"] = data["signals"][-500:]
-    if not STATE:
-        data["updated"] = now
-        _write(JOURNAL, data)
-        return
+    if os.path.abspath(STATE) == os.path.abspath(JOURNAL):
+        raise SystemExit("STATE must not be the public JOURNAL file")
     public = {k: v for k, v in data.items() if k not in ("signals", "checked")}
     public["signals"] = [{k: v for k, v in s.items() if k != "alerted"}
-                         for s in data["signals"] if s.get("status") != "open"]
+                         for s in data["signals"] if s.get("status") not in (None, "open")]
     old = _read(JOURNAL)
     same = old is not None and ({k: v for k, v in old.items() if k != "updated"} ==
                                 {k: v for k, v in public.items() if k != "updated"})

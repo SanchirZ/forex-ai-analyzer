@@ -53,6 +53,10 @@ Security notes:
   stored the action is refused (503). Logins of the owner and admins, wrong admin keys and user
   searches are noted when possible. Entries hold the account id, a masked e-mail/phone, a keyed
   hash to look them up and the IP cut to /24; never passwords, codes, keys or full e-mails.
+- Open Premium trades (entry, stop, targets) are kept in MongoDB only (collection `signals`) and
+  shown to the owner at Admin → «Нээлттэй арилжаа» (`GET /admin/trades`; each look is in the audit
+  log first). The public `data` branch gets closed signals only: `alerts/notify.py` keeps its full
+  state in `state/` (Actions cache), never in `data/journal.json`, whatever its settings.
 
 Tests: `pip install -r requirements.txt -r requirements-dev.txt && python -m pytest` (no network,
 no MongoDB; runs on GitHub for every push to a `claude/` branch and every pull request).
