@@ -1341,6 +1341,16 @@ def require_admin(request):
     return _check_admin_key(request)
 
 
+def require_owner(request):
+    """The site owner only (login "admin" or X-Admin-Key): admin rights, deleting accounts, the
+    cron link, the audit log and ending admin sessions. Admins (accounts with admin=true) manage
+    plans, users' passwords and the War Room."""
+    actor = require_admin(request)
+    if actor["actor"] != "owner":
+        raise HTTPException(status_code=403, detail="Энэ үйлдлийг зөвхөн сайтын эзэмшигч хийнэ.")
+    return actor
+
+
 @contextlib.contextmanager
 def _audited(actor, name, request, login=None, params=None):
     """A high-privilege action: done only if its audit entry was stored first (audit.action)."""
@@ -1381,7 +1391,7 @@ async def admin_user_plan(request: Request):
 
 @app.post("/admin/users/admin")
 async def admin_user_admin(request: Request):
-    actor = require_admin(request)
+    actor = require_owner(request)
     body = await _body(request)
     on = bool(body.get("admin", True))
     with _audited(actor, "user_admin", request, login=body.get("login"), params={"admin": on}) as rec:
@@ -1393,7 +1403,7 @@ async def admin_user_admin(request: Request):
 
 @app.post("/admin/users/delete")
 async def admin_user_delete(request: Request):
-    actor = require_admin(request)
+    actor = require_owner(request)
     body = await _body(request)
     with _audited(actor, "user_delete", request, login=body.get("login")) as rec:
         doc = _auth_call(accounts.admin_delete, body.get("login"))
@@ -1411,6 +1421,8 @@ async def admin_user_password(request: Request):
         if not doc:
             raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй.")
         rec.target(doc["_id"])
+        if doc.get("admin") and actor["actor"] != "owner":   # no admin takes over another admin's account
+            raise HTTPException(status_code=403, detail="Админы нууц үгийг зөвхөн эзэмшигч солино.")
         _auth_call(accounts.set_password, doc, body.get("password"))
     return {"ok": True}
 
@@ -1435,8 +1447,17 @@ async def admin_codes(request: Request):
 @app.get("/admin/audit")
 def admin_audit(request: Request, login: str = "", limit: int = 200):
     """Newest audit entries; with ?login=, only those about that e-mail/phone."""
-    require_admin(request)
+    require_owner(request)
     return {"entries": _auth_call(audit.recent, limit, login.strip() or None)}
+
+
+@app.post("/admin/sessions/revoke")
+def admin_sessions_revoke(request: Request):
+    """End every owner/admin login on every device (users stay logged in)."""
+    actor = require_owner(request)
+    with _audited(actor, "admin_sessions_revoke", request) as rec:
+        rec.add(id=str(_auth_call(accounts.revoke_admin_sessions)))
+    return {"ok": True}
 
 
 def _clean_points(points):
@@ -1609,7 +1630,7 @@ def cron_push(key: str = ""):
 
 @app.get("/admin/push")
 def admin_push(request: Request):
-    actor = require_admin(request)
+    actor = require_owner(request)
     with _audited(actor, "cron_link_view", request):   # the link holds the cron key: who saw it is kept
         return {"subscribers": _auth_call(push.count),
                 "cron_url": f"{str(request.base_url).rstrip('/').replace('http://', 'https://')}/cron/push?key={_auth_call(push.cron_key)}"}

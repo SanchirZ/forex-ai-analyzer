@@ -31,3 +31,11 @@ def test_stale_price_and_unavailable_data_are_shown():
     assert "function priceTime(d)" in HTML and "хуучирсан" in HTML
     assert 'setStatus("error","Өгөгдөл хуучирсан")' in HTML
     assert ".WAIT,.UNAVAILABLE" in HTML                # per-timeframe UNAVAILABLE is styled, not hidden
+
+
+def test_owner_only_buttons_hidden_from_admins():
+    view = HTML[HTML.index("admin:()=>`"):HTML.index("async function redeem")]
+    gated = view[view.index("${isOwner()?"):]
+    for act in ("pushinfo", "mkadmin", "rmadmin", "deluser", "audit", "revoke"):
+        assert f'data-act="{act}"' in gated and f'data-act="{act}"' not in view[:view.index("${isOwner()?")]
+    assert 'ACCESS.user.role==="owner"' in HTML and '"/admin/sessions/revoke"' in HTML

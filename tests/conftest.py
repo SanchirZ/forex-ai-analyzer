@@ -109,6 +109,7 @@ def api(monkeypatch):
     db = fakedb.Database()
     monkeypatch.setattr(accounts, "_coll", db["users"])
     accounts._cache.clear()
+    accounts._epoch.update(n=None, t=0.0)
     ratelimit.set_collection(db["ratelimit"])
     monkeypatch.setattr(warroom, "_kick", lambda: None)          # no War Room worker thread
     mailbox = []                                                  # mail is captured, never sent

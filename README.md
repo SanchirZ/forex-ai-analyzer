@@ -34,6 +34,13 @@ old owner logins valid again. Before using the new key, reload the admin page so
 still remembers is cleared (it is no longer saved), otherwise its wrong tries can lock your IP
 out for 15 minutes.
 
+Owner and admins: the owner (login `admin` + `ADMIN_KEY`, or the `X-Admin-Key` header) alone gives
+and removes admin rights, deletes accounts, sees the cron link and the audit log, and can end every
+owner/admin login at once (Admin → «Бүх админ session-ийг хаах»). Admins (accounts made admin)
+give plans, set users' passwords (not an admin's) and use the War Room. Owner and admin logins last
+12 hours (users: 60 days); logins made before this change, or before an account became admin, must
+log in again.
+
 Security notes:
 - Rate limits per IP (ratelimit.py): owner password / `X-Admin-Key` 5 wrong tries per 15 min,
   user passwords and reset codes 10 per 10 min, sign-ups 8 per hour, reset e-mails 6 per hour,

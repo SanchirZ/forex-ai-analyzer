@@ -33,6 +33,8 @@ from datetime import date, timedelta
 import licensing
 
 TOKEN_DAYS = 60
+ADMIN_TOKEN_HOURS = 12       # the owner's and admins' logins last 12 hours (users: TOKEN_DAYS)
+EPOCH_CACHE_SEC = 15
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _coll = None
 _coll_lock = threading.Lock()
@@ -143,9 +145,39 @@ def _unb64(s):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
+# ---------- admin sessions ----------
+# Every owner/admin token carries the admin epoch (collection `meta`, _id "admin_epoch"). The owner
+# can end every admin session at once (revoke_admin_sessions): the epoch goes up and older admin
+# tokens stop working everywhere within EPOCH_CACHE_SEC seconds. Users' tokens do not depend on it.
+_epoch = {"n": None, "t": 0.0}
+
+
+def admin_epoch(fresh=False):
+    now = time.time()
+    if not fresh and _epoch["n"] is not None and now - _epoch["t"] < EPOCH_CACHE_SEC:
+        return _epoch["n"]
+    d = users().database["meta"].find_one({"_id": "admin_epoch"})
+    _epoch.update(n=int((d or {}).get("n", 0)), t=now)
+    return _epoch["n"]
+
+
+def revoke_admin_sessions():
+    """End every owner/admin login (they log in again). Returns the new epoch."""
+    users().database["meta"].update_one({"_id": "admin_epoch"}, {"$inc": {"n": 1}}, upsert=True)
+    return admin_epoch(fresh=True)
+
+
+def role(doc):
+    if not doc:
+        return None
+    return "owner" if doc.get("_id") == ADMIN_ID else "admin" if doc.get("admin") else "user"
+
+
 def make_token(doc):
-    body = _b64(json.dumps({"u": doc["_id"], "v": doc.get("tv", 0),
-                            "e": int(time.time()) + TOKEN_DAYS * 86400}, separators=(",", ":")).encode())
+    data = {"u": doc["_id"], "v": doc.get("tv", 0), "e": int(time.time()) + TOKEN_DAYS * 86400}
+    if doc.get("admin"):
+        data.update(e=int(time.time()) + ADMIN_TOKEN_HOURS * 3600, ae=admin_epoch())
+    body = _b64(json.dumps(data, separators=(",", ":")).encode())
     return body + "." + _b64(hmac.new(secret(), body.encode(), hashlib.sha256).digest()[:18])
 
 
@@ -220,11 +252,22 @@ def user_from_token(token):
     if not data:
         return None
     if data["u"] == ADMIN_ID:
-        return admin_doc() if licensing.admin_key_ok() and hmac.compare_digest(str(data["v"]), admin_ver()) else None
-    doc = _get(data["u"])
-    if not doc or doc.get("tv", 0) != data["v"]:
-        return None
+        doc = admin_doc() if licensing.admin_key_ok() and hmac.compare_digest(str(data["v"]), admin_ver()) else None
+    else:
+        doc = _get(data["u"])
+        if not doc or doc.get("tv", 0) != data["v"]:
+            return None
+    if doc and doc.get("admin") and not _admin_token_ok(data):
+        return None                                   # log in again: a fresh 12-hour admin login
     return doc
+
+
+def _admin_token_ok(data):
+    """An owner/admin token: at most ADMIN_TOKEN_HOURS long (older 60-day ones are refused) and
+    of the current admin epoch."""
+    if data["e"] - time.time() > ADMIN_TOKEN_HOURS * 3600 + 300:
+        return False
+    return "ae" in data and data["ae"] == admin_epoch()
 
 
 def plan_info(doc):
@@ -250,7 +293,7 @@ def plan_info(doc):
 def public(doc):
     """What the browser may see about a user."""
     return {"email": doc.get("email"), "phone": doc.get("phone"), "plan": plan_info(doc), "admin": bool(doc.get("admin")),
-            "email_verified": bool(doc.get("email_verified"))}
+            "email_verified": bool(doc.get("email_verified")), "role": role(doc)}
 
 
 def find(login):

@@ -2274,7 +2274,7 @@ const VIEWS={
       <div class="field"><label for="adm-plan">Багц</label><select id="adm-plan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}">${v.name} · ${mnt(v.price)}</option>`).join("")}</select></div>
       <div class="field"><label for="adm-days">Хоног (0 = багц хасах)</label><input id="adm-days" type="number" min="0" max="3660" value="30"></div>
     </div>
-    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button><button class="btn btn-ghost" type="button" data-act="pushinfo">🔔 Мэдэгдэл</button><button class="btn btn-ghost" type="button" data-act="mkadmin">Админ болгох</button><button class="btn btn-ghost" type="button" data-act="rmadmin">Админ эрх хасах</button><button class="btn btn-ghost" type="button" data-act="deluser" style="color:var(--red)">Хэрэглэгч устгах</button><button class="btn btn-ghost" type="button" data-act="audit">Аудитын лог</button></div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button>${isOwner()?`<button class="btn btn-ghost" type="button" data-act="pushinfo">🔔 Мэдэгдэл</button><button class="btn btn-ghost" type="button" data-act="mkadmin">Админ болгох</button><button class="btn btn-ghost" type="button" data-act="rmadmin">Админ эрх хасах</button><button class="btn btn-ghost" type="button" data-act="deluser" style="color:var(--red)">Хэрэглэгч устгах</button><button class="btn btn-ghost" type="button" data-act="audit">Аудитын лог</button><button class="btn btn-ghost" type="button" data-act="revoke" style="color:var(--red)">Бүх админ session-ийг хаах</button>`:""}</div>
     <p class="m-msg" id="adm-msg" role="status"></p><div id="adm-out"></div>`,
 };
 function verifyLine(u){                                  // e-mail accounts: verified or not (owner: nothing)
@@ -2354,6 +2354,15 @@ async function adminResetPw(){
   const d=await adminCall("/admin/users/password",{login,password:pw});if(!d)return;
   const m=$("adm-msg");m.className="m-msg ok";m.textContent=`Шинэ нууц үг: ${pw}`;
   $("adm-out").innerHTML=`<div class="btn-row"><button class="btn btn-ghost" type="button" data-copy="${esc(`Таны шинэ нууц үг: ${pw}\nНэвтэрсний дараа "Миний бүртгэл" → "Нууц үг солих" хэсгээс сольж болно.`)}">Мессеж хуулах</button></div>`;
+}
+// the owner: logged in as "admin", or using the admin key without logging in; admins (role
+// "admin") manage plans, users' passwords and the War Room only (the server checks it too)
+const isOwner=()=>!(ACCESS.user&&ACCESS.user.admin)||ACCESS.user.role==="owner";
+async function adminRevoke(){
+  if(!confirm("Бүх төхөөрөмж дээрх эзэмшигч болон админуудын нэвтрэлт хаагдана (та ч гэсэн). Үргэлжлүүлэх үү?"))return;
+  const d=await adminCall("/admin/sessions/revoke",{});if(!d)return;
+  const m=$("adm-msg");m.className="m-msg ok";m.textContent="Бүх админ session хаагдлаа. Дахин нэвтэрнэ үү.";
+  if(ACCESS.user&&ACCESS.user.admin){setTimeout(()=>{setSession("",null);closeModal();applyAccess();openModal("login");},1200);}
 }
 async function adminMakeAdmin(on){
   const login=$("adm-login").value.trim(),m=$("adm-msg");
@@ -2439,6 +2448,7 @@ document.addEventListener("click",e=>{
   else if(act.dataset.act==="pushinfo")adminPushInfo();
   else if(act.dataset.act==="deluser")adminDelete();
   else if(act.dataset.act==="audit")adminAudit();
+  else if(act.dataset.act==="revoke")adminRevoke();
   else if(act.dataset.act==="verify-send")verifySend();
   else if(act.dataset.act==="verify-confirm")verifyConfirm();
   else if(act.dataset.act==="logout"){setSession("",null);ACCESS.code="";lsSet("fxa_code","");ACCESS.info=null;closeModal();applyAccess();}

@@ -33,8 +33,11 @@ def test_verified_account_can_be_made_admin(api):
     tok = api.register(EMAIL)
     api.verify_email(tok, EMAIL)
     assert make_admin(api, EMAIL).status_code == 200
-    me = api.client.get("/auth/me", headers=h(tok)).json()["user"]   # token still valid after verifying
-    assert me["admin"] is True and me["email_verified"] is True
+    # C3-2: the 60-day user login does not carry admin rights; a new 12-hour admin login does
+    assert api.client.get("/auth/me", headers=h(tok)).status_code == 401
+    tok = api.login(EMAIL, PW, ip="198.51.100.82").json()["token"]
+    me = api.client.get("/auth/me", headers=h(tok)).json()["user"]
+    assert me["admin"] is True and me["email_verified"] is True and me["role"] == "admin"
 
 
 def test_removing_admin_needs_no_verification(api):
@@ -50,6 +53,8 @@ def test_existing_admins_keep_their_rights(api):
     tok = api.register(EMAIL)
     api.db["users"].update_one({"email": EMAIL}, {"$set": {"admin": True}})   # made admin before C2
     api.main.accounts._cache.clear()
+    assert api.client.get("/admin/users", headers=h(tok)).status_code == 401   # old 60-day login: log in again
+    tok = api.login(EMAIL, PW, ip="198.51.100.82").json()["token"]
     assert api.client.get("/admin/users", headers=h(tok)).status_code == 200
     me = api.client.get("/auth/me", headers=h(tok)).json()["user"]
     assert me["admin"] is True and me["email_verified"] is False          # the page asks to verify
