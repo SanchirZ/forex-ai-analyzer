@@ -8,11 +8,16 @@ Old access codes still work until they expire.
 
 E-mail verification: sign-up does not prove that an e-mail belongs to the person, so an account
 can only be made an admin after its owner verified the address (Миний бүртгэл → «Баталгаажуулах»:
-a 6-digit code by e-mail, 15 minutes, 5 tries). Resetting the password by e-mail also verifies it
+a 6-digit code by e-mail, 15 minutes). Resetting the password by e-mail also verifies it
 (and gives a squatted address back to its real owner). Phone accounts cannot be made admins.
 Existing admins keep their rights; the admin page asks unverified ones to verify. The user list
 shows ✓ / ⚠ next to every e-mail: check it before giving a paid plan. Needs `SMTP_USER` and
 `SMTP_PASS` on Render (as for password reset).
+Reset and verification codes are stored as HMACs keyed with `AUTH_SECRET`/`LICENSE_SECRET`
+(without one no code is sent or accepted). Per account, both kinds together: 5 codes and 5 wrong
+codes an hour, whatever the IP; a new code does not reset the wrong count, and the hour ends by
+itself. After a password change or reset, browsers subscribed to notifications before it get
+nothing until the user turns notifications on again (nothing is deleted).
 
 Setup, once:
 1. cloud.mongodb.com: create a free M0 cluster; Database Access: add a user with a password;

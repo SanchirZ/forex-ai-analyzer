@@ -294,9 +294,71 @@ def change_password(doc, old, new):
 def set_password(doc, new):
     pw = check_new_pw(new)
     tv = doc.get("tv", 0) + 1
+    # the browsers subscribed before the change (maybe someone else's) stop getting signals; the
+    # user turns notifications on again after logging in (push.py). First, so a failure here
+    # leaves the old password in place rather than the old subscriptions running.
+    users().database["push"].update_many({"uid": doc["_id"]}, {"$set": {"revoked": True}})
     users().update_one({"_id": doc["_id"]}, {"$set": {"pw": hash_pw(pw), "tv": tv}})
     _forget(doc["_id"])
     return {**doc, "tv": tv}
+
+
+# ---------- one-time codes (password reset, e-mail verification) ----------
+# Stored as HMAC-SHA256 keyed with the token secret ("h1:" + hex), bound to the purpose, the
+# account and its address: a copy of the database alone does not give the 6-digit code away.
+# Older plain SHA-256 codes (before "h1:") are refused; the person asks for a new one.
+# Per account (both purposes together, whatever the IP): at most CODE_SENDS codes and
+# CODE_FAILS wrong codes per CODE_WINDOW seconds. A new code does not reset the wrong count;
+# the window ends by itself, so someone else asking for codes locks the owner out for at most
+# CODE_WINDOW seconds.
+CODE_WINDOW = 3600
+CODE_SENDS = 5
+CODE_FAILS = 5
+CODE_LOCKED = "Энэ бүртгэлд хэт олон оролдлого хийгдлээ. 1 цагийн дараа дахин оролдоно уу."
+
+
+def _code_key():
+    s = secret()
+    if len(s) < 16:                                   # never a guessable fallback key
+        print("auth: one-time codes refused: AUTH_SECRET / LICENSE_SECRET (16+ chars) is not set")
+        raise AuthError("Сервер тохиргоо дутуу байна. Админтай холбогдоно уу.", 503)
+    return hmac.new(s, b"one-time-code-v1", hashlib.sha256).digest()
+
+
+def _code_hash(purpose, doc, code):
+    msg = f"{purpose}|{doc['_id']}|{doc.get('email')}|{code}".encode()
+    return "h1:" + hmac.new(_code_key(), msg, hashlib.sha256).hexdigest()
+
+
+def _code_take(uid, field, cap):
+    """Count one code sent / one code tried for this account (before it is checked, so parallel
+    tries cannot pass the cap). False when the cap of the current window is reached."""
+    now = int(time.time())
+    users().update_one({"_id": uid, "$or": [{"code_win": {"$exists": False}}, {"code_win": {"$lt": now - CODE_WINDOW}}]},
+                       {"$set": {"code_win": now, "code_sends": 0, "code_fails": 0}})
+    return users().find_one_and_update({"_id": uid, field: {"$lt": cap}}, {"$inc": {field: 1}},
+                                       return_document=True) is not None
+
+
+def _code_check(purpose, doc, code, stored):
+    """Check a code typed for `doc` against the stored hash (None: no code waiting)."""
+    if not str(stored or "").startswith("h1:"):
+        raise AuthError("Код хүчингүй болсон байна. Шинэ код авна уу.", 410)
+    _code_key()                                       # no key: refuse before counting a try
+    if not _code_take(doc["_id"], "code_fails", CODE_FAILS):
+        raise AuthError(CODE_LOCKED, 429)
+    if not hmac.compare_digest(_code_hash(purpose, doc, str(code or "").strip()), stored):
+        raise AuthError("Код буруу эсвэл хугацаа нь дууссан байна.", 400)
+    users().update_one({"_id": doc["_id"]}, {"$set": {"code_fails": 0}})   # the owner proved it
+
+
+def _code_new(purpose, doc):
+    """A new 6-digit code for doc, or AuthError (cap reached / no key). Returns (code, hash)."""
+    _code_key()
+    if not _code_take(doc["_id"], "code_sends", CODE_SENDS):
+        raise AuthError(CODE_LOCKED, 429)
+    code = f"{secrets.randbelow(10 ** 6):06d}"
+    return code, _code_hash(purpose, doc, code)
 
 
 # ---------- forgotten password ----------
@@ -319,10 +381,9 @@ def reset_request(login_name):
     now = int(time.time())
     if now - int(doc.get("reset_sent", 0)) < 60:
         raise AuthError("Код саяхан илгээгдсэн. 1 минутын дараа дахин оролдоно уу.", 429)
-    code = f"{secrets.randbelow(10 ** 6):06d}"
+    code, hashed = _code_new("reset", doc)
     users().update_one({"_id": doc["_id"]}, {"$set": {
-        "reset_hash": hashlib.sha256((doc["_id"] + code).encode()).hexdigest(),
-        "reset_until": now + RESET_MINUTES * 60, "reset_sent": now, "reset_tries": 0}})
+        "reset_hash": hashed, "reset_until": now + RESET_MINUTES * 60, "reset_sent": now}})
     mail.send(value, f"Нууц үг сэргээх код: {code}",
               f"Сайн байна уу,\n\nForex AI Analyzer дээрх нууц үгээ сэргээх код: {code}\n\n"
               f"Код {RESET_MINUTES} минут хүчинтэй. Та хүсэлт гаргаагүй бол энэ имэйлийг үл тоомсорлоно уу.\n")
@@ -335,12 +396,8 @@ def reset_confirm(login_name, code, new_password):
     bad = AuthError("Код буруу эсвэл хугацаа нь дууссан байна.", 400)
     if not doc or not doc.get("reset_hash") or int(doc.get("reset_until", 0)) < time.time():
         raise bad
-    if int(doc.get("reset_tries", 0)) >= 5:
-        raise AuthError("Хэт олон буруу оролдлого. Шинэ код авна уу.", 429)
-    want = hashlib.sha256((doc["_id"] + str(code or "").strip()).encode()).hexdigest()
-    if not hmac.compare_digest(want, doc["reset_hash"]):
-        users().update_one({"_id": doc["_id"]}, {"$inc": {"reset_tries": 1}})
-        raise bad
+    check_new_pw(new_password)                        # a too-short new password does not use up a try
+    _code_check("reset", doc, code, doc["reset_hash"])
     doc = set_password(doc, new_password)
     # the code reached this mailbox: its owner now holds the account (also takes back an account
     # someone else registered with this address), so the address counts as verified
@@ -354,11 +411,6 @@ def reset_confirm(login_name, code, new_password):
 # held up). Verification proves it with a code sent to the address; it is required before an
 # account can be made an admin (admin_set_admin), and shown to the owner next to every account.
 VERIFY_MINUTES = 15
-
-
-def _verify_hash(doc, code):
-    """Bound to the account and to the address the code was sent to."""
-    return hashlib.sha256(f"verify|{doc['_id']}|{doc.get('email')}|{code}".encode()).hexdigest()
 
 
 def verify_request(doc):
@@ -376,10 +428,9 @@ def verify_request(doc):
     now = int(time.time())
     if now - int(doc.get("verify_sent", 0)) < 60:
         raise AuthError("Код саяхан илгээгдсэн. 1 минутын дараа дахин оролдоно уу.", 429)
-    code = f"{secrets.randbelow(10 ** 6):06d}"
+    code, hashed = _code_new("verify", doc)
     users().update_one({"_id": doc["_id"]}, {"$set": {
-        "verify_hash": _verify_hash(doc, code), "verify_until": now + VERIFY_MINUTES * 60,
-        "verify_sent": now, "verify_tries": 0}})
+        "verify_hash": hashed, "verify_until": now + VERIFY_MINUTES * 60, "verify_sent": now}})
     mail.send(doc["email"], f"Имэйл баталгаажуулах код: {code}",
               f"Сайн байна уу,\n\nForex AI Analyzer дээрх имэйлээ баталгаажуулах код: {code}\n\n"
               f"Код {VERIFY_MINUTES} минут хүчинтэй. Та хүсэлт гаргаагүй бол энэ имэйлийг үл тоомсорлоно уу.\n")
@@ -398,11 +449,7 @@ def verify_confirm(doc, code):
     bad = AuthError("Код буруу эсвэл хугацаа нь дууссан байна.", 400)
     if not doc.get("email") or not doc.get("verify_hash") or int(doc.get("verify_until", 0)) < time.time():
         raise bad
-    if int(doc.get("verify_tries", 0)) >= 5:
-        raise AuthError("Хэт олон буруу оролдлого. Шинэ код авна уу.", 429)
-    if not hmac.compare_digest(_verify_hash(doc, str(code or "").strip()), doc["verify_hash"]):
-        users().update_one({"_id": doc["_id"]}, {"$inc": {"verify_tries": 1}})
-        raise bad
+    _code_check("verify", doc, code, doc["verify_hash"])
     upd = {"email_verified": True, "email_verified_at": licensing.today().isoformat(), "verify_hash": None, "verify_until": 0}
     users().update_one({"_id": doc["_id"]}, {"$set": upd})
     _forget(doc["_id"])
