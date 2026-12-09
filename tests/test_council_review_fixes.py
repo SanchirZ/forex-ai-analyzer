@@ -92,6 +92,7 @@ def test_slow_fetch_makes_the_snapshot_stale(api, monkeypatch):
     ticks = iter([now, now + 121, now + 121])
     monkeypatch.setattr(runner, "_clock", lambda: next(ticks))
     monkeypatch.setitem(runner._deps, "market_signals", lambda symbol: (now, candles, []))
+    monkeypatch.setitem(runner._deps, "get_price", lambda symbol: {"price": None, "price_as_of": None})   # no network
     monkeypatch.setitem(runner._deps, "get_news", lambda: [])
     monkeypatch.setitem(runner._deps, "news_status", lambda: {"status": "ok"})
     monkeypatch.setitem(runner._deps, "market_closed", main.market_closed)
