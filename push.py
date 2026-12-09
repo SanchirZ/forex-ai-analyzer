@@ -233,7 +233,7 @@ def broadcast(payload, min_share=1.0):
     for d in list(db("push").find({})):
         if d["uid"] not in users:
             users[d["uid"]] = _owner(d["uid"])
-        plan = accounts.live_plan(users[d["uid"]]) if _active(d, users[d["uid"]]) else None
+        plan = accounts.plan_info(users[d["uid"]]) if _active(d, users[d["uid"]]) else None
         if not plan or plan["share"] < min_share:
             continue
         if not send(d["sub"], payload):
@@ -295,7 +295,7 @@ def check(signals_for, now=None):
                     continue
                 if d["uid"] not in users:
                     users[d["uid"]] = _owner(d["uid"])
-                plan = accounts.live_plan(users[d["uid"]]) if _active(d, users[d["uid"]]) else None
+                plan = accounts.plan_info(users[d["uid"]]) if _active(d, users[d["uid"]]) else None
                 if not plan or not engine.visible(sym, tf, e.get("kind", "trend"), e["t"], plan["share"]):
                     continue
                 if not send(d["sub"], payload):
