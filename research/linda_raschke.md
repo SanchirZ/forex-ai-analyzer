@@ -1,71 +1,70 @@
 # Agent 5: Momentum-setup analyst (modelled on Linda Bradford Raschke's published setups)
 
-**Status:** Phase 1 research. No code. All sources were seen through search-result summaries
-only (her website and the book were not accessible); see `source_registry.md`. This agent
-implements published, named setups. It does not speak for Linda Raschke.
+**Status:** Phase 1, revised in Phase 1.1. No code. Her site was blocked; *Street Smarts* and
+*Trading Sardines* were **not accessed**. Access status per source is in `source_registry.md`.
+It does not speak for Linda Raschke.
+
+> **Phase 1.1 corrections.**
+> - Each setup is now split into primary vs secondary parts, with page numbers from the
+>   *Street Smarts* table of contents (TITLE ONLY, to be confirmed in a lawful copy).
+> - R1 and R2 are downgraded to Medium (one interview, seen through a third-party copy).
+> - The Anti's parameters are flagged as conflicting.
+> - The Phase 1 claim that the Holy Grail is "close to" the existing engine is corrected by
+>   measurement: only 22.8% of Holy-Grail-style 15m triggers had a same-direction engine signal
+>   within 4 hours, and only 7.4% of engine signals had a Holy-Grail trigger nearby.
+> - Every setup was published for **daily bars**. Their use on intraday gold is untested
+>   adaptation.
 
 ---
 
-## 1. Documented principles and setups
+## 1. Verification table
 
-| # | Principle / setup (our paraphrase) | Source (ID, location) | Effect on a trading decision | Evidence |
-|---|-----------------------------------|----------------------|------------------------------|----------|
-| R1 | **3-10 oscillator:** 3-period SMA minus 10-period SMA, with a 16-period SMA of that line as the signal line. She has used it since 1981. | RAS-02 (*Active Trader*, March 2004) | The momentum measure for this agent. Different from the site's MACD(12,26,9) rule. | **High** (primary interview, consistent with community implementations RAS-11) |
-| R2 | **Consistency: smaller trades with high probabilities** (a floor-trader orientation). | RAS-02 | Prefers frequent small, well-defined trades with tight management over large swings. | **High** (one primary source; matches her public profile) |
-| R3 | **ADX alongside momentum**: a jump in ADX together with a new 3-10 signal marked a momentum shift (soybean example). | RAS-02 / SR summary | Momentum signals count more when trend strength is rising. | **Medium** |
-| R4 | **Holy Grail:** ADX(14) above 30 and rising, a pullback to the 20-period EMA, entry on a stop above the prior bar's high (mirror for shorts). | RAS-01 (Street Smarts, not accessed) via RAS-08 and other secondary sources | A codified with-trend pullback entry. | **Medium** (book not seen; rules consistent across secondary sources). RAS-08 notes there is no reliable published win rate. |
-| R5 | **Turtle Soup:** fade a new 20-period extreme when the prior 20-period extreme is at least 4 bars old; enter when price trades back through the prior extreme; stop beyond the signal bar's extreme. | RAS-01 via RAS-09 | A failed-breakout reversal entry. | **Medium** |
-| R6 | **80-20 bars:** a bar that opens in the top 20% of its range and closes in the bottom 20% (or the reverse) sets up a next-session reversal attempt. | RAS-01 via RAS-09 | A short-term reversal setup. Success-rate claims (80–90%) **conflict** and are **not used**. | **Medium** (rules); **Low** (claimed rates) |
-| R7 | **The Anti:** a momentum pullback setup using a stochastic (7/4/10 per book descriptions); exit quickly because the second leg often stops traders out, i.e. effectively a scalp. | RAS-10 (forum); RAS-01 | Short holding period and fast exit for this setup. | **Low–Medium** |
-| R8 | **Adapting to changing environments; models of price behavior.** | RAS-04 (show notes) | The agent must classify the regime first (momentum vs reversion), then pick a setup type that fits it. | **Medium** (description-level only) |
+| # | Setup / principle | Primary-source evidence (status, location) | Secondary-only parts | Evidence | Verified enough to operate? |
+|---|------------------|-------------------------------------------|---------------------|----------|-----------------------------|
+| R1 | **3-10 oscillator:** SMA(3) − SMA(10), signal line SMA(16) of it; she has used it since 1981 | RAS-02, *Active Trader*, March 2004 (M. Etzkorn) · SEARCH SUMMARY ONLY (third-party copy; no page number) | Community implementations (RAS-11) agree on 3/10/16 | **Medium** | Yes for the definition (consistent across sources). Usage rules (divergences, which signals) are **not verified**. |
+| R2 | Consistency: smaller trades with high probabilities | RAS-02 · SEARCH SUMMARY ONLY | — | **Medium** | As a style principle. |
+| R3 | ADX alongside momentum (soybean example: ADX jump plus a new 3-10 signal) | RAS-02 · SEARCH SUMMARY ONLY | — | **Medium** (one example) | Context only. |
+| R4 | **Holy Grail:** ADX(14) > 30 and rising; pullback to EMA(20); buy stop above the prior bar's high (mirror for shorts) | RAS-01 *Street Smarts*, "The Holy Grail", **p. 58 per TOC** (RAS-12) · TITLE ONLY | All rule details come from secondary sources (RAS-08, therighttrader) · SEARCH SUMMARY ONLY | **Medium** | Rules are consistent across secondary sources. Exits and exact conditions must be read on p. 58. |
+| R5 | **Turtle Soup:** new 20-period low, prior 20-period low at least 4 bars old; buy when price trades back above the prior low; stop beyond the signal bar's extreme ("Plus One" variant: the next session) | RAS-01, "Turtle Soup", **p. 12 per TOC** · TITLE ONLY | Rules from RAS-09 · SEARCH SUMMARY ONLY | **Medium** | Same caveat. |
+| R6 | **80-20:** a setup bar opening in one 20% of its range and closing in the opposite 20%; the next session fades a poke past its extreme; Taylor's technique cited as a basis | RAS-01, "80-20's", **p. 31 per TOC** · TITLE ONLY | Entry wording differs between sources (RAS-13); 80–90% claims **conflict** with "no reliable published rate" | **Medium** (setup bar) / **Low** (entry rule) | **No.** The entry rule is not verified. |
+| R7 | **The Anti:** a with-trend pullback; stochastic %K 7 / %D 10 (book) or %D 12 (later manual); a hook of the fast line as the timer; exit within 2–4 bars | RAS-01, The "Anti", **p. 48 per TOC** · TITLE ONLY | Parameters from forums (RAS-10, RAS-14) **conflict** | **Low** | **No.** |
+| R8 | Adapting to changing environments; models of price behavior | RAS-04 (*Chat With Traders* ep. 048, 26 Nov 2015) · TITLE ONLY (show notes) | — | **Medium** (description) | Principle only. No timestamp available. |
 
-## 2. Our interpretations
+**Win rates:** no win-rate claim from any source is used (several conflict or are unsourced).
 
-- **I-R1. Regime switch:** ADX(14) ≥ 25–30 and rising means *momentum regime*: only R4/R7
-  (with-trend) are allowed. ADX falling and below about 20 means *reversion regime*: only
-  R5/R6 (fades) are allowed. The thresholds partly come from R4 (30) and partly are ours.
-- **I-R2. Time stop:** consistent with R2/R7 (short holds); exit if no progress within a fixed
-  number of bars (e.g. 6 bars on 15m). The parameter is ours.
-- **I-R3. Timeframes:** the setups were published mainly for daily bars. Applying them to
-  15m/1H gold is **our adaptation** and is labelled so in the output (`setup: HolyGrail@15m
-  (adapted)`).
-- **I-R4. Scratch rule:** if the entry bar closes back against the trade, exit at about
-  breakeven. This is our encoding of the fast-exit behavior in R7.
+## 2. Our interpretations (proposed parameters)
+
+| ID | Interpretation | Proposed parameter | To test |
+|----|---------------|-------------------|---------|
+| I-R1 | Regime switch | momentum: ADX ≥ 30 and rising (R4); reversion: ADX < 20 and falling (**ours**) | Time share per regime on 15m/1H gold |
+| I-R2 | Time stop | 6 closed 15m bars (**ours**; R7's 2–4 bars is forum-sourced) | Sensitivity 3–12 bars |
+| I-R3 | Daily setups on intraday bars | label as "adapted", e.g. `TurtleSoup@1h (adapted)`; "20-day" → 20 bars | Whether the setups behave at all similarly intraday |
+| I-R4 | Scratch rule | exit about breakeven if the entry bar closes against the trade (**ours**) | Effect on frequency and R distribution |
+| I-R5 | Session definition for 80-20 on 24h gold | New York 17:00 roll (**ours**) | Alternative: UTC day |
 
 ## 3. Decision behavior model
 
-| Question | Model |
-|----------|-------|
-| **Forming a thesis** | No narrative thesis: identify the regime (R8), then check whether a codified setup (R4–R7) has triggered on closed bars. |
-| **Confirming evidence** | Setup conditions met; 3-10 momentum agrees (R1); ADX behavior consistent with the regime (R3). |
-| **Invalidating evidence** | The setup's stop (beyond the signal or pullback bar); time stop; scratch rule. |
-| **Uncertainty** | Uncertain regime (ADX between the thresholds) means WAIT. |
-| **Losses** | Small, fast, frequent (R2). No averaging. |
-| **When not to trade** | No setup; regime unclear; event window; stale data. |
-| **Changing its mind** | Immediately, via the scratch and time stops. |
-| **Conviction and risk** | The setup name plus how many confirmations it has. Fixed risk per trade at the user's risk %. |
+| Question | Model | Basis |
+|----------|-------|-------|
+| **Forming a thesis** | Regime → has a codified setup triggered? | R8, R4–R5 |
+| **Confirming evidence** | Setup rules; 3-10 momentum agrees | R1, R3 |
+| **Invalidating evidence** | Setup stop; time stop; scratch | R4–R5 (secondary), I-R2, I-R4 |
+| **Uncertainty** | ADX between the regime thresholds → WAIT | I-R1 |
+| **When not to trade** | No verified setup; unclear regime | — |
+| **Conviction and risk** | Setup name + confirmations. Fixed risk ≤ the user's risk %. | R2 |
 
-## 4. Operationalization for XAUUSD
+## 4. Independence notes (measured, DATA-01)
 
-| Input | Available? |
-|-------|-----------|
-| 15m/1H/daily OHLC | **Yes** |
-| ADX(14), EMA20 | **Yes** (`engine.adx`, `engine.ema`) |
-| 3-10 oscillator, stochastic | Simple to compute from closes; not in the repo yet. |
-| Session opens (80-20 needs session boundaries) | Must be defined for 24h gold (e.g. the New York 17:00 roll). This is our choice and is documented. |
+- The 3-10 proxy vs the Brooks always-in proxy: correlation 0.23; same side 63.6% when both
+  have a side.
+- The 3-10 proxy vs `/analyze`: correlation 0.18.
+- The 3-10 proxy vs the daily regime proxies: correlation ≈ 0.
+- Holy-Grail-style triggers vs engine signals: a minority overlap (above). The engine uses ADX
+  and EMA pullbacks too, so a co-occurring trigger is **shared-feature** evidence, not
+  independent evidence.
 
-**Overlap warning:** R4 (Holy Grail: ADX + EMA20 pullback) is close to the existing engine's
-`trend`/`pb` logic (ADX-filtered EMA pullbacks). If both fire, the Council must treat them as
-**one** piece of evidence, not two. The architecture enforces this through a "shared feature"
-correlation flag (see `trading_council_architecture.md` §5).
+## 5. Uncertain / missing
 
-## 5. Conflicts with product constraints
-
-- None in the direction of more risk. Scalping-speed management (seconds to minutes) is outside
-  what a signal website can deliver; time stops are expressed in closed bars.
-
-## 6. What remains uncertain
-
-- The exact book rules and their dates (the Street Smarts year is given as 1995 or 1996).
-- Whether daily-bar setups transfer to intraday gold (I-R3). To be measured, not assumed.
-- Claimed success rates in secondary sources (80–90% for 80-20) are unverified and not used.
+- *Street Smarts* pp. 12, 31, 48, 58 (lawful copy needed).
+- Time-stamped interview passages for R2/R8.
+- Whether any daily setup transfers to intraday gold.

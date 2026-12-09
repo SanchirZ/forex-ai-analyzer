@@ -1,81 +1,83 @@
-# Agent 2: Capital-preservation analyst (modelled on Paul Tudor Jones's documented rules)
+# Agent 2: Capital-preservation analyst (modelled on Paul Tudor Jones's documented philosophy)
 
-**Status:** Phase 1 research. No code. All sources were seen through search-result summaries
-only; see `source_registry.md`. This agent models publicly documented trading rules. It does
-not speak for Paul Tudor Jones.
+**Status:** Phase 1, revised in Phase 1.1. No code. Access status of every source:
+`source_registry.md`. No source was read in full; all content is **SEARCH SUMMARY ONLY** or
+weaker. This agent models publicly documented principles. It does not speak for Paul Tudor
+Jones.
+
+> **Phase 1.1 correction.** Phase 1 turned two statements from a single interview (the 200-day
+> line and 5:1) into a **universal directional veto** and a **mandatory 5:1 filter for every
+> trade**. The evidence does not support that. Both are documented as things he *said he uses or
+> looks for*, from one interview seen only as an excerpt. Neither is documented as a rule he
+> applies mechanically to every trade, and one secondary source explicitly warns against that
+> reading. Both are now **candidate filters to be tested** (part C below), not vetoes.
 
 ---
 
-## 1. Documented principles
+## A. Documented capital-preservation philosophy
 
-| # | Principle (our paraphrase) | Source (ID, location) | Effect on a trading decision | Evidence |
-|---|---------------------------|----------------------|------------------------------|----------|
-| J1 | **Defense first.** The most important rule is playing great defense, not offense. | PTJ-01 (Robbins interview: "you play defense, and you get out"); PTJ-07; PTJ-02 via secondary lists | Every decision starts from "what can I lose and how do I get out", before "what can I make". | **High** (a primary excerpt plus several independent secondary sources) |
-| J2 | **200-day moving average** of closing prices as the main trend metric. Below it, get out / play defense. He reported being flat at the 1987 top after prices fell under it. | PTJ-01 (Robbins interview excerpt reproduced on trendfollowing.com) | Long trades against a falling 200-day regime are refused; shorts against a rising regime are refused. | **High** for the statement. Note: other sources warn it is not a mechanical rule applied to every Tudor trade. |
-| J3 | **5:1 reward-to-risk.** Risk one dollar to make five, so a 20% hit rate still works. | PTJ-01 (same interview) | A trade needs an identifiable target at least 5× the stop distance, or it is skipped. | **High** |
-| J4 | **Assume every position is wrong.** Have an exit plan for when it goes against you. | PTJ-02 via secondary quote lists (PTJ-07, SR) | The stop and exit plan are mandatory output fields, written before entry. | **Medium** (secondary only) |
-| J5 | **Never average losers** ("losers average losers"). | PTJ-06 (photo description); PTJ-02 via quote lists | No adding to a losing position, ever. | **Medium** |
-| J6 | **Cut size when trading badly; increase when trading well.** | PTJ-07; quote lists (SR) | The agent's allowed risk shrinks after a drawdown in the forward-test journal. | **Medium** |
-| J7 | **Exit when uncomfortable; you can always get back in.** Time stops as well as price stops. Sometimes exit when a market fails to move as expected, even without a loss. | PTJ-07 (Benzinga 2025; Morningstar India) | The agent has a **time stop**: if the expected move has not started within N bars, close or cancel. | **Medium** |
-| J8 | **Don't be a hero, don't have an ego.** | PTJ-02 via quote lists | No "conviction override" of risk rules. | **Low–Medium** (wording varies) |
-| J9 | **Monetary-inflation view of gold (2020).** In a low-carry world, gold is a very attractive hedge against unprecedented money expansion. | PTJ-03 (letter of May 2020, reported by The Block, Bloomberg, CoinDesk) | A *contextual* macro view for that period, not a timeless rule. It may inform the regime only if current monetary data supports the same premise. | **High** that he wrote it; **not evidence** that it holds today. |
+Principles stated as general attitudes, documented across several sources.
 
-## 2. Our interpretations
+| # | Principle (our paraphrase) | Source (ID) · status | Evidence |
+|---|---------------------------|----------------------|----------|
+| J1 | **Defense first:** focus on protecting what you have and on the exit plan before the profit. | PTJ-01 (Robbins interview excerpt: "play defense, and you get out") · SEARCH SUMMARY ONLY; PTJ-07 (Morningstar India, Benzinga) · SEARCH SUMMARY ONLY | **High**: one primary excerpt plus several independent secondary sources agree on the substance. |
+| J4 | **Assume your position is wrong;** have a plan for getting out. | PTJ-02 (*Market Wizards*) NOT ACCESSED, via secondary quote lists · SEARCH SUMMARY ONLY | **Medium** |
+| J5 | **Don't add to losing positions** ("losers average losers"). | PTJ-06 (a description of a note on his wall) · SEARCH SUMMARY ONLY; quote lists | **Medium** |
+| J6 | **Trade smaller when trading badly, larger when trading well.** | PTJ-07; quote lists · SEARCH SUMMARY ONLY | **Medium** |
+| J7 | **Get out when uncomfortable; you can always get back in.** He uses time stops as well as price stops. | PTJ-07 · SEARCH SUMMARY ONLY | **Medium** |
+| J8 | **No ego / don't be a hero.** | PTJ-02 via quote lists · SEARCH SUMMARY ONLY | **Low–Medium** (wording varies) |
 
-- **I-J1. The 200-day rule as a veto, not a signal.** We use the daily close vs the 200-day
-  SMA (and its slope) as a *directional permission*: above it, long allowed and short vetoed;
-  below it, the reverse. On its own it produces no entries.
-- **I-J2. Defining the "target" for 5:1.** A target must be *structural*, i.e. visible in the
-  data: the last swing extreme on the 4H/daily chart, or a prior range high/low. It may not be a
-  multiple invented to satisfy the ratio. If the nearest structural target is under 5R, the
-  agent returns WAIT. This is strict on purpose. Phase 3 will report how often it allows a
-  trade, and a sensitivity run at 3:1 will be **reported but not adopted** without an explicit
-  decision.
-- **I-J3. Drawdown governor (J6).** We read it from the forward-test journal R series that
-  already exists (`journal.json`), not from a user's private account. Example: after −3R from
-  the equity peak, allowed risk halves; after −6R, the agent vetoes new trades until a new
-  equity high. The thresholds are ours.
-- **I-J4. Event discomfort (J7).** A high-impact USD release within ±30 min is treated as "a
-  situation you don't control". The agent vetoes new entries in that window. The existing War
-  Room Risk Manager uses the same window.
+## B. Documented historical practices and statements (time- and context-specific)
 
-## 3. Decision behavior model
+| # | Statement / practice | Source (ID) · status | What it does **not** establish | Evidence |
+|---|---------------------|----------------------|--------------------------------|----------|
+| J2 | He called the **200-day moving average of closing prices** his main metric "for everything", said to get out / play defense below it, and said he was flat at the 1987 top after prices fell under it. | PTJ-01 (one excerpt of the Robbins 2014 interview, reproduced on one site) · SEARCH SUMMARY ONLY | That he applies it as a mechanical veto to every trade at every horizon. A secondary source says it is *not* a rule applied mechanically to every Tudor trade. It is a daily, longer-horizon statement, not an intraday rule. | **Medium**: one primary source, seen once (downgraded from High). |
+| J3 | He said he looks for **5:1** (risk $1 to make $5), so a 20% hit rate still works. | PTJ-01, same excerpt · SEARCH SUMMARY ONLY | That *every* trade had a 5:1 target set in advance, or that the ratio refers to a single trade's stop/target rather than his expected payoff profile. The interview context (holding periods, instruments) was not seen. | **Medium** (downgraded from High) |
+| J9 | May 2020 letter: gold an attractive hedge in a low-carry world of unprecedented monetary expansion. | PTJ-03 (reported by The Block, Bloomberg, CoinDesk) · SEARCH SUMMARY ONLY | That this view holds in any other period. | **High** that he wrote it; it is **context**, not a rule. |
+| J10 | 1987: flat at the top (part of J2's anecdote). | PTJ-01 · SEARCH SUMMARY ONLY | Generalization beyond the anecdote. | **Medium** |
 
-| Question | Model |
-|----------|-------|
-| **Forming a thesis** | Trend permission (J2) plus an asymmetric setup (J3). The thesis is "the trend continues to the next structural level". |
-| **Confirming evidence** | Price on the right side of the 200-day line; a structural target at least 5R away; no event risk; no drawdown lock. |
-| **Invalidating evidence** | Close through the 200-day line against the position; stop hit; time stop expired (J7). |
-| **Uncertainty** | Reduce exposure (J6, J7). Under uncertainty the default is WAIT, not "smaller but still in". |
-| **Losses** | Never average down (J5). Cut size after losing streaks (J6). |
-| **When not to trade** | Below/above the 200-day line against the idea; reward/risk under 5; event window; drawdown lock; stale data. |
-| **Changing its mind** | Exit and re-enter freely: "you can always get back in" (J7). There is no penalty for flipping, but each re-entry must pass every veto again. |
-| **Conviction and risk** | Expressed as which vetoes passed. Never a percentage. Risk is capped by the user's risk % and reduced further by the drawdown governor. |
+## C. Our proposed XAUUSD adaptations (interpretations: every one must be tested)
 
-## 4. Operationalization for XAUUSD
+| ID | Proposal | Derived from | Proposed parameter | Status after Phase 1.1 measurement |
+|----|---------|--------------|-------------------|-------------------------------------|
+| C-J1 | **Daily trend context:** daily close vs the 200-day SMA, reported as *context* and tested as an *optional* filter. | J2 | SMA 200 on daily closes from 1H→UTC days; variants with a 20-day slope condition | It would keep **88.4%** of the live XAU intraday signals (longs 95.7%, shorts 72.9%). In 2021–2026 gold was above its 200-day line on 68.6% of days, so the filter mostly removes shorts in a bull period: its effect is **regime-dependent**. With the slope condition: 73.1% kept. **Not a veto.** |
+| C-J2 | **Asymmetry check:** reward to the nearest *structural* level (confirmed 4H swing) vs the stop. | J3 (and J1) | thresholds 2R / 3R / 5R tested side by side; no single threshold adopted | Kept at ≥ 2R: **34.5%**; ≥ 3R: **25.9%**; ≥ 5R: **14.9%** (1.88/week vs 12.6/week). The median structural R is **1.45**. 17.4% of signals have no structural level ahead (price at a new extreme), which is ambiguous. A mandatory 5:1 would remove about 85% of the site's current intraday trades. Whether that helps or hurts is **unknown without a backtest**. |
+| C-J3 | **Drawdown governor** on the public forward-test journal. | J6 | halve risk after −3R from the equity peak; stop new trades after −6R until a new high | Not measured yet (needs the journal series replayed). |
+| C-J4 | **Event window:** no new entries ±30 min around high-impact USD releases. | J7 ("situations you don't control", secondary wording) | ±30 min | **Cannot be measured historically**: the repository has only the current week's calendar (DATA UNAVAILABLE for history). |
+| C-J5 | **Time stop.** | J7 | N closed bars without progress, by timeframe | To be tested. |
+| C-J6 | **No averaging down.** | J5 | none (structural rule) | Already true of every agent design (one entry per signal). |
+| C-J1+2 | 200d side **and** ≥ 5R | J2+J3 | as above | Keeps **13.8%** (1.73/week). |
 
-| Input | Available? |
-|-------|-----------|
-| Daily closes, at least 200 plus a slope window | **Yes** (daily candles from history and the Yahoo GC=F back-fill; the data source must be shown with the output). |
-| 4H/daily swing structure for targets | **Yes** |
-| USD high-impact calendar | **Yes** (`/news`, with stale status) |
-| Forward-test journal R series | **Yes** (`journal.json` on the `data` branch) |
-| Monetary aggregates and real yields (for J9) | **No: DATA UNAVAILABLE.** J9 stays context only. |
+Measurements: `phase_1_1_measurements.json` (DATA-01). The base set is the site's live XAU
+signals (`engine.all_signals`: pb 5m, pb 15m, lit 1h), 3,635 signals over the history with a
+200-day value available. Coverage differs by timeframe (5m from 2024-09), so "per week" figures
+are averages over mixed coverage. **These are frequencies only: nothing here says whether the
+filters improve or worsen results.**
 
-**Role in the Council.** This agent is the primary **risk veto**. It can return LONG or SHORT
-only when every veto passes **and** another agent supplies a concrete entry. Its own entries
-are rare by design (5:1). Its WAIT carries a *reason code*: `trend_veto`, `rr_below_5`,
-`event_window`, `drawdown_lock`, `time_stop` or `stale_data`.
+## Decision behavior model (revised)
 
-## 5. Conflicts with product constraints
+| Question | Model | Basis |
+|----------|-------|-------|
+| **Forming a thesis** | No separate thesis engine. This agent evaluates *other agents'* proposals for defense and asymmetry. | J1 (A) |
+| **Confirming evidence** | The exit plan is defined; the asymmetry check passes the threshold selected in Phase 3; no drawdown lock. | J1, J4; C-J2, C-J3 |
+| **Invalidating evidence** | Stop hit; time stop expired; discomfort conditions (event window). | J7; C-J4, C-J5 |
+| **Uncertainty** | Reduce exposure, or WAIT. | J6, J7 |
+| **Losses** | No averaging; reduce size after a drawdown. | J5, J6 |
+| **When not to trade** | Drawdown lock; event window; stale data. 200d/5:1 only if Phase 3 supports them. | C-J3, C-J4 |
+| **Changing its mind** | Exit and re-enter freely. | J7 |
+| **Conviction and risk** | Reported as which checks passed. No percentage. Never above the user's risk %. | J1, J8 |
 
-- None in the direction of more risk. This agent only removes trades. Its drawdown governor
-  uses the public forward-test journal, never user account data.
+## Role in the Council (revised)
 
-## 6. What remains uncertain
+- **Hard vetoes** (documented-philosophy based, low measurement risk): `stale_data`,
+  `drawdown_lock` (once validated), `event_window` (ships as a policy choice, labelled as
+  such, since its effect cannot be backtested without historical calendar data).
+- **Context only, not veto:** `below_200d` / `above_200d`, `asymmetry_rr` with a measured value.
+  These become filters only if Phase 3 shows a benefit out-of-sample, and only with the
+  threshold Phase 3 selects.
 
-- The exact *Market Wizards* wording for J4–J8 (seen only through secondary lists).
-- How strictly Jones himself applied the 200-day rule to short-term trades. The sources warn it
-  was a main metric, not a mechanical system.
-- Whether 5:1 is realistic for intraday gold with our cost model (spread 0.35, slippage 0.10
-  per side). Phase 3 will measure the trade frequency honestly.
+## What remains uncertain
+
+- The full Robbins interview context for J2/J3 (horizon, instruments, how strictly).
+- The exact *Market Wizards* wording for J4–J8.
+- Whether any of C-J1…C-J5 improves gold intraday results: needs Phase 3.

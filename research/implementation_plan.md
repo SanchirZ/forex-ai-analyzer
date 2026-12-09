@@ -12,7 +12,22 @@ Phases 2–5 each need explicit approval. Every phase keeps these constraints:
 Delivered: the nine files in `research/`. Open items: see "Open verification tasks" in
 `source_registry.md`.
 
+## Phase 1.1: audit (done in this revision)
+
+- Access statuses were made explicit.
+- Overly rigid rules were corrected (200-day veto, mandatory 5:1, EURUSD as a dollar proxy,
+  "disjoint features = independent evidence").
+- Frequency, overlap and correlation were measured (`council_phase11_measure.py` →
+  `phase_1_1_measurements.json`).
+- See `phase_1_1_audit.md`, `rule_evidence_matrix.md` and `xauusd_transferability.md`.
+
+**Gate:** Phase 2 starts only after explicit owner approval.
+
 ## Phase 2: source verification and rule freeze (no product code)
+
+Prerequisite: a lawful copy or permitted access for each item in
+`phase_1_1_audit.md` §7 (the "missing primary sources" list).
+
 
 1. Obtain the primary texts the sandbox could not reach. This needs either an allowed network
    or a person supplying files. Record the page or timestamp for every rule marked
@@ -40,6 +55,20 @@ data source (XAUS futures→spot, PAXG fallback) and that it is **not** a broker
   round trip. Plus a stress run at 2× costs.
 - Trade management exactly as each agent specifies (stop, targets, time stop). No
   "best-of" exits.
+
+**Specific questions carried over from Phase 1.1:**
+
+- Do the candidate Jones filters improve out-of-sample results, or only remove trades?
+  - 200-day side, with and without slope;
+  - structural reward/risk ≥ 2/3/5 R.
+  Phase 1.1 measured only their frequency effect: 88.4% / 73.1% kept by the 200-day variants;
+  34.5% / 25.9% / 14.9% kept at 2/3/5 R.
+- Does agreement between two agents change the outcome distribution **conditional on the setup
+  agent's signal**? This is the only acceptable test of "independent confirmation".
+- Do daily-bar setups (Holy Grail, Turtle Soup) behave similarly on 15m/1H gold? Report
+  separately as "adapted".
+- What share of a 5m signal-bar stop does the spread consume? Phase 1.1 measured a median of
+  20.7% on 5m and 12.3% on 15m.
 
 **Metrics per agent, for the Council, and for the existing engine as a baseline:**
 

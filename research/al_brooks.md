@@ -1,79 +1,68 @@
 # Agent 4: Price-action analyst (modelled on Al Brooks's published method)
 
-**Status:** Phase 1 research. No code. All sources were seen through search-result summaries
-only (Brooks's own site and publisher pages were blocked); see `source_registry.md`. This agent
-implements published price-action concepts. It does not speak for Al Brooks.
+**Status:** Phase 1, revised in Phase 1.1. No code. Brooks's site and publisher pages were blocked
+by the sandbox network policy; **no Brooks book or course text was read**. Access status per
+source is in `source_registry.md`. It does not speak for Al Brooks.
+
+> **Phase 1.1 corrections.**
+> - Each rule is now split into *primary-source rule* vs *secondary interpretation*.
+> - The second-entry "trap" rule is downgraded to Low (study notes only).
+> - B2 and B3 are downgraded to Medium (one transcript).
+> - Measured: on 5m gold, a one-bar signal-bar stop has a median of $3.00, so the round-trip
+>   cost of $0.62 is **20.7% of the median stop**, and on 51.7% of 5m bars the cost is at least
+>   20% of the stop. 5m bar-level scalping does not transfer to gold with our cost model
+>   without stricter bar selection (see `xauusd_transferability.md`).
 
 ---
 
-## 1. Documented principles
+## 1. Verification table
 
-| # | Principle (our paraphrase) | Source (ID, location) | Effect on a trading decision | Evidence |
-|---|---------------------------|----------------------|------------------------------|----------|
-| B1 | **Trader's equation.** A trade is worth taking only if probability × reward exceeds (1 − probability) × risk. | BRO-01 (MoneyShow interview transcript); BRO-04 (a book part titled "The Trader's Equation / Directional Probability") | Every proposed trade must state its reward and risk, and pass a reward/risk threshold. | **High** (primary interview; the book structure is consistent) |
-| B2 | **Default 50% heuristic.** When a setup "might work, might not", assume 50%; then the reward should be about twice the risk. Stronger setups can justify a reward around the size of the risk. | BRO-01, same transcript | Without calibrated probabilities, the agent uses Brooks's own heuristic thresholds: R:R ≥ 2 for ordinary setups; ≥ 1 only for "strong" setups that meet the strength criteria in B6. | **High** |
-| B3 | **Stops beyond the signal bar** (or the most recent swing). Example: risk = one tick beyond the bar's far side. | BRO-01 (signal-bar example); summaries (SR) | The stop is structural; the agent never widens it after entry. | **High** for the signal-bar example; **Medium** for the swing variant |
-| B4 | **Need two reasons to take a trade.** | BRO-04 (chapter title); BRO-08 (Wikipedia) | Entry needs at least two independent supporting features, e.g. trend direction + second entry, or a range extreme + failed breakout. | **Medium** (chapter title only; text not seen) |
-| B5 | **Always-in direction.** At any moment, ask which side you would choose if you had to be in the market. | BRO-07 (quote site); interview summaries (SR) | The agent reports an always-in direction (long / short / unclear) as its regime. | **Low–Medium** (community sources; the concept is widely used in the course forum) |
-| B6 | **Trend vs trading range vs breakout mode.** Most breakout attempts from trading ranges fail (often stated as about 80%); any trading range is in "breakout mode" with neutral directional probability. | BRO-05 (course forum threads quoting course material); BRO-06 (flashcards) | In a range, fade the extremes **after** a failed breakout; don't buy the first breakout. In a trend, trade with the trend. | **Medium** for the concept; **Low** for the exact percentages (forum users found conflicting 80% / 50% / 60% figures) |
-| B7 | **Second entries** (H2 in bull pullbacks, L2 in bear pullbacks) are more reliable than first entries. Be suspicious if the second entry gives a *better* price than the first (possible trap). | Study notes (SR); TradingView indicator descriptions (C) | Prefer the second pullback entry in a trend; reject second entries that undercut the first. | **Medium** (consistent across community sources; primary text not seen) |
-| B8 | **Measured moves** after a strong breakout. | BRO-05; BRO-06 | Gives a structural target (breakout height projected). The probabilities quoted (60–70%) are unverified and are **not used**. | **Medium** (concept); **Low** (numbers) |
-| B9 | **No fixed rules; many styles.** | BRO-05 (forum) | Our encoding is *one* interpretation, and it is documented as such. | **Medium** |
+Location codes: "TOC" = a chapter title seen in a search summary; the chapter text was not read.
+No page or timestamp could be verified.
 
-## 2. Our interpretations
+| # | Rule | Primary-source evidence (status, exact location if known) | Secondary-only parts | Evidence | Verified enough to operate? |
+|---|------|----------------------------------------------------------|---------------------|----------|-----------------------------|
+| B1 | **Trader's equation:** probability × reward > (1 − probability) × risk | BRO-01, MoneyShow interview transcript, SEARCH SUMMARY ONLY (no timestamp); BRO-04, a book part "The Trader's Equation / Directional Probability" incl. "Need Two Reasons to Take a Trade", TITLE ONLY | — | **High** (concept) | Yes as a concept. It needs probabilities, which we **do not** have (see B2). |
+| B2 | **50% default:** if unsure, assume 50%, then the reward should be about 2× the risk; strong setups can accept about 1× | BRO-01 (same transcript) · SEARCH SUMMARY ONLY | "Strong" criteria are not in what we saw | **Medium** | As an R:R threshold only (2.0 default). Calling a setup "strong" (1.0×) is **not verified** and is **disabled** until the book criteria are read. |
+| B3 | **Stop beyond the signal bar** (example: one tick beyond) | BRO-01 · SEARCH SUMMARY ONLY | The swing-stop variant comes from summaries | **Medium** | Yes, but see the cost finding. |
+| B4 | **Need two reasons to take a trade** | BRO-04 chapter title · TITLE ONLY; BRO-08 (Wikipedia) | The content of the chapter | **Medium** (title) / **Low** (content) | As a principle only. |
+| B5 | **Always-in direction** | BRO-07 (quote site) · SEARCH SUMMARY ONLY; widespread course-forum usage (BRO-05) | The definition and criteria | **Low–Medium** | No. Our proxy (3 closes on one side of EMA20) is **ours**. |
+| B6 | **Trading ranges: most breakout attempts fail; ranges are "breakout mode"** | BRO-05 forum threads quoting course slides · SEARCH SUMMARY ONLY | The 80% / 50% / 60% figures (they conflict) | **Medium** (concept) / **Low** (numbers) | Concept only. **Numbers not used.** |
+| B7 | **Second entries (H2/L2) are more reliable than first entries** | BRO-09: a chapter "Second Entries", Ch. 10, p. 177 of *Trading Price Action: Trends*, TITLE ONLY (third-party upload, not opened) | The H2/L2 counting rules; "better price than the first = possible trap" (study notes, BRO-06) | **Medium** (that the concept is his) / **Low** (exact rules) | No, until Ch. 10 is read in a lawful copy. The counting rule is **ours** (I-B3). |
+| B8 | **Measured moves** | BRO-05, BRO-06 · SEARCH SUMMARY ONLY | 60–70% probabilities (conflicting) | **Medium** / **Low** | Concept only as a structural target. No probabilities. |
+| B9 | **There are no fixed rules; many styles** | BRO-05 · SEARCH SUMMARY ONLY | — | **Medium** | It is a caution: our encoding is one interpretation. |
 
-- **I-B1. Bar classification** on closed 5m candles (15m for context):
-  - *trend bar* = body ≥ 50% of range;
-  - *doji* = body ≤ 25%;
-  - *signal-bar quality* = close near the extreme in the trade direction with little tail
-    against it.
-  The thresholds are ours.
-- **I-B2. Market state:**
-  - *Tight trading range / barbwire* = heavy bar overlap (e.g. median overlap ≥ 70%) and
-    several dojis around a flat EMA20: **no trade**.
-  - *Trend* = consecutive closes on one side of EMA20 with trend bars.
-  - *Trading range* otherwise.
-- **I-B3. H2/L2 counting:** count pullback legs in a trend (a bar whose high exceeds the prior
-  bar's high is an H; the second such attempt after a pullback is H2).
-- **I-B4. Probability is never printed.** B2's 50% is used only to pick the R:R threshold. The
-  agent outputs "setup class: ordinary/strong", not a probability.
+## 2. Our interpretations (proposed parameters)
+
+| ID | Interpretation | Proposed parameter | To test |
+|----|---------------|-------------------|---------|
+| I-B1 | Bar classification | trend bar body ≥ 50% of range; doji ≤ 25% | Robustness across 40–60% / 20–30% |
+| I-B2 | Tight range / barbwire = no trade | median bar overlap ≥ 70% over 10 bars, and ≥ 3 dojis near a flat EMA20 | Fraction of time flagged; effect on frequency |
+| I-B3 | H2/L2 counting | a bar exceeding the prior bar's high = one attempt; the 2nd attempt after a pullback = H2 | Agreement with chart-reading examples once the book is accessed |
+| I-B4 | Probability is never printed | output setup class + R:R only | — |
+| I-B5 | Cost-aware stop filter (new in Phase 1.1) | skip if round-trip cost > 15% of the stop (as the War Room Risk Manager flags) | Frequency at 5m vs 15m |
+| I-B6 | Timeframe | prefer 15m signal bars; 5m only with I-B5 | Cost share and frequency |
 
 ## 3. Decision behavior model
 
-| Question | Model |
-|----------|-------|
-| **Forming a thesis** | Read context (B6: trend or range), then the always-in direction (B5), then the setup (B7), then check the trader's equation (B1, B2). |
-| **Confirming evidence** | Two reasons (B4); a good signal bar; a target giving at least the required R:R from structure (a prior extreme or a measured move, B8). |
-| **Invalidating evidence** | The stop beyond the signal bar is hit; the opposite always-in flip (strong trend bars against the position). |
-| **Uncertainty** | In breakout mode (a range), directional probability is treated as neutral, so only extreme fades with a failed breakout qualify. |
-| **Losses** | Stops are accepted as part of the equation. No widening. |
-| **When not to trade** | Tight trading range / barbwire; no second reason; R:R below the threshold; stale candles. |
-| **Changing its mind** | Bar by bar: an always-in flip can reverse the view within a session. Fastest-changing agent apart from Raschke. |
-| **Conviction and risk** | A setup class (ordinary/strong) and the count of supporting reasons. Risk = the structural stop distance, sized by the user's risk %. |
+| Question | Model | Basis |
+|----------|-------|-------|
+| **Forming a thesis** | Context → always-in → setup → trader's equation | B1, B6 (documented); B5/B7 (interp.) |
+| **Confirming evidence** | Two reasons; signal bar; R:R ≥ 2 after costs | B4, B2, I-B5 |
+| **Invalidating evidence** | Stop beyond the signal bar; always-in flip | B3; I-B3 |
+| **Uncertainty** | Range = neutral; fade only failed breakouts | B6 |
+| **When not to trade** | Barbwire; one reason only; R:R < 2; cost > 15% of stop | I-B2, B4, B2, I-B5 |
+| **Conviction and risk** | Count of reasons. No probability. User's risk % cap. | B1/B2, I-B4 |
 
-## 4. Operationalization for XAUUSD
+## 4. Independence notes (measured, DATA-01)
 
-| Input | Available? |
-|-------|-----------|
-| 5m and 15m OHLC, closed candles | **Yes** (with freshness checks; 5m can be stale, and then the agent reports STALE and WAIT). |
-| EMA20 | **Yes** (`engine.ema`). |
-| Tick size and spread | Spread model exists (`engine.COST['xau']` = 0.35). "One tick" for XAU is interpreted as 0.01; the stop buffer must at least cover the spread. |
+The 15m "always-in" proxy agrees with the site's `/analyze` timeframe rule **100%** of the time
+when both have a side (correlation 0.65). Both are built on the close's position relative to
+EMA20. A Brooks proxy agreeing with `/analyze` is therefore **not** independent confirmation.
 
-**Distinctness from the existing engine:** the current engine uses EMA/ADX trend pullbacks. This
-agent uses no ADX, MACD or RSI, only bars, EMA20 context and structure. Its decisions therefore
-come from different features. They will still be **correlated** with the engine in trending
-markets; Phase 3 measures that correlation.
+## 5. Uncertain / missing
 
-## 5. Conflicts with product constraints
-
-- None in the direction of more risk. Brooks's scalping management (many small targets) is not
-  reproduced. We keep one stop and a structural target, consistent with the planner UI.
-
-## 6. What remains uncertain
-
-- Exact definitions from the books (not accessed): signal-bar criteria, H2/L2 counting edge cases.
-- The probability figures circulating in community sources (80/60/70%) are unverified and
-  are **not** used.
-- Whether a 5m bar-counting method survives our cost model on gold (spread vs a small stop).
-  Phase 3 must report how much of the risk the spread consumes, as the War Room Risk Manager
-  already does.
+- Chapter texts of *Reading Price Charts Bar by Bar* (2009) and the 2012 trilogy. Needed:
+  Ch. 10 "Second Entries" (Trends), the trader's-equation part (Trading Ranges), the signal-bar
+  criteria.
+- Any probability figure (not used).

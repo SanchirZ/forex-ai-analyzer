@@ -1,4 +1,12 @@
-# Trading Council architecture (design only, nothing implemented)
+# Trading Council architecture (design only, nothing implemented; revised in Phase 1.1)
+
+> **Phase 1.1 changes:**
+> - The 200-day and 5:1 checks are context or candidate filters, not hard vetoes.
+> - Druckenmiller has no decision weight until real macro data exists (EURUSD is context only).
+> - Rule 6 no longer treats "disjoint features" as independent evidence.
+> - Rule 7 no longer imposes 5:1.
+>
+> Reasons and measurements: `phase_1_1_audit.md`.
 
 ## 0. Current architecture this must fit (from reading the repository)
 
@@ -87,8 +95,8 @@ Rules for the schema:
 | Agent | Primary role | Can propose an entry? | Can veto? |
 |-------|-------------|----------------------|-----------|
 | Reflexivity (Soros) | Regime stage and daily invalidation | Zone only (needs a setup agent for timing) | Yes: `failed_test` against the direction |
-| Preservation (Jones) | **Risk gate** | Rarely (≥ 5:1) | Yes: `trend_veto`, `rr_below_5`, `event_window`, `drawdown_lock`, `time_stop`, `stale_data` |
-| Liquidity (Druckenmiller) | Macro regime | No, until macro data exists | Yes: `regime_divergence`, only when inputs are available (a proxy-only view cannot veto, but is reported) |
+| Preservation (Jones) | **Risk gate** | No | Yes: `stale_data`, `drawdown_lock` (once validated), `event_window` (policy, labelled as such). **Context only:** `below_200d`/`above_200d`, `asymmetry_rr` (measured value; becomes a filter only with a Phase-3-validated threshold). |
+| Liquidity (Druckenmiller) | Macro regime | No | **No, while any required macro input is DATA UNAVAILABLE.** It returns WAIT with `data_quality: UNAVAILABLE` and has no weight in rules 5–7. EURUSD may appear under `context` only. |
 | Price action (Brooks) | Entry and stop | **Yes** | Yes: `tight_range` against any intraday entry |
 | Momentum (Raschke) | Entry and stop | **Yes** | No (it only proposes or abstains) |
 
@@ -105,18 +113,23 @@ Applied in order; the first rule that decides, wins.
 4. **Direction conflict.** If the setup agents propose opposite directions → **WAIT**
    (`reason: setup_conflict`).
 5. **Regime agreement.** For the proposed direction:
-   - any regime agent (Soros, Jones, Druckenmiller with available data) *opposing* it →
-     **WAIT** (`reason: regime_conflict`);
-   - regime agents neutral or unavailable → allowed, but the output lists them under
-     `missing_evidence`.
-6. **Correlated agreement.** Agents sharing `features_used` count as one confirmation. A trade
-   needs **at least two independent confirmations**: the setup plus at least one agent with a
-   disjoint feature set. Otherwise → **WAIT** (`reason: insufficient_independent_evidence`).
+   - a regime agent **with complete required data** whose *invalidation* has fired against it
+     (e.g. Soros failed test, once validated) → **WAIT** (`reason: regime_invalidated`);
+   - regime agents neutral, context-only or unavailable → allowed, but listed under
+     `missing_evidence`. A proxy-only view never counts as agreement or as an objection.
+6. **Agreement is not evidence until measured.** Agents that agree are listed. Their agreement
+   is **not** counted as extra confirmation, because all agents share the same gold price data.
+   Phase 1.1 measured that "different features" can mean *different horizons* rather than
+   *independent information about the trade*. A multi-agent agreement requirement may be added
+   only if Phase 3 shows, out-of-sample, that the agreement changes the outcome distribution
+   conditionally on the setup. Until then the Council reports `agreement` and
+   `correlated_agreement` for transparency only.
 7. **Risk check.** The stop and target come from the proposing setup agent. The Council
    recomputes R:R after costs (spread plus slippage from the cost model) and requires the
-   *strictest* threshold among the agreeing agents (e.g. Jones 5:1 if Jones is counted as a
-   confirmation, otherwise Brooks 2:1). The lot comes from the existing `calcPosition` rule:
-   0.01 steps, never above the user's risk %, and "unavailable" instead of rounding up.
+   setup agent's own threshold (Brooks: 2.0 by the 50% heuristic; Raschke: per setup). Any
+   Jones asymmetry threshold applies only if validated in Phase 3, and the candidates 2/3/5 R
+   are reported, not imposed. The lot comes from the existing `calcPosition` rule: 0.01 steps,
+   never above the user's risk %, and "unavailable" instead of rounding up.
 8. Otherwise → **LONG / SHORT**, with entry, stop, targets, invalidation, and the full list of
    agreements, disagreements and missing evidence.
 
@@ -130,7 +143,8 @@ Applied in order; the first rule that decides, wins.
   "reason_code": "regime_conflict",
   "summary": "built from codes and values only",
   "agreement": ["price_action", "momentum"],
-  "disagreement": [{"agent": "preservation", "veto": "trend_veto", "why": "daily close <close_1d> below SMA200 <sma200_1d>"}],
+  "disagreement": [{"agent": "reflexivity", "invalidation": "failed_test", "why": "daily close <close_1d> below test low <level>"}],
+  "context": [{"agent": "preservation", "code": "below_200d", "weight": "none (context)"}, {"agent": "liquidity", "code": "macro_unavailable", "eurusd_context": "<value>"}],
   "correlated_agreement": [["price_action", "momentum", "shared: ema20_15m"]],
   "missing_evidence": ["macro.real_yield", "macro.dollar_index", "cot.managed_money"],
   "risk": {"entry": null, "stop": null, "targets": [], "rr_after_costs": null, "lot": null},
@@ -151,7 +165,9 @@ data.)*
 With five agents, three agreeing could easily all be price-trend readers built on correlated
 features, while the one agent with a real risk objection is outvoted. The procedure above makes
 a **single** valid risk objection or invalidated thesis sufficient to block a trade (rules 2
-and 5). It also makes **independence** (rule 6), not headcount, the requirement for acting.
+and 5). It does **not** replace voting with "count the independent confirmations": Phase 1.1
+showed that independence cannot be read off indicator names. It has to be measured
+conditionally (rule 6).
 
 ## 6. LLM layer (optional)
 
@@ -175,7 +191,7 @@ and 5). It also makes **independence** (rule 6), not headcount, the requirement 
 | Stale or missing data | Data gate (rule 1); `data_quality` on every report |
 | Look-ahead in backtests | Closed candles only; macro data with publication-date (vintage) alignment |
 | Overfitting thresholds | Parameters fitted in-sample only; out-of-sample run once per frozen version |
-| Correlated agents giving false consensus | `features_used` with rule 6 |
+| Correlated agents giving false consensus | Agreement is not counted as evidence (rule 6); pairwise correlation and conditional out-of-sample tests in Phase 3 |
 | LLM inventing numbers | Number verification; the LLM can only be more cautious |
 | Users mistaking it for advice from the named traders | Naming and disclosure (§9) |
 
