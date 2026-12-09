@@ -639,6 +639,7 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
     signal_line = ema(macd_line, 9)
 
     current_rsi = rsi(closes)
+    adx_now = engine.adx(points)[-1]               # trend strength: shown, not part of this rule
     current_macd = macd_line[-1]
     current_signal = signal_line[-1]
 
@@ -670,7 +671,8 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
             "EMA20": round(ema20[-1], dp),
             "EMA50": round(ema50[-1], dp),
             "MACD": round(current_macd, dp + 2),
-            "MACD_signal": round(current_signal, dp + 2)
+            "MACD_signal": round(current_signal, dp + 2),
+            "ADX": round(adx_now, 2) if adx_now is not None else None
         }
     }
 
@@ -709,8 +711,10 @@ def get_news():
                 "title": ev.get("title", ""),
                 "country": "USD",
                 "time": ts,
+                "impact": "High",
                 "forecast": ev.get("forecast", ""),
                 "previous": ev.get("previous", ""),
+                "actual": ev.get("actual", ""),
             })
         items.sort(key=lambda x: x["time"])
     except (requests.RequestException, ValueError) as exc:
@@ -733,9 +737,25 @@ def news_near(ts, window_min=30):
     return None
 
 
+NEWS_STALE_SEC = 6 * 3600          # the calendar is refreshed every 3 hours; twice that is old
+
+
+def news_status(now=None):
+    """When the calendar was last fetched and whether that copy is still current: "ok",
+    "stale" (an older copy, the source failed since) or "unavailable" (never fetched)."""
+    now = time.time() if now is None else now
+    with _cache_lock:
+        t, fail_t, n = _news_cache["t"], _news_cache["fail_t"], len(_news_cache["items"])
+    if not t:
+        return {"status": "unavailable", "updated": None, "stale": True}
+    stale = now - t > NEWS_STALE_SEC or (fail_t > t and n == 0)
+    return {"status": "stale" if stale else "ok", "updated": int(t), "stale": stale}
+
+
 @app.get("/news")
 def news():
-    return {"events": get_news(), "source": "Forex Factory (High impact, USD)"}
+    events = get_news()
+    return {"events": events, "source": "Forex Factory (High impact, USD)", **news_status()}
 
 
 @app.get("/health")

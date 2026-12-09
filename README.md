@@ -75,6 +75,15 @@ Security notes:
 - ⚡ fast signals are off live (`engine.LIVE_FAST = False`): after spread, slippage and commission
   they lost money in `research/backtest_costs.py`. Their code and research are kept.
 
+Terminal (index.html, GitHub Pages, no build step): sidebar on desktop, bottom bar + «Цааш» sheet
+on phones. Sections: Самбар (chart, price source and time, signal, EMA20/50 trend as a separate card,
+sessions, data freshness), AI анализ (why BUY/SELL/WAIT from /analyze's own RSI, EMA, MACD and ADX;
+ADX is shown only, the rule is unchanged; no confidence %), Төлөвлөгч (levels only from an open
+signal; the lot calculator works on levels the trader enters), Strategy Lab (forward-test journal per
+rules version and per market, preliminary under 100 closed trades), Журнал (all trades, filters,
+equity curve), Календарь (time zone, source, fresh/stale/unavailable), Тохиргоо. Old links still work
+(#history, #news) and so do #journal, #calendar, #dashboard. Browser checks: tests/ui/*.js.
+
 Tests: `pip install -r requirements.txt -r requirements-dev.txt && python -m pytest` (no network,
 no MongoDB; runs on GitHub for every push to a `claude/` branch and every pull request).
 

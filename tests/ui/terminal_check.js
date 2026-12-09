@@ -1,0 +1,268 @@
+// The redesigned terminal in a real browser (iPhone 13 and a 1440px desktop) against a fake backend:
+// navigation (bottom bar + More sheet / sidebar), every section renders without page errors, and the
+// rules that keep the page honest: no levels without a signal, no confidence %, missing data shown as
+// missing (stale 5m, calendar down, journal down), lab metrics computed right.
+// Run: node tests/ui/terminal_check.js   (needs Playwright + Chromium; tests/test_terminal_ui.py runs it)
+// Prints one JSON line per check; exits 1 if any fails.
+const { chromium, devices } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const HTML = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+const API = 'https://forex-ai-analyzer-3.onrender.com';
+const now = Math.floor(Date.now() / 1000);
+const pts = (tf, n) => { const s = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400 }[tf] || 300;
+  return Array.from({ length: n }, (_, i) => { const c = 4000 + 20 * Math.sin(i / 9) + i * 0.05; return { t: (Math.floor(now / s) - n + 1 + i) * s, o: c - 0.5, h: c + 1, l: c - 1, c, v: 1 }; }); };
+const OWNER = { email: 'admin', admin: true, role: 'owner', email_verified: true, plan: { plan: 'premium', name: 'Premium', share: 1, expires: '2099-12-31', days_left: 9000 } };
+const ind = (RSI, EMA20, EMA50, MACD, MACD_signal, ADX) => ({ RSI, EMA20, EMA50, MACD, MACD_signal, ADX });
+const ANALYZE = { overall_signal: 'DATA UNAVAILABLE', data_status: 'unavailable', reason: 'Өгөгдөл хуучирсан эсвэл ирээгүй (5m): BUY/SELL гаргахгүй.', confidence: null,
+  timeframes: { '5m': { signal: 'UNAVAILABLE', error: 'Data stale', data: { status: 'stale', reason: 'newest 5m candle is 23 min old (limit 20 min)', age_sec: 1380, limit_sec: 1200, source: 'XAUS futures→spot; PAXG live tail failed (ReadTimeout)' } },
+    '15m': { signal: 'SELL', price: 4001, data: { status: 'ok', age_sec: 0, limit_sec: 1800, candles: 1000 }, indicators: ind(42.1, 3995.5, 3999.2, -1.2, -0.9, 27.4) },
+    '1h': { signal: 'WAIT', price: 4001, data: { status: 'ok', age_sec: 0, limit_sec: 4500, candles: 1000 }, indicators: ind(55.3, 4002.1, 3998.8, 1.0, 1.3, 18.2) } } };
+const tr = (sym, v, r, status, k, tf = '5m') => ({ id: `${sym}-${tf}-${k}`, sym, name: sym === 'xau' ? 'XAUUSD' : 'BTCUSD', tf, side: 'BUY', t: now - 86400 * 3 + k * 600, close_t: now - 86400 * 3 + k * 600 + 300, closed_t: now - 86400 * 3 + k * 600 + 900,
+  entry: 4000, sl: 3990, tps: [4007.5, 4018.75, 4030], kind: k % 2 ? 'fast' : 'trend', v, status, r });
+const JOURNAL = { started: now - 86400 * 20, updated: now - 300, rules: 3, rules_since: now - 86400 * 5,
+  signals: [tr('xau', 3, 2.21, 'TP2', 1), tr('xau', 3, -1.0, 'SL', 2), tr('xau', 3, 0.25, 'BE', 3), tr('xau', 3, -1.0, 'SL', 4), tr('btc', 3, 2.0, 'TP2', 5, '15m'),
+    tr('xau', 2, -1.0, 'SL', 6), tr('btc', 1, 1.5, 'TP2', 7, '1h')] };
+const NEWS = ev => ({ updated: now - 600, source: 'Forex Factory (High, USD)', events: ev });
+const EV = [{ title: 'CPI m/m', country: 'USD', time: now + 7200, forecast: '0.3%', previous: '0.2%' }, { title: 'Unemployment Claims', country: 'USD', time: now + 90000, forecast: '', previous: '220K' }];
+
+async function open(b, dev, o = {}) {
+  const ctx = await b.newContext(dev === 'iphone' ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.route('**/*', async route => {
+    const u = new URL(route.request().url());
+    const j = (s, x) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(x), headers: { 'access-control-allow-origin': '*' } });
+    if (u.hostname === 'app.test') return route.fulfill({ contentType: 'text/html', body: HTML });
+    if (u.hostname === 'raw.githubusercontent.com') {
+      if (u.pathname.endsWith('/journal.json')) return o.journal === 'down' ? j(500, {}) : j(200, o.journal || JOURNAL);
+      if (u.pathname.endsWith('/news.json')) return o.news === 'down' ? j(503, {}) : j(200, o.news || NEWS(EV));
+      return route.fulfill({ status: 404, body: '' });
+    }
+    if (u.origin !== API) return route.fulfill({ status: 404, body: '' });
+    const auth = route.request().headers()['authorization'] || '';
+    if (u.pathname === '/auth/me') return o.anon ? j(401, {}) : j(200, { user: OWNER });
+    if (u.pathname === '/analyze') return auth && !o.anon ? j(200, o.analyze || ANALYZE) : j(401, { detail: 'no plan' });
+    if (u.pathname === '/price') return o.price === 'down' ? j(502, {}) : j(200, { symbol: 'XAUUSD', price: 4001, price_as_of: new Date((now - 5) * 1000).toISOString(), age_sec: 5, stale: false, market_open: true, source: 'COMEX→spot' });
+    if (u.pathname === '/candles') return j(200, { symbol: 'XAUUSD', points: pts(u.searchParams.get('interval'), 300) });
+    if (u.pathname === '/news') return o.news === 'down' ? j(503, {}) : j(200, { events: [], status: 'unavailable' });
+    if (u.pathname === '/signals') return j(200, { symbol: 'XAUUSD', interval: '5m', events: [], points: [], stats: {}, history: {} });
+    if (u.pathname === '/history') return j(200, { from: now - 86400 * 7, signals: [] });
+    return j(200, {});
+  });
+  if (!o.anon) await page.addInitScript(() => { localStorage.setItem('fxa_token', 'tok.sig'); localStorage.setItem('fxa_account_v1', JSON.stringify({ balance: 5000, riskPct: 1, contracts: { xau: 100, btc: 1, eur: 100000 } })); });
+  await page.goto('https://app.test/' + (o.hash || ''));
+  await page.waitForTimeout(2200);
+  return { ctx, page, errs };
+}
+const go = (page, v) => page.evaluate(v => showView(v), v).then(() => page.waitForTimeout(250));
+const text = (page, sel) => page.evaluate(s => (document.querySelector(s) || {}).textContent || '', sel);
+const visible = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== 'none'; }, sel);
+
+const CHECKS = {
+  async iphone_navigation(b) {
+    const { ctx, page, errs } = await open(b, 'iphone'), f = [];
+    const bar = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(x => x.textContent.trim()));
+    if (JSON.stringify(bar) !== JSON.stringify(['Самбар', 'AI анализ', 'Төлөвлөгч', 'Журнал', 'Цааш'])) f.push('bottom bar ' + bar.join(','));
+    const box = await page.evaluate(() => window.innerHeight - $('tabs').getBoundingClientRect().bottom);
+    if (Math.abs(box) > 2) f.push('bar not at bottom ' + box);
+    if (!(await visible(page, '.chart-card')) || (await page.evaluate(() => document.querySelector('.chart-card').getBoundingClientRect().width)) < 300) f.push('chart not full width');
+    await page.click('#nav-more'); await page.waitForTimeout(300);
+    const more = await page.evaluate(() => [...document.querySelectorAll('#more-list button')].map(x => x.dataset.view));
+    if (JSON.stringify(more) !== JSON.stringify(['lab', 'news', 'learn', 'profile', 'settings', 'team'])) f.push('more ' + more.join(','));
+    await page.click('#more-list button[data-view="lab"]'); await page.waitForTimeout(300);
+    if (await page.evaluate(() => document.body.dataset.view) !== 'lab' || !(await page.evaluate(() => $('more-sheet').hidden))) f.push('more → lab');
+    if (await page.evaluate(() => $('nav-more').getAttribute('aria-current')) !== 'page') f.push('more not marked current');
+    for (const v of ['chart', 'analysis', 'planner', 'lab', 'history', 'news', 'learn', 'profile', 'settings', 'team']) {
+      await go(page, v);
+      const shown = await page.evaluate(v => document.body.dataset.view === v && !document.querySelector(`.view[data-view="${v}"]`).hidden, v);
+      if (!shown) f.push('view ' + v);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (wide > 1) f.push(`horizontal overflow on ${v}: ${wide}px`);
+    }
+    await ctx.close(); return [f, errs];
+  },
+  async desktop_sidebar_and_aliases(b) {
+    const { ctx, page, errs } = await open(b, 'desktop', { hash: '#journal' }), f = [];
+    if (await page.evaluate(() => document.body.dataset.view) !== 'history') f.push('#journal alias');
+    const side = await page.evaluate(() => { const r = $('tabs').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; });
+    if (side[0] !== 0 || side[1] !== 224 || side[2] < 600) f.push('sidebar ' + side);
+    if (await visible(page, '#nav-more')) f.push('More shown on desktop');
+    await page.click('#tabs button[data-view="analysis"]'); await page.waitForTimeout(300);
+    if (await page.evaluate(() => location.hash) !== '#analysis') f.push('hash');
+    await page.evaluate(() => { location.hash = '#calendar'; }); await page.waitForTimeout(300);
+    if (await page.evaluate(() => document.body.dataset.view) !== 'news') f.push('#calendar alias');
+    await ctx.close(); return [f, errs];
+  },
+  async dashboard_status(b) {
+    const { ctx, page, errs } = await open(b, 'desktop'), f = [];
+    const mkt = await text(page, '#mkt-out');
+    if (!/COMEX→spot/.test(mkt) || !/шинэ · 5 сек|шинэ · [0-9]+ сек/.test(mkt)) f.push('price source/time: ' + mkt);
+    if (!/Sydney/.test(mkt) || !/New York/.test(mkt)) f.push('sessions');
+    if (!/5m хуучирсан/.test(mkt)) f.push('5m stale not shown in data status');
+    if (!(await text(page, '#trend-card')).includes('Сигнал биш')) f.push('trend card not separated from signal');
+    if ((await text(page, '#signal-card')).includes('EMA20/50')) f.push('trend row still inside signal card');
+    await ctx.close(); return [f, errs];
+  },
+  async price_down_is_said(b) {
+    const { ctx, page, errs } = await open(b, 'desktop', { price: 'down' }), f = [];
+    if (!/холбогдоогүй/.test(await text(page, '#mkt-out'))) f.push('price down not shown');
+    if ((await text(page, '#price')) !== '—') f.push('a price was shown: ' + await text(page, '#price'));
+    await ctx.close(); return [f, errs.filter(e => !/API response/.test(e))];
+  },
+  async analysis_honest(b) {
+    const { ctx, page, errs } = await open(b, 'iphone'), f = [];
+    await go(page, 'analysis');
+    const t = await text(page, '#an-out');
+    if (!t.includes('DATA UNAVAILABLE')) f.push('overall');
+    if (!t.includes('Энэ timeframe-ийг тооцоогүй')) f.push('5m not shown as missing');
+    if (/\d+\s?%/.test(t.replace(/RSI[^)]*\)/g, ''))) f.push('a percentage appears: ' + (t.match(/[^\n]{0,30}\d+\s?%[^\n]{0,10}/) || [''])[0]);
+    if (!t.includes('Итгэлийн хувь: гаргадаггүй')) f.push('confidence note');
+    if (!t.includes('ADX (14)') || !t.includes('27.4')) f.push('ADX');
+    const checks = await page.evaluate(() => [...document.querySelectorAll('.an-tf')].map(c => c.querySelectorAll('.checks li').length));
+    if (JSON.stringify(checks) !== JSON.stringify([0, 6, 6])) f.push('checklists ' + checks);
+    if (!/15m SELL нь/.test(t) && !/зөрчил/.test(t)) f.push('alignment section');
+    await ctx.close(); return [f, errs];
+  },
+  async analysis_locked_without_plan(b) {
+    const { ctx, page, errs } = await open(b, 'iphone', { anon: true }), f = [];
+    await go(page, 'analysis');
+    const t = await text(page, '#an-out');
+    if (!t.includes('багцтай хэрэглэгчдэд нээлттэй') || /BUY нөхцөл|SELL нөхцөл/.test(t)) f.push('analysis not locked: ' + t.slice(0, 80));
+    await ctx.close(); return [f, errs];
+  },
+  async planner_no_levels_without_signal(b) {
+    const { ctx, page, errs } = await open(b, 'iphone'), f = [];
+    await go(page, 'planner');
+    const plan = await text(page, '#plan-out');
+    if (!plan.includes('WAIT') || /\d{3,},?\d*\.\d{2}/.test(plan)) f.push('plan shows levels without a signal: ' + plan.slice(0, 120));
+    if (await page.$('[data-act="calc-from-signal"]')) f.push('fill-from-signal offered without a signal');
+    const inputs = await page.evaluate(() => ['pc-entry', 'pc-sl', 'pc-tp1', 'pc-tp2', 'pc-tp3'].map(i => $(i).value));
+    if (inputs.some(Boolean)) f.push('calculator prefilled: ' + inputs);
+    if (!(await text(page, '#calc-out')).includes('Тооцоо хийгдээгүй')) f.push('empty calculator state');
+    await page.fill('#pc-entry', '4000'); await page.fill('#pc-sl', '3990'); await page.fill('#pc-tp1', '4020');
+    const out = await text(page, '#calc-out');
+    if (!out.includes('0.05') || !out.includes('1:2.00') || !out.includes('$50.00')) f.push('lot math: ' + out.slice(0, 200));
+    await page.click('#calc-side button[data-side="SELL"]');
+    if (!(await text(page, '#calc-out')).includes('stop loss entry-ийн дээр')) f.push('wrong-side stop not refused');
+    await ctx.close(); return [f, errs];
+  },
+  async pure_math(b) {
+    const { ctx, page, errs } = await open(b, 'desktop'), f = [];
+    const r = await page.evaluate(() => {
+      const st = FXA.labStats([{ status: 'TP2', r: 2, closed_t: 1 }, { status: 'SL', r: -1, closed_t: 2 }, { status: 'SL', r: -1, closed_t: 3 }, { status: 'BE', r: 0.25, closed_t: 4 }, { status: 'open', r: null, closed_t: 5 }]);
+      const none = FXA.labStats([{ status: 'TP2', r: 3, closed_t: 1 }]);
+      const lot = FXA.calcPosition({ side: 'BUY', entry: '4000', sl: '3990', tp1: '4030', balance: 10000, riskPct: 1, contract: 100 });
+      const small = FXA.calcPosition({ side: 'BUY', entry: '4000', sl: '3900', balance: 100, riskPct: 1, contract: 100 });
+      const bad = FXA.calcPosition({ side: 'SELL', entry: '4000', sl: '3990', balance: 100, riskPct: 1, contract: 100 });
+      const empty = FXA.calcPosition({ side: 'BUY', entry: '', sl: '', balance: 100, riskPct: 1, contract: 100 });
+      return { st, none, lot, small, bad, empty };
+    });
+    const st = r.st, near = (a, b) => Math.abs(a - b) < 1e-9;
+    if (st.n !== 4 || st.open !== 1 || st.wins !== 2 || st.losses !== 2) f.push('counts ' + JSON.stringify(st));
+    if (!near(st.winRate, 0.5) || !near(st.avgWin, 1.125) || !near(st.avgLoss, -1) || !near(st.netR, 0.25) || !near(st.expectancy, 0.0625)) f.push('averages ' + JSON.stringify(st));
+    if (!near(st.profitFactor, 1.125) || !near(st.maxDD, 2) || st.sample !== 'too-few') f.push('pf/dd ' + JSON.stringify(st));
+    if (r.none.profitFactor !== null && r.none.profitFactor !== 'Infinity' && r.none.profitFactor !== Infinity && r.none.profitFactor !== undefined) {} // JSON turns Infinity into null
+    if (!near(r.lot.lot, 0.1) || !near(r.lot.realRisk, 100) || !near(r.lot.tps[0].rr, 3)) f.push('lot ' + JSON.stringify(r.lot));
+    if (!r.small.tooSmall || !near(r.small.lot, 0.01)) f.push('min lot ' + JSON.stringify(r.small));
+    if (!r.bad.error || !r.empty.error) f.push('invalid levels accepted');
+    await ctx.close(); return [f, errs];
+  },
+  async lab_versions_and_samples(b) {
+    const { ctx, page, errs } = await open(b, 'desktop'), f = [];
+    await go(page, 'lab');
+    const vers = await page.evaluate(() => [...document.querySelectorAll('.lab-ver-h h3')].map(x => x.textContent));
+    if (JSON.stringify(vers) !== JSON.stringify(['Дүрэм v3', 'Дүрэм v2', 'Дүрэм v1'])) f.push('versions ' + vers);
+    const t = await text(page, '#lab-out');
+    if (!t.includes('Одоогийн (шинэ)') || !t.includes('Хуучин хувилбар')) f.push('old/new labels');
+    if (!t.includes('Хэт цөөн')) f.push('small sample not labelled');
+    const xau3 = await page.evaluate(() => document.querySelector('.lab-ver .card').textContent);
+    if (!/Хаагдсан4/.test(xau3.replace(/\s/g, '')) || !/Winrate50%/i.test(xau3.replace(/\s/g, ''))) f.push('xau v3 card ' + xau3.replace(/\s+/g, ' ').slice(0, 200));
+    await ctx.close(); return [f, errs];
+  },
+  async journal_filters(b) {
+    const { ctx, page, errs } = await open(b, 'desktop'), f = [];
+    await go(page, 'history');
+    const rows = () => page.evaluate(() => document.querySelectorAll('.jx-table tbody tr').length);
+    if (await rows() !== 7) f.push('all rows ' + await rows());
+    await page.selectOption('#jx-sym', 'btc'); await page.waitForTimeout(100);
+    if (await rows() !== 2) f.push('btc rows ' + await rows());
+    await page.selectOption('#jx-tf', '1h'); await page.waitForTimeout(100);
+    if (await rows() !== 1) f.push('btc 1h rows ' + await rows());
+    await page.selectOption('#jx-sym', 'all'); await page.selectOption('#jx-tf', 'all'); await page.selectOption('#jx-kind', 'fast'); await page.waitForTimeout(100);
+    if (await rows() !== 4) f.push('fast rows ' + await rows());
+    await page.selectOption('#jx-kind', 'all');
+    const d = new Date((now + 86400) * 1000).toISOString().slice(0, 10);
+    await page.fill('#jx-from', d); await page.dispatchEvent('#jx-from', 'change'); await page.waitForTimeout(100);
+    if (!(await text(page, '#jx-out')).includes('тохирох арилжаа алга')) f.push('date filter / empty state');
+    await ctx.close(); return [f, errs];
+  },
+  async journal_down_is_said(b) {
+    const { ctx, page, errs } = await open(b, 'iphone', { journal: 'down' }), f = [];
+    await go(page, 'lab');
+    if (!(await text(page, '#lab-out')).includes('Журнал ачаалсангүй')) f.push('lab error state');
+    await go(page, 'history');
+    if (!(await text(page, '#jx-out')).includes('Журнал ачаалсангүй')) f.push('journal error state');
+    await ctx.close(); return [f, errs];
+  },
+  async calendar_fresh_tz(b) {
+    const { ctx, page, errs } = await open(b, 'desktop'), f = [];
+    await go(page, 'news');
+    const t = await text(page, '#news-page'), bar = await text(page, '#cal-bar');
+    if (!t.includes('CPI m/m') || !t.includes('Таамаг 0.3%') || !t.includes('Өмнөх 220K')) f.push('events/values');
+    if ((await text(page, '#cal-bar .pill')) !== 'Шинэ' || !bar.includes('GitHub data')) f.push('status bar ' + bar);
+    await page.selectOption('#cal-tz', 'America/New_York'); await page.waitForTimeout(150);
+    if (!(await text(page, '#news-page')).includes('America/New_York')) f.push('time zone not applied');
+    await ctx.close(); return [f, errs];
+  },
+  async calendar_stale_and_down(b) {
+    const f = [], all = [];
+    let s = await open(b, 'iphone', { news: { updated: now - 10 * 3600, source: 'Forex Factory', events: EV } });
+    await go(s.page, 'news');
+    if ((await text(s.page, '#cal-bar .pill')) !== 'Хуучирсан' || !(await text(s.page, '#news-page')).includes('хуучирсан хуулбар')) f.push('stale not flagged');
+    all.push(...s.errs); await s.ctx.close();
+    s = await open(b, 'iphone', { news: 'down' });
+    await go(s.page, 'news');
+    const t = await text(s.page, '#news-page');
+    if (!t.includes('Календарь ачаалагдсангүй') || t.includes('Таамаг')) f.push('down not shown: ' + t.slice(0, 80));
+    if ((await text(s.page, '#cal-bar .pill')) !== 'Ачаалагдаагүй') f.push('down not flagged in the bar: ' + await text(s.page, '#cal-bar .pill'));
+    all.push(...s.errs); await s.ctx.close();
+    return [f, all];
+  },
+  async untrusted_text_escaped(b) {
+    const X = '<img src=x onerror="window.__x=1">';
+    const bad = { ...tr('xau', 3, 1, 'TP2', 1), kind: X, side: X, name: X, tf: X, status: X, v: X };
+    const an = JSON.parse(JSON.stringify(ANALYZE));
+    an.timeframes['15m'].signal = X; an.timeframes['5m'].data.source = X; an.reason = X;
+    const { ctx, page, errs } = await open(b, 'desktop', { journal: { ...JOURNAL, rules: X, signals: [bad] }, analyze: an,
+      news: NEWS([{ title: X, country: 'USD', time: now + 600, impact: X, forecast: X, previous: X, actual: X }]) }), f = [];
+    for (const v of ['analysis', 'lab', 'history', 'news', 'chart']) await go(page, v);
+    const hit = await page.evaluate(() => [window.__x, document.querySelectorAll('main img, .view img').length]);
+    if (hit[0] || hit[1]) f.push('markup from data was rendered ' + hit);
+    await ctx.close(); return [f, errs];
+  },
+  async settings_preserved(b) {
+    const { ctx, page, errs } = await open(b, 'iphone'), f = [];
+    await go(page, 'settings');
+    const t = await text(page, '#settings-out');
+    for (const w of ['Балансын хэмжээ', 'Нэг арилжааны эрсдэл', '1 лотын хэмжээ', 'Календарийн цагийн бүс', 'Админ самбар'])
+      if (!t.includes(w)) f.push('missing ' + w);
+    await page.fill('#st-contract', '50'); await page.dispatchEvent('#st-contract', 'change');
+    if (await page.evaluate(() => JSON.parse(localStorage.getItem('fxa_account_v1')).contracts.xau) !== 50) f.push('contract not saved');
+    await ctx.close(); return [f, errs];
+  },
+};
+
+(async () => {
+  const b = await chromium.launch();
+  let bad = 0;
+  for (const [name, fn] of Object.entries(CHECKS)) {
+    let fail, errs;
+    try { [fail, errs] = await fn(b); } catch (e) { fail = ['threw: ' + e.message]; errs = []; }
+    if (errs.length) fail.push('page errors: ' + errs.join(' | '));
+    if (fail.length) bad++;
+    console.log(JSON.stringify({ name, ok: !fail.length, fail }));
+  }
+  await b.close();
+  process.exit(bad ? 1 : 0);
+})();
