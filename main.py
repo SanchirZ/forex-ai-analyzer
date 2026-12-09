@@ -22,7 +22,6 @@ import push
 import warroom
 import audit
 import ratelimit
-import lockdown
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -1220,24 +1219,20 @@ def current_user(request):
     if not token:
         return None
     try:
-        doc = accounts.user_from_token(token)
+        return accounts.user_from_token(token)
     except accounts.AuthError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc))
     except Exception as exc:
         print("auth: database error:", exc)
         raise HTTPException(status_code=503, detail="Бүртгэлийн сервер түр ажиллахгүй байна. Дахин оролдоно уу.")
-    if doc and not doc.get("admin") and not lockdown.login():
-        # public log-in paused: an earlier user session is not honoured (the account is kept)
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_LOGIN)
-    return doc
 
 
 def access(request):
     """Plan of the caller: the logged-in account's plan, else an old X-Access-Code, else None."""
     if bearer(request):
-        return accounts.live_plan(current_user(request))
+        return accounts.plan_info(current_user(request))
     code = request.headers.get("x-access-code", "").strip()
-    if not code or not lockdown.billing():               # old access codes are paused with billing
+    if not code:
         return None
     ticket = _reserve(LICENSE_FAILS, client_ip(request), "Хэт олон буруу код. 10 минутын дараа дахин оролдоно уу.")
     info = licensing.verify(code)
@@ -1249,25 +1244,19 @@ def access(request):
 def require_plan(request):
     info = access(request)
     if not info:
-        detail = ("BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана." if lockdown.users_open()
-                  else lockdown.ADMIN_ONLY)
-        raise HTTPException(status_code=401, detail=detail)
+        raise HTTPException(status_code=401, detail="BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана.")
     return info
 
 
 @app.get("/plans")
 def plans():
-    if not lockdown.billing():                         # prices are not offered while billing is paused
-        return {"configured": licensing.configured(), "accounts": accounts.configured(), **lockdown.state(), "plans": []}
-    return {"configured": licensing.configured(), "accounts": accounts.configured(), **lockdown.state(),
+    return {"configured": licensing.configured(), "accounts": accounts.configured(),
             "plans": [{"plan": k, "name": v["name"], "price": v["price"], "share_pct": round(v["share"] * 100)}
                       for k, v in licensing.PLANS.items()]}
 
 
 @app.get("/license")
 def license_check(request: Request):
-    if not lockdown.billing():
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_BILLING)
     if not licensing.configured():
         raise HTTPException(status_code=503, detail="Багцын систем хараахан тохируулагдаагүй байна.")
     info = access(request)
@@ -1298,8 +1287,6 @@ def _auth_call(fn, *args):
 
 @app.post("/auth/register")
 async def auth_register(request: Request):
-    if not lockdown.signup():                          # nothing is read or written
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_SIGNUP)
     ticket = _reserve(SIGNUPS, client_ip(request), "Хэт олон бүртгэл. Түр хүлээгээд дахин оролдоно уу.")
     try:
         body = await _body(request)
@@ -1328,8 +1315,6 @@ async def auth_login(request: Request):
                        status="failed" if exc.status_code == 401 else "error")
         raise
     ticket.refund()
-    if not doc.get("admin") and not lockdown.login():  # right password, but only admins may log in now
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_LOGIN)
     if owner:
         audit.note({"actor": "owner", "via": "login"}, "owner_login", ip, uid="owner")
     elif doc.get("admin"):
@@ -1340,26 +1325,10 @@ async def auth_login(request: Request):
 RESETS = ratelimit.Limiter("reset", 6, 3600)            # reset codes asked per IP per hour
 
 
-def _admin_account(login_name):
-    """Is this login an admin account? (read only; the owner's password is ADMIN_KEY, never reset by mail)"""
-    if accounts.is_admin_login(login_name):
-        return False
-    try:
-        doc = accounts.find(login_name)
-    except accounts.AuthError:
-        return False
-    except Exception as exc:
-        print("auth: database error:", exc)
-        raise HTTPException(status_code=503, detail="Бүртгэлийн сервер түр ажиллахгүй байна. Дахин оролдоно уу.")
-    return bool(doc and doc.get("admin"))
-
-
 @app.post("/auth/forgot")
 async def auth_forgot(request: Request):
     _reserve(RESETS, client_ip(request), "Хэт олон оролдлого. 1 цагийн дараа дахин оролдоно уу.")  # every ask counts
     body = await _body(request)
-    if not lockdown.login() and not _admin_account(body.get("login")):
-        return {"sent": "email"}                       # same answer as an unknown address; nothing sent or stored
     try:
         kind = accounts.reset_request(body.get("login"))
     except accounts.AuthError as exc:
@@ -1375,8 +1344,6 @@ async def auth_reset(request: Request):
     ticket = _reserve(AUTH_FAILS, client_ip(request), MSG_10MIN)
     try:
         body = await _body(request)
-        if not lockdown.login() and not _admin_account(body.get("login")):
-            raise HTTPException(status_code=400, detail="Код буруу эсвэл хугацаа нь дууссан байна.")
         doc = _auth_call(accounts.reset_confirm, body.get("login"), body.get("code"), body.get("password"))
     except HTTPException as exc:
         if exc.status_code != 400:
@@ -1734,7 +1701,7 @@ async def push_subscribe(request: Request):
     doc = current_user(request)
     if not doc:
         raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
-    if not accounts.live_plan(doc):
+    if not accounts.plan_info(doc):
         raise HTTPException(status_code=403, detail="Сигналын мэдэгдэл авахын тулд багц хэрэгтэй.")
     body = await _body(request)
     return {"ok": True, **_auth_call(push.subscribe, doc, body.get("subscription"), body.get("syms"), body.get("tfs"))}

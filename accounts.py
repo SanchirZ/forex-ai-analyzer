@@ -268,16 +268,6 @@ def plan_info(doc):
             "expires": expires.isoformat(), "days_left": (expires - licensing.today()).days}
 
 
-def live_plan(doc):
-    """The plan that unlocks signals right now. While public log-in or billing is paused
-    (lockdown.py) only admins have one; the stored plan is not touched and counts again when
-    both are back on."""
-    import lockdown
-    if doc and not doc.get("admin") and not lockdown.users_open():
-        return None
-    return plan_info(doc)
-
-
 def public(doc):
     """What the browser may see about a user."""
     return {"email": doc.get("email"), "phone": doc.get("phone"), "plan": plan_info(doc), "admin": bool(doc.get("admin")),
