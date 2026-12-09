@@ -133,7 +133,7 @@ def test_price_is_swissquote_spot_with_bid_ask(api, monkeypatch):
     rec.add(time.time(), 2001.10, 2001.50)
     monkeypatch.setattr(spotrec, "RECORDER", rec)
     monkeypatch.setattr(main, "_price_cache", {})
-    d = api.get("/price", params={"symbol": "xau"}).json()
+    d = api.client.get("/price", params={"symbol": "xau"}).json()
     assert d["price"] == pytest.approx(2001.30) and d["bid"] == 2001.10 and d["ask"] == 2001.50
     assert d["spread"] == pytest.approx(0.40) and d["source"].startswith("Swissquote")
 
