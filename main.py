@@ -23,6 +23,8 @@ import warroom
 import audit
 import ratelimit
 import lockdown
+import spotrec
+import opportunity
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -77,7 +79,7 @@ def feed_info(symbol, interval, pages=1, now=None):
         out["refresh_error"] = meta["error"]          # the newest refresh failed: older copy served
     return out
 _cache_lock = threading.Lock()
-PRICE_TTL = {"xau": 5, "btc": 2, "eur": 3}
+PRICE_TTL = {"xau": 2, "btc": 2, "eur": 3}
 _key_locks = {}
 
 
@@ -136,20 +138,33 @@ SWISSQUOTE_URL = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes
 _xau_k = {"k": None, "t": 0.0}
 
 
-def spot_gold():
-    """Spot XAUUSD per troy ounce: xaus.com spot, else the Swissquote bid/ask middle."""
+def spot_quote():
+    """Spot XAUUSD now: {price (bid/ask middle), bid, ask, spread, source, as_of}.
+    1. the spot recorder's newest Swissquote quote (at most 15 s old), 2. a fresh Swissquote quote,
+    3. xaus.com spot (no bid/ask; measured 1-3 minutes behind Swissquote in fast moves, so last)."""
+    q = spotrec.RECORDER.quote(max_age=15)
+    if q:
+        return {"price": q["mid"], "bid": q["bid"], "ask": q["ask"], "spread": q["spread"],
+                "source": "Swissquote spot (bid/ask middle)", "as_of": time.time() - q["age_sec"]}
     try:
-        r = requests.get(PRICE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
-        r.raise_for_status()
-        v = float(r.json().get("spot_usd_oz") or 0)
-        if v > 0:
-            return v
-    except (requests.RequestException, ValueError, TypeError) as exc:
-        print("xaus spot failed:", type(exc).__name__, exc)
-    r = requests.get(SWISSQUOTE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
+        bid, ask, qt = spotrec.fetch_quote()
+        spotrec.RECORDER.add(time.time(), bid, ask, qt)
+        return {"price": (bid + ask) / 2, "bid": bid, "ask": ask, "spread": ask - bid,
+                "source": "Swissquote spot (bid/ask middle)", "as_of": time.time()}
+    except Exception as exc:                          # noqa: BLE001
+        print("Swissquote spot failed:", type(exc).__name__)
+    r = requests.get(PRICE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
     r.raise_for_status()
-    p = r.json()[0]["spreadProfilePrices"][0]
-    return (float(p["bid"]) + float(p["ask"])) / 2
+    v = float(r.json().get("spot_usd_oz") or 0)
+    if v <= 0:
+        raise ValueError("no spot gold price")
+    return {"price": v, "bid": None, "ask": None, "spread": None, "source": "xaus.com spot (no bid/ask)",
+            "as_of": time.time()}
+
+
+def spot_gold():
+    """Spot XAUUSD per troy ounce (see spot_quote)."""
+    return spot_quote()["price"]
 
 
 def xau_basis():
@@ -286,7 +301,7 @@ def _live_tail(pts, interval):
     by_t = {c["t"]: c for c in tail}
     same = by_t.get(last["t"])
     if same:                                            # the futures candle still forming: finish it live
-        last.update(h=max(last["h"], same["h"]), l=min(last["l"], same["l"]), c=same["c"])
+        last.update(h=max(last["h"], same["h"]), l=min(last["l"], same["l"]), c=same["c"], src="fut+paxg")
     for c in tail:
         if c["t"] <= last["t"] or c["t"] > time.time():
             continue
@@ -294,9 +309,10 @@ def _live_tail(pts, interval):
         t = prev["t"] + sec
         while t < c["t"] and c["t"] - t <= 30 * sec:
             if history.in_session(t, sec, 18):
-                out.append({"t": t, "o": prev["c"], "h": prev["c"], "l": prev["c"], "c": prev["c"], "v": 0.0})
+                out.append({"t": t, "o": prev["c"], "h": prev["c"], "l": prev["c"], "c": prev["c"], "v": 0.0,
+                            "src": "fill"})          # no PAXG trade in this slot: a copy of the last price
             t += sec
-        out.append(dict(c))
+        out.append(dict(c, src="paxg"))
     return out
 
 
@@ -309,18 +325,92 @@ def get_xau_candles(interval, pages=1):
         return get_paxg_spot_candles("1d", max(2, pages))
     try:
         pts = xaus_chart(interval)
-        b = xau_futures_basis()
+        b = _recorded_basis(interval, pts)
+        if b is None:
+            b = xau_futures_basis()
         if b is None:
             raise ValueError("no spot/futures basis yet")
         moved = []
         for p in pts:
-            s = xau_shift(p["t"], b)
-            moved.append({"t": p["t"], "o": p["o"] + s, "h": p["h"] + s, "l": p["l"] + s, "c": p["c"] + s, "v": p["v"]})
+            s = _frozen_shift(interval, p["t"], b, closed=p["t"] + engine.TF_SEC[interval] <= time.time())
+            moved.append({"t": p["t"], "o": p["o"] + s, "h": p["h"] + s, "l": p["l"] + s, "c": p["c"] + s, "v": p["v"],
+                          "src": "fut"})
+        joined = _spot_join(moved, interval)
+        if joined is not None:
+            _note_source("XAUS futures→spot + Swissquote spot (live)")
+            return joined
         return _live_tail(moved, interval)
     except Exception as exc:
         print(f"xau {interval}: futures feed failed ({type(exc).__name__}: {exc}), using PAXG")
         _note_source(f"PAXG→spot (XAUS futures failed: {type(exc).__name__})")
         return get_paxg_spot_candles(interval, pages)
+
+
+# ---------------------------------------------------------------- no repainted history
+# Every 10 minutes xau_basis_curve() is measured again; applying the new curve to old candles moved the
+# whole chart by up to $12 (live audit: all 299 5m candles changed 3 times in 30 minutes) and flipped
+# signals computed on candles that had already closed. A closed futures candle keeps the shift it got
+# the first time it was served (until a restart).
+_shift_lock = threading.Lock()
+_shifts = {}                     # (interval, candle open time) -> shift in USD
+
+
+def _frozen_shift(interval, t, live, closed=True):
+    key = (interval, int(t))
+    with _shift_lock:
+        if key in _shifts:
+            return _shifts[key]
+    s = xau_shift(t, live)
+    if closed:
+        with _shift_lock:
+            _shifts[key] = s
+            if len(_shifts) > 20000:                 # keep the newest ~6 days of every timeframe
+                cut = time.time() - 6 * 86400
+                for k in [k for k in _shifts if k[1] < cut]:
+                    del _shifts[k]
+    return s
+
+
+_rec_basis = {"b": None, "t": 0.0, "n": 0}
+
+
+def _recorded_basis(interval, fut):
+    """Spot minus futures measured directly: recorded Swissquote spot closes against the closes of
+    the same closed futures candles (median, >= 3 candles); the 5m value is shared with the other
+    timeframes for 10 minutes. None until the recorder overlaps the futures feed."""
+    sec = engine.TF_SEC[interval]
+    since = spotrec.RECORDER.covered_since()
+    if since is not None and fut:
+        spot = {c["t"]: c for c in spotrec.RECORDER.candles(sec, -(-since // sec) * sec) if c["minutes"] * 60 >= sec}
+        diffs = sorted(spot[p["t"]]["c"] - p["c"] for p in fut[:-1] if p["t"] in spot)
+        if len(diffs) >= 3:
+            b = diffs[len(diffs) // 2]
+            if abs(b) < 0.03 * fut[-1]["c"]:
+                _rec_basis.update(b=b, t=time.time(), n=len(diffs))
+                return b
+    if _rec_basis["b"] is not None and time.time() - _rec_basis["t"] < 600:
+        return _rec_basis["b"]
+    return None
+
+
+def _spot_join(moved, interval, now=None):
+    """The newest candles from the recorded Swissquote spot minutes, when the recorder's unbroken
+    coverage reaches back to the newest futures candle (no hole between the two). The futures part
+    keeps its candles; from the first whole recorded candle on, every candle is real spot, and a
+    closed spot candle is never replaced by futures later. None while the recorder is warming up."""
+    if not moved:
+        return None
+    sec = engine.TF_SEC[interval]
+    since = spotrec.RECORDER.covered_since(now)
+    if since is None:
+        return None
+    start = -(-since // sec) * sec                  # first whole candle inside the coverage
+    if start > moved[-1]["t"]:
+        return None                                 # the recording does not reach the futures yet
+    spot = [c for c in spotrec.RECORDER.candles(sec, start) if c["t"] >= start]
+    if not spot:
+        return None
+    return [p for p in moved if p["t"] < start] + spot
 
 
 def get_paxg_spot_candles(interval, pages=1):
@@ -522,7 +612,10 @@ def _fetch_price(symbol):
         data = response.json()
         return {"price": float(data["price"]), "price_as_of": data.get("time")}
 
-    return {"price": round(spot_gold(), 2), "price_as_of": datetime.now(timezone.utc).isoformat()}
+    q = spot_quote()
+    return {"price": round(q["price"], 2), "bid": q["bid"], "ask": q["ask"],
+            "spread": None if q["spread"] is None else round(q["spread"], 2), "feed": q["source"],
+            "price_as_of": datetime.fromtimestamp(q["as_of"], timezone.utc).isoformat()}
 
 
 def ema(values, period):
@@ -618,62 +711,105 @@ def check_fresh(points, interval, symbol, now=None):
     return age
 
 
+def _rule(closes):
+    """The /analyze rule on a list of closes (the newest last): BUY if EMA20 > EMA50, MACD above its
+    signal line and 50 < RSI < 70; SELL mirrored with 30 < RSI < 50; else WAIT, with the reasons."""
+    ema20 = ema(closes, 20)
+    ema50 = ema(closes, 50)
+    macd_line = [fast - slow for fast, slow in zip(ema(closes, 12), ema(closes, 26))]
+    signal_line = ema(macd_line, 9)
+    r = rsi(closes)
+    e20, e50, m, sg = ema20[-1], ema50[-1], macd_line[-1], signal_line[-1]
+    if e20 > e50 and m > sg and 50 < r < 70:
+        sig = "BUY"
+    elif e20 < e50 and m < sg and 30 < r < 50:
+        sig = "SELL"
+    else:
+        sig = "WAIT"
+    why = []
+    if sig == "WAIT":
+        if e20 == e50:
+            why.append({"code": "trend_flat", "text": "EMA20 = EMA50: чиглэл алга"})
+        elif e20 > e50:
+            if m <= sg:
+                why.append({"code": "macd_against", "text": "EMA20 > EMA50 (өсөх) боловч MACD signal-аас доор"})
+            if r >= 70:
+                why.append({"code": "rsi_overbought", "text": f"RSI {r:.1f} ≥ 70: дүрэм хэт өссөн үед BUY өгдөггүй"})
+            elif r <= 50:
+                why.append({"code": "rsi_weak", "text": f"RSI {r:.1f} ≤ 50: өсөлтийг дэмжихгүй"})
+        else:
+            if m >= sg:
+                why.append({"code": "macd_against", "text": "EMA20 < EMA50 (буурах) боловч MACD signal-аас дээр"})
+            if r <= 30:
+                why.append({"code": "rsi_oversold", "text": f"RSI {r:.1f} ≤ 30: дүрэм хэт унасан үед SELL өгдөггүй"})
+            elif r >= 50:
+                why.append({"code": "rsi_weak", "text": f"RSI {r:.1f} ≥ 50: уналтыг дэмжихгүй"})
+    return sig, why, {"RSI": r, "EMA20": e20, "EMA50": e50, "MACD": m, "MACD_signal": sg}
+
+
 def analyze_timeframe(interval, points=None, symbol="xau", now=None):
+    """The rule on two readings of the same candles:
+    signal            on all candles, the forming one included (what the site has always shown; it can
+                      change until the candle closes: "provisional")
+    confirmed_signal  on closed candles only (fixed once the candle closed)
+    signal_state      "confirmed" when the two agree, else "provisional"."""
     if points is None:
         points = get_candles(interval, symbol)
     points = _clean_points(points)                 # non-numbers / non-finite prices are dropped
+    now = time.time() if now is None else now
     age = check_fresh(points, interval, symbol, now)
     closes = [float(p["c"]) for p in points]
     dp = 5 if symbol == "eur" else 2               # price decimals
+    sec = engine.TF_SEC[interval]
 
-    ema20 = ema(closes, 20)
-    ema50 = ema(closes, 50)
-
-    macd_line = [
-        fast - slow
-        for fast, slow in zip(
-            ema(closes, 12),
-            ema(closes, 26)
-        )
-    ]
-
-    signal_line = ema(macd_line, 9)
-
-    current_rsi = rsi(closes)
-    current_macd = macd_line[-1]
-    current_signal = signal_line[-1]
-
-    if (
-        ema20[-1] > ema50[-1]
-        and current_macd > current_signal
-        and 50 < current_rsi < 70
-    ):
-        signal = "BUY"
-
-    elif (
-        ema20[-1] < ema50[-1]
-        and current_macd < current_signal
-        and 30 < current_rsi < 50
-    ):
-        signal = "SELL"
-
+    signal, why, ind = _rule(closes)
+    closed = [float(p["c"]) for p in points if int(p["t"]) + sec <= now]
+    if len(closed) >= MIN_ANALYZE_CANDLES - 1:
+        confirmed, why_c, _ = _rule(closed)
+        confirmed_at = int(points[len(closed) - 1]["t"]) + sec
     else:
-        signal = "WAIT"
+        confirmed, why_c, confirmed_at = None, [], None
+    sources = sorted({p.get("src") for p in points[-12:] if p.get("src")})
 
     return {
         "timeframe": interval,
         "price": round(closes[-1], dp),
         "signal": signal,
+        "confirmed_signal": confirmed,
+        "signal_state": "confirmed" if confirmed == signal else "provisional",
+        "confirmed_at": confirmed_at,
+        "wait_reason": why,
         "data": {"status": "ok", "last_candle": int(points[-1]["t"]), "age_sec": age,
-                 "limit_sec": engine.TF_SEC[interval] + FEED_SLACK.get(symbol, 300), "candles": len(points)},
+                 "limit_sec": sec + FEED_SLACK.get(symbol, 300), "candles": len(points),
+                 "recent_candle_sources": sources},
         "indicators": {
-            "RSI": round(current_rsi, 2),
-            "EMA20": round(ema20[-1], dp),
-            "EMA50": round(ema50[-1], dp),
-            "MACD": round(current_macd, dp + 2),
-            "MACD_signal": round(current_signal, dp + 2)
+            "RSI": round(ind["RSI"], 2),
+            "EMA20": round(ind["EMA20"], dp),
+            "EMA50": round(ind["EMA50"], dp),
+            "MACD": round(ind["MACD"], dp + 2),
+            "MACD_signal": round(ind["MACD_signal"], dp + 2)
         }
     }
+
+
+def combine(signals):
+    """The overall rule: BUY if 2+ timeframes say BUY and none SELL; SELL mirrored; else WAIT."""
+    if signals.count("BUY") >= 2 and "SELL" not in signals:
+        return "BUY"
+    if signals.count("SELL") >= 2 and "BUY" not in signals:
+        return "SELL"
+    return "WAIT"
+
+
+def wait_summary(results):
+    """Why the overall answer is WAIT, timeframe by timeframe, in one line."""
+    parts = []
+    for tf in ANALYZE_TFS:
+        r = results.get(tf) or {}
+        sig = r.get("signal")
+        why = "; ".join(w["text"] for w in r.get("wait_reason") or [])
+        parts.append(f"{engine.TF_LABEL.get(tf, tf)} {sig}" + (f" ({why})" if why else ""))
+    return " · ".join(parts)
 
 
 @app.get("/")
@@ -754,7 +890,8 @@ def price(symbol: str = "xau"):
             "symbol": SYMBOLS[symbol]["name"],
             "price": data["price"],
             "currency": "USD",
-            "source": SYMBOLS[symbol]["source"],
+            "source": data.get("feed") or SYMBOLS[symbol]["source"],
+            "bid": data.get("bid"), "ask": data.get("ask"), "spread": data.get("spread"),
             "price_as_of": data["price_as_of"],
             "age_sec": age,                             # > a minute: the source is down, this is the last price
             "stale": age > 60,
@@ -831,6 +968,13 @@ def _unavailable_reason(exc):
 def analyze(request: Request, symbol: str = "xau"):
     plan = require_plan(request)
     symbol = check_symbol(symbol)
+    out = analyze_core(symbol)
+    out["plan"] = plan["plan"]
+    return out
+
+
+def analyze_core(symbol):
+    """The /analyze answer without the plan check (also written to the decision log)."""
     results = {}
     closed = market_closed(symbol)
 
@@ -867,29 +1011,32 @@ def analyze(request: Request, symbol: str = "xau"):
         reason = ("Өгөгдөл хуучирсан эсвэл ирээгүй (" + ", ".join(missing) +
                   "): BUY/SELL гаргахгүй. Эх сурвалж сэргэхэд автоматаар шинэчлэгдэнэ.")
 
-    elif signals.count("BUY") >= 2 and "SELL" not in signals:
-        overall = "BUY"
-        reason = "Олон timeframe өсөх чиглэлийг дэмжиж байна."
-
-    elif signals.count("SELL") >= 2 and "BUY" not in signals:
-        overall = "SELL"
-        reason = "Олон timeframe буурах чиглэлийг дэмжиж байна."
-
     else:
-        overall = "WAIT"
-        reason = "Timeframe-үүдийн дохио зөрүүтэй байна."
+        overall = combine(signals)
+        if overall == "BUY":
+            reason = "Олон timeframe өсөх чиглэлийг дэмжиж байна."
+        elif overall == "SELL":
+            reason = "Олон timeframe буурах чиглэлийг дэмжиж байна."
+        else:
+            reason = "WAIT: " + wait_summary(results)
     if not closed and not missing:
         data_status = "ok"
+    confirmed = [results[tf].get("confirmed_signal") for tf in ANALYZE_TFS]
+    overall_confirmed = combine(confirmed) if overall in ("BUY", "SELL", "WAIT") and None not in confirmed else None
+    if closed:
+        overall_confirmed = "WAIT" if overall_confirmed else None
 
     return {
         "symbol": SYMBOLS[symbol]["name"],
         "overall_signal": overall,
+        "overall_confirmed": overall_confirmed,
+        "overall_state": None if overall_confirmed is None else
+                         ("confirmed" if overall_confirmed == overall else "provisional"),
         "data_status": data_status,
         "timeframes": results,
         "reason": reason,
         "data_source": SYMBOLS[symbol]["source"],
         "confidence": None,
-        "plan": plan["plan"]
     }
 def get_atr(points, period=14):
     if len(points) < period + 1:
@@ -1694,8 +1841,104 @@ def _start_audit():
         threading.Thread(target=audit.ensure_indexes, daemon=True).start()
 
 
+# ---------------------------------------------------------------- decision log and missed moves
+_missed_mem = []                    # newest cases when MongoDB is not configured
+_missed_seen = set()
+
+
+def _log_coll(name):
+    return push.db(name) if accounts.configured() else None
+
+
+def decision_log_once(now=None):
+    """Write the current gold /analyze answer to the decision log (opportunity.py)."""
+    now = time.time() if now is None else now
+    if market_closed("xau", now):
+        return None
+    res = analyze_core("xau")
+    entry = opportunity.log_entry(now, res)
+    try:
+        entry["price"] = round(get_price("xau")["price"], 2)
+    except Exception:                                 # noqa: BLE001 - the log works without it
+        entry["price"] = None
+    opportunity.remember(entry, _log_coll("analyze_log"))
+    return entry
+
+
+def detect_missed_once(now=None):
+    """Find finished 5m moves of >= 2 x ATR(1H) and store how the overall signal handled each."""
+    now = time.time() if now is None else now
+    p5 = get_candles("5m", "xau")
+    h1 = get_candles("1h", "xau")
+    coll = _log_coll("missed_moves")
+    new = []
+    for mv in opportunity.moves(p5[-300:], h1):
+        key = f"xau_{mv['t0']}_{mv['t1']}"
+        if key in _missed_seen or mv["t1"] < now - 6 * 3600:
+            continue
+        log = opportunity.entries(mv["t0"] - 3600, mv["t1"] + 60, _log_coll("analyze_log"))
+        if not log:
+            continue                                   # the log did not run then: nothing to judge
+        status, why, snap = opportunity.classify(mv, log, news=news_near(mv["t0"], 30), p5=p5)
+        doc = {"_id": key, "symbol": "xau", **mv, "status": status, "reason": why, "at_25pct": snap,
+               "candles_5m": [p for p in p5 if mv["t0"] - 3600 <= p["t"] + 300 <= mv["t1"]],
+               "found": int(now)}
+        _missed_seen.add(key)
+        if coll is not None:
+            try:
+                coll.update_one({"_id": key}, {"$set": doc}, upsert=True)
+            except Exception as exc:                    # noqa: BLE001
+                print("missed_moves write failed:", type(exc).__name__)
+        _missed_mem.append(doc)
+        del _missed_mem[:-200]
+        new.append(doc)
+    return new
+
+
+def _start_decision_log():
+    def loop():
+        k = 0
+        while True:
+            time.sleep(60)
+            try:
+                decision_log_once()
+                k += 1
+                if k % 5 == 0:
+                    detect_missed_once()
+            except Exception as exc:                    # noqa: BLE001
+                print("decision log:", type(exc).__name__)
+
+    threading.Thread(target=loop, name="decision-log", daemon=True).start()
+
+
+@app.get("/admin/missed-moves")
+def admin_missed_moves(request: Request, limit: int = 100):
+    """Moves of >= 2 x ATR(1H) the overall signal missed or caught late, with the reason and the
+    indicator values at 25% of the move; and the counts by result and reason."""
+    require_admin(request)
+    limit = max(1, min(int(limit), 500))
+    coll = _log_coll("missed_moves")
+    docs = None
+    if coll is not None:
+        try:
+            docs = list(coll.find({}).sort("t0", -1).limit(limit))
+        except Exception as exc:                        # noqa: BLE001
+            print("missed_moves read failed:", type(exc).__name__)
+    if docs is None:
+        docs = sorted(_missed_mem, key=lambda d: -d["t0"])[:limit]
+    counts = {}
+    for d in docs:
+        counts.setdefault(d["status"], {}).setdefault(d.get("reason") or "-", 0)
+        counts[d["status"]][d.get("reason") or "-"] += 1
+    return {"cases": docs, "counts": counts,
+            "definition": "5m moves >= 2 x ATR(14, 1H) within 8 h; early = overall signal the move's way before half of it"}
+
+
 @app.on_event("startup")
 def _start_push():
+    spotrec.RECORDER.closed = lambda now: market_closed("xau", now)
+    spotrec.RECORDER.start()
+    _start_decision_log()
     push.start(signals_for_push)
     warroom.configure(market_signals=market_signals, get_price=get_price, get_news=get_news,
                       push_send=lambda payload: push.broadcast(payload, 1.0))

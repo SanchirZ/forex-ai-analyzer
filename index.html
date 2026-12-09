@@ -834,6 +834,9 @@ function renderOverview(state,data,msg){
     overall=["BUY","SELL","WAIT","DATA UNAVAILABLE"].includes(data.overall_signal)?data.overall_signal:"DATA UNAVAILABLE";
     sigs=["5m","15m","1h"].map(k=>{const s=tf[k]&&tf[k].signal;return ["BUY","SELL","WAIT"].includes(s)?s:"UNAVAILABLE";});
     reason=data.reason||"";
+    if(data.overall_state==="provisional"&&data.overall_confirmed)
+      reason+=` · Урьдчилсан: лаа хаагдаагүй тул өөрчлөгдөж болно (хаагдсан лаагаар: ${data.overall_confirmed})`;
+    else if(data.overall_state==="confirmed")reason+=" · Баталгаатай: хаагдсан лаагаар ч мөн адил";
   }else if(state==="unavailable"){
     overall="DATA UNAVAILABLE";reason=msg||"Анализ ачаалсангүй.";
   }
@@ -866,7 +869,10 @@ function renderDataStatus(tfs){
       if(d.refresh_error)n+=` · шинэчлэлт амжилтгүй (${d.refresh_error}), ${mins(d.copy_age_sec)}-ийн өмнөх хуулбар`;
       notes.push(n);
     }
-    else if(d.status==="ok")txt=Number.isFinite(d.age_sec)&&d.age_sec>0?`шинэ · ${mins(d.age_sec)}`:"шинэ";
+    else if(d.status==="ok"){
+      txt=Number.isFinite(d.age_sec)&&d.age_sec>0?`шинэ · ${mins(d.age_sec)}`:"шинэ";
+      if(r.signal_state==="provisional")txt+=" · урьдчилсан";
+    }
     el.textContent=txt;el.className="tf-st"+(bad?" bad":"");
     el.title=d.source?`Эх сурвалж: ${d.source}`+(Number.isFinite(d.candles)?` · ${d.candles} лаа`:""):"";
   }
@@ -1783,7 +1789,10 @@ const WS={sock:null,retry:0,last:0,timer:null,alive:false};
 function wsStart(){
   wsStop();
   const sym=S.symbol;
-  if(sym==="xau"&&!goldMarketOpen())return;
+  // Gold: no token ticks. The live price is Swissquote spot from /price (polled every 3 s), the same
+  // instrument as the chart's newest candles; PAXG (a token, quoted in USDT on Binance) is no longer
+  // mixed into the price or the forming candle.
+  if(sym==="xau")return;
   // EUR: Kraken EUR/USD best bid/ask (the same market as its candles). BTC: Coinbase trades. Gold: PAXG best bid/ask from Binance (several updates a second),
   // Kraken as the backup feed.
   const feeds={
@@ -1901,9 +1910,13 @@ async function loadChart(attempt=0){
   }
 }
 
-function priceTime(d){                                  // the price's time, and a warning when it is old
+function priceTime(d){                                  // the price's time, its source and age, and a warning when it is old
   const t=d.price_as_of?new Date(d.price_as_of).toLocaleTimeString():"—";
-  return d.stale?`${t} · хуучирсан (${Math.round((d.age_sec||0)/60)} мин)`:t;
+  const src=String(d.source||"").startsWith("Swissquote")?"Swissquote spot":String(d.source||"").startsWith("xaus")?"xaus.com":(d.source||"");
+  const sp=Number.isFinite(d.spread)?` · spread ${fmt(d.spread)}`:"";
+  const el=$("price-time");
+  if(el)el.title=`Эх сурвалж: ${d.source||"?"}`+(Number.isFinite(d.bid)?` · bid ${fmt(d.bid)} / ask ${fmt(d.ask)}`:"")+` · ${Math.round(d.age_sec||0)} сек`;
+  return d.stale?`${t} · хуучирсан (${Math.round((d.age_sec||0)/60)} мин) · ${src}`:`${t} · ${src}${sp}`;
 }
 function liveStatus(){
   if(S.symbol==="xau"&&!goldMarketOpen())setStatus("closed","Зах хаалттай");
