@@ -17,7 +17,7 @@ concurrency:
 jobs:
   pytest:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -28,4 +28,18 @@ jobs:
 
       - run: pip install -r requirements.txt -r requirements-dev.txt
 
-      - run: python -m pytest -q
+      # the browser check (tests/test_overview_ui.py) needs Node + Playwright + Chromium; without
+      # them it is skipped, so they are installed here and the run fails if anything is skipped
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+
+      - run: python -m pytest -q -rs -p no:cacheprovider | tee pytest.log; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+
+      - name: No skipped tests
+        shell: bash
+        run: |
+          if grep -qE '[0-9]+ skipped' pytest.log; then grep -E '^SKIPPED' pytest.log; echo "a test was skipped"; exit 1; fi

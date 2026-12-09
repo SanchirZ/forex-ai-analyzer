@@ -167,3 +167,80 @@ def test_page_hides_sales_and_signals_in_demo():
     assert "if(demoView())return;" in PAGE                             # journal not fetched for visitors
     assert '(v==="history"&&demoView())' in PAGE
     assert "const DEMO={on:true" in PAGE                               # nothing for sale until the server answers
+
+
+# ---------------------------------------------------------------- every route, every way in
+# Routes a visitor may still use in the demo; everything else must refuse a visitor and an old
+# user session (no 2xx), whatever the method, headers or parameters.
+PUBLIC_ROUTES = {"/", "/health", "/news", "/price", "/candles", "/plans", "/push/key", "/push/unsubscribe",
+                 "/push/status", "/auth/login", "/auth/forgot", "/auth/reset", "/cron/push"}
+
+
+def _routes(api):
+    for r in api.main.app.routes:
+        for m in sorted(getattr(r, "methods", None) or ()):
+            if m in ("GET", "POST") and r.path not in PUBLIC_ROUTES:
+                yield m, r.path
+
+
+def test_every_private_route_refuses_visitors_and_old_sessions(api, site, monkeypatch):
+    import datastore
+    monkeypatch.setattr(datastore, "_fetch", lambda path: {"signals": [{"entry": 1, "sl": 0.5}]})
+    datastore.clear()
+    lock(monkeypatch)
+    routes = list(_routes(api))
+    assert len(routes) > 30 and ("GET", "/journal") in routes and ("GET", "/rules") in routes
+    ways = {"visitor": {}, "old user session": h(site["user"]),
+            "old access code": {"X-Access-Code": "AAAAA-BBBBB-CCCCC-DDDDD"},
+            "query token": {}}
+    for way, headers in ways.items():
+        for method, path in routes:
+            params = {"token": site["user"], "key": "x"} if way == "query token" else None
+            r = api.client.request(method, path, headers=headers, params=params, json={})
+            assert r.status_code >= 400, f"{way}: {method} {path} -> {r.status_code}"
+            assert '"entry"' not in r.text and '"sl"' not in r.text, f"{way}: {method} {path} leaked levels"
+
+
+def test_journal_rules_status_for_admins_only(api, site, monkeypatch):
+    import datastore
+    import rules_text
+    monkeypatch.setattr(datastore, "_fetch", lambda path: {"path": path})
+    datastore.clear()
+    lock(monkeypatch)
+    for path in ("/journal", "/rules", "/admin/status"):
+        assert api.client.get(path).status_code == 401, path
+        assert api.client.get(path, headers=h(site["user"])).status_code == 403, path
+        assert api.client.get(path, headers=h(site["admin"])).status_code == 200, path
+    assert api.client.get("/journal", headers=h(site["admin"])).json() == {"path": "journal.json"}
+    assert api.client.get("/admin/status", headers=h(site["admin"])).json() == {"path": "admin/status.json"}
+    assert api.client.get("/rules", headers=h(site["admin"])).json()["html"] == rules_text.RULES_HTML
+    # open site: journal and rules public again (as before the lockdown); the staff report stays admin-only
+    lock(monkeypatch, on=True)
+    assert api.client.get("/journal").status_code == 200 and api.client.get("/rules").status_code == 200
+    assert api.client.get("/admin/status").status_code == 401
+
+
+def test_journal_missing_and_source_down(api, site, monkeypatch):
+    import datastore
+    lock(monkeypatch)
+
+    def missing(path):
+        raise datastore.Missing(path)
+    monkeypatch.setattr(datastore, "_fetch", missing)
+    datastore.clear()
+    assert api.client.get("/journal", headers=h(site["admin"])).status_code == 404
+
+    def down(path):
+        raise OSError("boom https://secret.example/token=abc")
+    monkeypatch.setattr(datastore, "_fetch", down)
+    r = api.client.get("/journal", headers=h(site["admin"]))
+    assert r.status_code == 502 and "secret" not in r.text
+
+
+def test_page_source_has_no_strategy_or_public_data_urls():
+    import rules_text
+    for needle in ("RSI(2)", "ADX", "raw.githubusercontent", "data/journal.json", "admin/status.json",
+                   "Stop нь spread-ийн", "2 ATR", "TP1</b> (0.75R)"):
+        assert needle not in PAGE, needle
+    assert "RSI(2)" in rules_text.RULES_HTML and 'id="rules-out"' in PAGE
+    assert "fetch(`${API}/rules`" in PAGE and "fetch(`${API}/journal`" in PAGE and "fetch(`${API}/admin/status`" in PAGE
