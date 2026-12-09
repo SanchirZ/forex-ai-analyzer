@@ -49,6 +49,32 @@ CACHE_TTL = {"1m": 15, "5m": 30, "15m": 60, "30m": 60, "1h": 120, "4h": 300, "1d
 _candle_cache = {}
 _price_cache = {}
 _backoff = {}          # symbol -> time until which we do not call the source
+# What the cached copy of each (symbol, interval, pages) is: which feed it came from, when it was
+# fetched, and the last refresh error (when get_candles serves an older copy after a failure).
+# /analyze reports it per timeframe so a stale 5m can be traced to its source. No secrets here:
+# only feed names and exception class names.
+_feed_meta = {}
+_src_note = threading.local()
+
+
+def _note_source(text):
+    """Set by the gold feed (get_xau_candles / _live_tail) for the fetch running in this thread."""
+    _src_note.text = text
+
+
+def feed_info(symbol, interval, pages=1, now=None):
+    """Where the candles get_candles serves for this key came from, and how old that copy is."""
+    now = time.time() if now is None else now
+    key = (symbol, interval, pages)
+    with _cache_lock:
+        meta = dict(_feed_meta.get(key) or {})
+        hit = _candle_cache.get(key)
+    out = {"source": meta.get("source") or SYMBOLS.get(symbol, {}).get("source")}
+    if hit:
+        out["copy_age_sec"] = max(0, int(now - hit[0]))
+    if meta.get("error") and meta.get("error_at", 0) >= (hit[0] if hit else 0):
+        out["refresh_error"] = meta["error"]          # the newest refresh failed: older copy served
+    return out
 _cache_lock = threading.Lock()
 PRICE_TTL = {"xau": 5, "btc": 2, "eur": 3}
 _key_locks = {}
@@ -142,7 +168,9 @@ def xau_basis():
         print("xau basis out of range:", ratio)
     except Exception as exc:
         print("xau basis failed:", type(exc).__name__, exc)
-    return k or 1.0
+    if not k:                                        # never measured: no made-up 1.0, PAXG is not spot
+        raise ValueError("no spot/PAXG ratio measured yet")
+    return k
 
 
 def xaus_chart(interval):
@@ -245,9 +273,12 @@ def _live_tail(pts, interval):
         tail = get_paxg_spot_candles(interval, 1)
     except Exception as exc:
         print(f"xau {interval}: live tail failed: {type(exc).__name__}: {exc}")
+        _note_source(f"XAUS futures→spot; PAXG live tail failed ({type(exc).__name__})")
         return pts
     if not pts or not tail:
+        _note_source("XAUS futures→spot; PAXG live tail empty")
         return pts
+    _note_source("XAUS futures→spot + PAXG live tail")
     sec = {"1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}[interval]
     out = [dict(p) for p in pts]
     last = out[-1]
@@ -273,6 +304,7 @@ def get_xau_candles(interval, pages=1):
     spot - future of their own hour (xau_shift); if those are unavailable, PAXG candles scaled to
     spot. Daily candles: PAXG at spot (a year of futures spans six contract rolls)."""
     if interval == "1d":
+        _note_source("PAXG→spot")
         return get_paxg_spot_candles("1d", max(2, pages))
     try:
         pts = xaus_chart(interval)
@@ -286,6 +318,7 @@ def get_xau_candles(interval, pages=1):
         return _live_tail(moved, interval)
     except Exception as exc:
         print(f"xau {interval}: futures feed failed ({type(exc).__name__}: {exc}), using PAXG")
+        _note_source(f"PAXG→spot (XAUS futures failed: {type(exc).__name__})")
         return get_paxg_spot_candles(interval, pages)
 
 
@@ -408,16 +441,22 @@ def get_candles(interval="5m", symbol="xau", pages=1):
             again = _candle_cache.get(key)
             if again and time.time() - again[0] < CACHE_TTL[interval]:
                 return [dict(p) for p in again[1]]
+        _src_note.text = None
         try:
             points = _fetch_candles(interval, symbol, pages)
         except Exception as exc:
             if "429" in str(exc):
                 _backoff[symbol] = time.time() + 90  # the source asked us to slow down
+            with _cache_lock:
+                _feed_meta.setdefault(key, {}).update(error=type(exc).__name__, error_at=time.time())
             if hit and now - hit[0] < 3600:          # serve the last good candles
+                print(f"candles {symbol} {interval}: refresh failed ({type(exc).__name__}), "
+                      f"serving the copy from {int(now - hit[0])}s ago")
                 return [dict(p) for p in hit[1]]
             raise
         with _cache_lock:
             _candle_cache[key] = (time.time(), points)
+            _feed_meta[key] = {"source": getattr(_src_note, "text", None)}
         return [dict(p) for p in points]
     finally:
         lock.release()
@@ -538,6 +577,10 @@ FEED_SLACK = {"xau": 900, "eur": 300, "btc": 300}   # gold futures arrive ~10 mi
 class StaleData(ValueError):
     """The newest candle is too old (or there are too few) to analyse."""
 
+    def __init__(self, msg, **data):
+        super().__init__(msg)
+        self.data = data                           # last_candle, age_sec, limit_sec, candles
+
 
 def market_closed(symbol, now=None):
     """Gold and EUR/USD: the weekend (history._closed); gold also its daily 17:00-18:00 New York
@@ -562,12 +605,15 @@ def candle_age(points, interval, now=None):
 
 def check_fresh(points, interval, symbol, now=None):
     """Raise StaleData unless there are enough candles and the newest is recent."""
-    if len(points) < MIN_ANALYZE_CANDLES:
-        raise StaleData(f"only {len(points)} candles")
-    age = candle_age(points, interval, now)
     limit = engine.TF_SEC[interval] + FEED_SLACK.get(symbol, 300)
+    if len(points) < MIN_ANALYZE_CANDLES:
+        last = {"last_candle": int(points[-1]["t"]), "age_sec": candle_age(points, interval, now)} if points else {}
+        raise StaleData(f"only {len(points)} candles (needs {MIN_ANALYZE_CANDLES})",
+                        candles=len(points), limit_sec=limit, **last)
+    age = candle_age(points, interval, now)
     if age > limit:
-        raise StaleData(f"newest {interval} candle is {age // 60} min old")
+        raise StaleData(f"newest {interval} candle is {age // 60} min old (limit {limit // 60} min)",
+                        last_candle=int(points[-1]["t"]), age_sec=age, limit_sec=limit, candles=len(points))
     return age
 
 
@@ -617,7 +663,8 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
         "timeframe": interval,
         "price": round(closes[-1], dp),
         "signal": signal,
-        "data": {"last_candle": int(points[-1]["t"]), "age_sec": age, "candles": len(points)},
+        "data": {"status": "ok", "last_candle": int(points[-1]["t"]), "age_sec": age,
+                 "limit_sec": engine.TF_SEC[interval] + FEED_SLACK.get(symbol, 300), "candles": len(points)},
         "indicators": {
             "RSI": round(current_rsi, 2),
             "EMA20": round(ema20[-1], dp),
@@ -766,6 +813,19 @@ def candles(request: Request, interval: str = "5m", symbol: str = "xau", limit: 
         )
 
 
+def _unavailable_reason(exc):
+    """A short, safe reason for a feed failure: our own messages, else only the exception class
+    (request errors can carry URLs and headers, which are not shown to users)."""
+    text = str(exc)
+    for known in ("source is rate-limiting", "candles are being fetched", "no spot/PAXG ratio",
+                  "XAUS chart unavailable", "Unsupported timeframe"):
+        if known in text:
+            return known if known != "XAUS chart unavailable" else "XAUS futures feed unavailable"
+    if isinstance(exc, requests.Timeout):
+        return f"source timeout ({type(exc).__name__})"
+    return f"source error ({type(exc).__name__})"
+
+
 @app.get("/analyze")
 def analyze(request: Request, symbol: str = "xau"):
     plan = require_plan(request)
@@ -776,12 +836,17 @@ def analyze(request: Request, symbol: str = "xau"):
     for interval in ANALYZE_TFS:
         try:
             results[interval] = analyze_timeframe(interval, symbol=symbol)
+            results[interval]["data"].update(feed_info(symbol, interval))
         except StaleData as exc:
-            print(f"analyze {symbol} {interval}: stale data ({exc})")
-            results[interval] = {"signal": "UNAVAILABLE", "error": "Data stale"}
+            feed = feed_info(symbol, interval)
+            print(f"analyze {symbol} {interval}: stale data ({exc}); source {feed}")
+            results[interval] = {"signal": "UNAVAILABLE", "error": "Data stale",
+                                 "data": {"status": "stale", "reason": str(exc), **exc.data, **feed}}
         except Exception as exc:
-            print(f"analyze {symbol} {interval}: {type(exc).__name__}")
-            results[interval] = {"signal": "UNAVAILABLE", "error": "Data unavailable"}
+            feed = feed_info(symbol, interval)
+            print(f"analyze {symbol} {interval}: {type(exc).__name__}; source {feed}")
+            results[interval] = {"signal": "UNAVAILABLE", "error": "Data unavailable",
+                                 "data": {"status": "unavailable", "reason": _unavailable_reason(exc), **feed}}
 
     signals = [results[tf]["signal"] for tf in ANALYZE_TFS]
     missing = [tf for tf in ANALYZE_TFS if signals[ANALYZE_TFS.index(tf)] == "UNAVAILABLE"]
@@ -790,6 +855,7 @@ def analyze(request: Request, symbol: str = "xau"):
         for r in results.values():                 # last week's candles are no setup
             if r["signal"] in ("BUY", "SELL"):
                 r["signal"] = "WAIT"
+            r.setdefault("data", {})["market_closed"] = True
         signals = [results[tf]["signal"] for tf in ANALYZE_TFS]
         overall = "WAIT"
         data_status = "market_closed"

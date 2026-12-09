@@ -151,7 +151,10 @@ def test_analyze_one_stale_timeframe_gives_no_signal(api, premium, monkeypatch):
     _feed(monkeypatch, lambda tf: candles(UP, tf, gap=3 * 3600 if tf == "15m" else 0))
     d = api.client.get("/analyze", headers=premium).json()
     assert d["overall_signal"] == "DATA UNAVAILABLE" and d["data_status"] == "unavailable"
-    assert d["timeframes"]["15m"] == {"signal": "UNAVAILABLE", "error": "Data stale"}
+    t15 = d["timeframes"]["15m"]
+    assert t15["signal"] == "UNAVAILABLE" and t15["error"] == "Data stale"
+    assert t15["data"]["status"] == "stale" and t15["data"]["age_sec"] > t15["data"]["limit_sec"]
+    assert "price" not in t15 and "indicators" not in t15        # nothing computed from old candles
     assert "15m" in d["reason"]
 
 
