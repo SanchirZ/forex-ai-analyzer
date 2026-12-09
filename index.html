@@ -28,7 +28,7 @@ html,body{margin:0;background:var(--bg)}
 body{color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 button{font-family:inherit}
 .mono{font-family:var(--mono)}
-.BUY,.pos{color:var(--green)}.SELL,.neg{color:var(--red)}.WAIT,.UNAVAILABLE{color:var(--wait)}
+.BUY,.pos{color:var(--green)}.SELL,.neg{color:var(--red)}.WAIT{color:var(--wait)}.UNAVAILABLE{color:var(--muted,#8a8f98)}
 .note{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
 .sub{font-size:11px;color:var(--muted)}
 
@@ -102,6 +102,7 @@ h2{margin:0;font-size:12px;font-weight:600;color:var(--text2);text-transform:upp
 .signal-card{border-top:3px solid var(--wait)}
 .signal-card.BUY{border-top-color:var(--green)}.signal-card.SELL{border-top-color:var(--red)}
 .big-signal{display:flex;align-items:center;gap:8px;font-size:34px;font-weight:800;line-height:1;letter-spacing:.02em}
+.big-signal.UNAVAILABLE{font-size:22px;letter-spacing:0}
 .agree-n{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .bars{display:flex;gap:4px;margin:14px 0 12px}
 .bars span{flex:1;height:4px;border-radius:2px;background:var(--line)}
@@ -111,6 +112,10 @@ h2{margin:0;font-size:12px;font-weight:600;color:var(--text2);text-transform:upp
 .tf{background:var(--inner);border:1px solid var(--line);border-radius:6px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tf span{font-size:11px;color:var(--muted)}
 .tf strong{font-size:13px;font-weight:700}
+.tf-st{font-style:normal;font-size:10px;color:var(--muted);text-align:center;line-height:1.3}
+.tf-st.bad{color:var(--red)}
+.tf-detail{margin:6px 0 0;font-size:11px;color:var(--muted);line-height:1.5}
+.tf-detail:empty{display:none}
 .mtf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:12px}
 .mtf .lbl{font-size:11px;color:var(--muted);margin-right:2px}
 .mtf b{font:600 11px var(--mono);padding:3px 6px;border-radius:4px;background:var(--inner);color:var(--text2)}
@@ -356,6 +361,78 @@ details.lesson.done .l-num{background:var(--accent);border-color:var(--accent);c
 .h-res{text-align:right}.h-res b{display:block;font:700 14px var(--mono);color:var(--text2)}
 .chips select{min-height:36px;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 12px Inter,sans-serif;padding:0 8px}
 @media(max-width:760px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{padding:12px 10px}.kpi b{font-size:16px}.kpi span{font-size:10px}.kpi em{font-size:11px}.kpi.big{grid-column:1/-1}.kpi.big b{font-size:24px}}
+
+/* ---------- AI War Room ---------- */
+.wr-entry{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:0 0 16px;padding:16px 18px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--gold-line);background:radial-gradient(120% 140% at 0% 0%,rgba(212,165,55,.18),rgba(20,20,23,.9) 60%);color:var(--text)}
+.wr-entry b{display:block;letter-spacing:.12em;color:var(--gold-text);font-size:15px}.wr-entry small{color:var(--text2);font-size:12px}
+.wr-entry>span:last-child{margin-left:auto;color:var(--gold-text);font-size:20px}
+.wr-entry-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold-line);color:var(--gold-text);font-size:20px;flex:none}
+.wr{max-width:1280px}
+.wr-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 12px}
+.wr-head-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.wr-cmd-btn{width:auto;min-height:36px;padding:0 14px}
+.wr-kicker{font:700 11px var(--mono);letter-spacing:.18em;color:var(--muted)}
+.wr-head h1{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:.14em;color:#fff}
+.wr-live{display:flex;align-items:center;gap:8px;font:700 11px var(--mono);letter-spacing:.08em;color:var(--muted);padding:6px 10px;border:1px solid var(--line);border-radius:999px}
+.wr-live i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.wr-live.on{color:var(--green);border-color:rgba(8,153,129,.5)}.wr-live.on i{background:var(--green);box-shadow:0 0 0 0 rgba(8,153,129,.6);animation:wrpulse 1.6s infinite}
+.wr-live.err{color:var(--red);border-color:rgba(242,54,69,.45)}.wr-live.err i{background:var(--red)}
+@keyframes wrpulse{70%{box-shadow:0 0 0 8px rgba(8,153,129,0)}100%{box-shadow:0 0 0 0 rgba(8,153,129,0)}}
+.wr-subnav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px;scrollbar-width:none}
+.wr-subnav button{flex:none;min-height:40px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 13px Inter,sans-serif;cursor:pointer}
+.wr-subnav button[aria-selected="true"]{color:var(--gold-text);border-bottom-color:var(--accent)}
+.wr-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+.wr-stage{position:relative;background:radial-gradient(70% 60% at 50% 50%,rgba(212,165,55,.07),transparent 70%),var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wr-stage svg{display:block;width:100%;height:auto}
+.wr-ag{cursor:pointer}
+.wr-ag circle.ring{fill:#111114;stroke:#2c2a30;stroke-width:1.5}
+.wr-ag.working circle.ring{stroke:var(--accent);stroke-width:2.2}
+.wr-ag.error circle.ring{stroke:var(--red)}
+.wr-ag text{font-family:Inter,sans-serif}
+.wr-link{stroke:#2a2830;stroke-width:1.2}
+.wr-link.on{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:4 6;animation:wrflow 1s linear infinite}
+@keyframes wrflow{to{stroke-dashoffset:-20}}
+@media (prefers-reduced-motion:reduce){.wr-link.on,.wr-live.on i{animation:none}}
+.wr-dec{border-radius:12px;padding:16px;border:1px solid var(--line);background:var(--panel)}
+.wr-dec .big{font:800 34px var(--mono);letter-spacing:.06em}
+.wr-dec.BUY{border-color:rgba(8,153,129,.6)}.wr-dec.BUY .big{color:var(--green)}
+.wr-dec.SELL{border-color:rgba(242,54,69,.6)}.wr-dec.SELL .big{color:var(--red)}
+.wr-dec.WAIT .big{color:var(--gold-text)}
+.wr-lv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.wr-lv div{background:var(--inner);border:1px solid var(--line);border-radius:8px;padding:8px}
+.wr-lv span{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted)}.wr-lv b{font:700 14px var(--mono);color:#fff}
+.wr-meta{font:500 12px var(--mono);color:var(--muted);margin-top:8px}
+.wr-tl{display:flex;flex-direction:column;gap:0;max-height:440px;overflow:auto}
+.wr-tl .it{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5}
+.wr-tl .it:last-child{border-bottom:0}
+.wr-tl .who{font:700 10px var(--mono);letter-spacing:.06em;color:var(--gold-text);padding-top:2px}
+.wr-tl .it.challenge .who,.wr-tl .it.flag .who{color:var(--red)}
+.wr-tl .it.decision{background:rgba(212,165,55,.06)}
+.wr-tl .it.decision .txt{color:#fff;font-weight:600}
+.wr-rep{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+.wr-rep summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}
+.wr-rep summary::-webkit-details-marker{display:none}
+.wr-rep summary b{font:700 12px var(--mono);letter-spacing:.08em;color:#fff}
+.wr-rep summary em{font-style:normal;margin-left:auto;font:600 11px var(--mono);color:var(--muted)}
+.wr-rep ul{margin:0;padding:0 14px 12px 32px;font-size:13px;line-height:1.6;color:var(--text)}
+.wr-rep .ai{margin:0 14px 12px;padding:10px 12px;border-left:2px solid var(--accent);background:var(--inner);font-size:13px;color:var(--text2);border-radius:0 6px 6px 0}
+.st{display:inline-block;font:700 10px var(--mono);letter-spacing:.06em;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.st.bullish,.st.approve,.st.ok,.st.done{color:var(--green);border-color:rgba(8,153,129,.45)}
+.st.bearish,.st.reject,.st.error{color:var(--red);border-color:rgba(242,54,69,.45)}
+.st.working,.st.running,.st.queued,.st.caution{color:var(--gold-text);border-color:var(--gold-line)}
+.wr-table{width:100%;border-collapse:collapse;font-size:13px}
+.wr-table th{text-align:left;font:700 10px var(--mono);letter-spacing:.08em;color:var(--muted);padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.wr-table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.wr-table tr.click{cursor:pointer}.wr-table tr.click:hover td{background:var(--hover)}
+.wr-table .num{font-family:var(--mono);white-space:nowrap}
+.wr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.wr-cmd textarea{width:100%;min-height:96px;background:var(--inner);border:1px solid var(--line);border-radius:8px;color:var(--text);font:500 14px Inter,sans-serif;padding:12px;resize:vertical}
+.wr-ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.wr-answer{white-space:pre-wrap;font-size:14px;line-height:1.6;color:var(--text)}
+.wr-na{color:var(--red);font:700 12px var(--mono)}
+@media(max-width:900px){.wr-grid{grid-template-columns:minmax(0,1fr)}.wr-kpis{grid-template-columns:1fr 1fr}.wr-lv{grid-template-columns:1fr 1fr}
+  .wr-head h1{font-size:21px}.wr-tl .it{grid-template-columns:1fr;gap:2px}}
 .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--inner);color:var(--text2);font:600 12px Inter,sans-serif;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-text)}
@@ -484,16 +561,17 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 
       <div class="big-signal WAIT" id="overall">
         <svg id="overall-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-        <span id="overall-text">WAIT</span>
+        <span id="overall-text">--</span>
       </div>
       <div class="bars" id="agree-bars"><span></span><span></span><span></span></div>
       <div class="tf-grid">
-        <div class="tf"><span>5m</span><strong id="tf1" class="WAIT">--</strong></div>
-        <div class="tf"><span>15m</span><strong id="tf5" class="WAIT">--</strong></div>
-        <div class="tf"><span>1H</span><strong id="tf15" class="WAIT">--</strong></div>
+        <div class="tf"><span>5m</span><strong id="tf1" class="WAIT">--</strong><em class="tf-st" id="tf1-st"></em></div>
+        <div class="tf"><span>15m</span><strong id="tf5" class="WAIT">--</strong><em class="tf-st" id="tf5-st"></em></div>
+        <div class="tf"><span>1H</span><strong id="tf15" class="WAIT">--</strong><em class="tf-st" id="tf15-st"></em></div>
       </div>
-      <div class="mtf" id="mtf" aria-label="Timeframe бүрийн чиг хандлага"></div>
+      <p class="tf-detail" id="tf-detail"></p>
       <p class="reason" id="reason"></p>
+      <div class="mtf" id="mtf" aria-label="EMA20/EMA50 чиглэл timeframe бүрээр: ерөнхий дохионд ордоггүй тусдаа үзүүлэлт"></div>
       <p class="note" style="margin:6px 0 0;font-size:11px">5m · 15m · 1H-ийн чиглэл. Арилжааны сигнал биш: entry, stop, TP-г графикийн BUY/SELL сигналаас авна.</p>
     </section>
 
@@ -570,6 +648,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 <!-- ===== Түүх ===== -->
 <div class="wrap view page" data-view="history" hidden>
   <div class="page-head"><h1>Сигналын түүх</h1><p>Өнөөдрөөс (12-р сарын 2) хойш гарсан бүх сигнал автоматаар бүртгэгдэнэ. Лот эсвэл дансныхаа хэмжээг оруулахад хэдэн доллар ашиг, алдагдал гарах байсныг тооцоолно.</p></div>
+  <div id="wr-public"></div>
   <div id="hist-out"></div>
 </div>
 
@@ -602,7 +681,26 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 <!-- ===== Админ: AI ажилтнууд ===== -->
 <div class="wrap view page" data-view="team" hidden>
   <div class="page-head"><h1>Админ · AI ажилтнууд</h1><p>Сайтыг цаг тутам шалгадаг AI ажилтнуудын тайлан. Зөвхөн админд харагдана.</p></div>
+  <button type="button" class="wr-entry" data-act="go-warroom"><span class="wr-entry-ic">◎</span><span><b>AI WAR ROOM</b><small>7 агентын хурал · XAUUSD шинжилгээ, шийдвэр, Strategy Lab</small></span><span aria-hidden="true">→</span></button>
   <div id="team-out"></div>
+</div>
+
+<!-- ===== Админ: AI War Room ===== -->
+<div class="wrap view wr" data-view="warroom" hidden>
+  <div class="wr-head">
+    <div><div class="wr-kicker">ADMIN · XAUUSD</div><h1>AI WAR ROOM</h1></div>
+    <div class="wr-head-r"><div class="wr-live" id="wr-live"><i></i><span>—</span></div>
+      <button type="button" class="btn btn-primary wr-cmd-btn" data-wr-go="command">+ Команд өгөх</button></div>
+  </div>
+  <div class="wr-subnav" id="wr-subnav" role="tablist">
+    <button type="button" data-wr="room" aria-selected="true">Хурлын өрөө</button>
+    <button type="button" data-wr="agents" aria-selected="false">Агентууд</button>
+    <button type="button" data-wr="reports" aria-selected="false">Тайлан</button>
+    <button type="button" data-wr="lab" aria-selected="false">Strategy Lab</button>
+    <button type="button" data-wr="decisions" aria-selected="false">Шийдвэрүүд</button>
+    <button type="button" data-wr="command" aria-selected="false">Команд</button>
+  </div>
+  <div id="wr-out"></div>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -686,16 +784,70 @@ const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null;};
 
 function setStatus(kind,text){$("status").className="status "+kind;$("status-text").textContent=text;}
 function setSignal(id,value){const el=$(id);el.textContent=value||"--";el.className=value||"WAIT";}
+// one plan check for the page: a plan from the server, or an admin/owner login (the server gives
+// them Premium itself and checks it again on every request)
+const hasPlan=()=>!!ACCESS.info||!!(ACCESS.user&&ACCESS.user.admin);
 
-const ICONS={BUY:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',SELL:'<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',WAIT:'<path d="M5 12h14"/>'};
+const ICONS={BUY:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',SELL:'<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',WAIT:'<path d="M5 12h14"/>',
+  UNAVAILABLE:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 17h.01"/>'};
+/* The overview card shows ONE /analyze answer as a whole (overall, 5m/15m/1H, reason), or one clear
+   state for all of it: never a new overall next to old timeframe values. BUY/SELL/WAIT and the
+   overall signal come from the server only (2 of 5m/15m/1H, computed there).
+   state: "ok" (data = /analyze answer), "locked" (no plan), "unavailable" (no answer: msg says why) */
+function renderOverview(state,data,msg){
+  let overall=null,sigs=[null,null,null],reason="";
+  if(state==="ok"){
+    const tf=data.timeframes||{};
+    overall=["BUY","SELL","WAIT","DATA UNAVAILABLE"].includes(data.overall_signal)?data.overall_signal:"DATA UNAVAILABLE";
+    sigs=["5m","15m","1h"].map(k=>{const s=tf[k]&&tf[k].signal;return ["BUY","SELL","WAIT"].includes(s)?s:"UNAVAILABLE";});
+    reason=data.reason||"";
+  }else if(state==="unavailable"){
+    overall="DATA UNAVAILABLE";reason=msg||"Анализ ачаалсангүй.";
+  }
+  S.overall=overall||"WAIT";S.sigs=sigs;
+  setOverall(overall,sigs);
+  $("reason").textContent=reason;
+  setSignal("tf1",sigs[0]);setSignal("tf5",sigs[1]);setSignal("tf15",sigs[2]);
+  renderDataStatus(state==="ok"?data.timeframes||{}:null);
+}
+/* Each timeframe's data, as the server reports it (timeframes[tf].data): fresh, stale (with the age
+   of its newest candle against the limit), not received (with the source's reason), market closed.
+   Text only (textContent): the reason and source come from the server. */
+function renderDataStatus(tfs){
+  const ids={"5m":"tf1-st","15m":"tf5-st","1h":"tf15-st"},lab={"5m":"5m","15m":"15m","1h":"1H"},notes=[];
+  const mins=s=>Number.isFinite(s)?Math.round(s/60)+" мин":"?";
+  for(const k of ["5m","15m","1h"]){
+    const el=$(ids[k]),r=tfs&&tfs[k],d=(r&&r.data)||{};
+    let txt="",bad=false;
+    if(!r){txt="";}
+    else if(d.market_closed){txt="зах хаалттай";}
+    else if(r.signal==="UNAVAILABLE"){
+      bad=true;
+      if(d.status==="stale"&&Number.isFinite(d.age_sec))txt=`хуучирсан · ${mins(d.age_sec)}`;
+      else if(d.status==="stale")txt="хуучирсан";
+      else txt="өгөгдөл ирээгүй";
+      let n=`${lab[k]}: `+(d.status==="stale"?"өгөгдөл хуучирсан":"өгөгдөл ирээгүй");
+      if(Number.isFinite(d.age_sec)&&Number.isFinite(d.limit_sec))n+=` (сүүлийн лаа ${mins(d.age_sec)} өмнө дууссан, хязгаар ${mins(d.limit_sec)})`;
+      else if(d.reason)n+=` (${d.reason})`;
+      if(d.source)n+=` · эх сурвалж: ${d.source}`;
+      if(d.refresh_error)n+=` · шинэчлэлт амжилтгүй (${d.refresh_error}), ${mins(d.copy_age_sec)}-ийн өмнөх хуулбар`;
+      notes.push(n);
+    }
+    else if(d.status==="ok")txt=Number.isFinite(d.age_sec)&&d.age_sec>0?`шинэ · ${mins(d.age_sec)}`:"шинэ";
+    el.textContent=txt;el.className="tf-st"+(bad?" bad":"");
+    el.title=d.source?`Эх сурвалж: ${d.source}`+(Number.isFinite(d.candles)?` · ${d.candles} лаа`:""):"";
+  }
+  $("tf-detail").textContent=notes.length?notes.join(" | ")+". Бусад timeframe-ийн дохио бодит өгөгдлөөр тооцоологдсон.":"";
+}
+let analyzeSeq=0;                                         // answers that come back late are dropped
 function setOverall(sig,tfSignals){
-  const s=["BUY","SELL"].includes(sig)?sig:"WAIT";
-  $("overall-text").textContent=sig||"WAIT";
+  const s=["BUY","SELL"].includes(sig)?sig:sig==="DATA UNAVAILABLE"?"UNAVAILABLE":"WAIT";
+  $("overall-text").textContent=sig||"--";
   $("overall").className="big-signal "+s;
   $("overall-icon").innerHTML=ICONS[s];
   $("signal-card").className="card signal-card "+s;
-  const n=s==="WAIT"?0:tfSignals.filter(x=>x===s).length;
-  $("agree-n").textContent=s==="WAIT"?"– / 3":`${n} / 3`;
+  const dir=s==="BUY"||s==="SELL",n=dir?tfSignals.filter(x=>x===s).length:0;
+  $("agree-n").textContent=dir?`${n} / 3`:"– / 3";
   [...$("agree-bars").children].forEach((b,i)=>b.classList.toggle("on",i<n));
 }
 
@@ -1679,7 +1831,7 @@ async function tick(){
       if(WS.got){WS.alive=true;p=WS.raw+S.basis;}   // live feed is ready: continue from its level
     }
     S.price=p;S.priceAsOf=d.price_as_of;
-    if(!WS.alive)$("price-time").textContent=d.price_as_of?new Date(d.price_as_of).toLocaleTimeString():"—";
+    if(!WS.alive)$("price-time").textContent=priceTime(d);
     rollCandle(p);
     startAnim(p);
   }catch(_){/* keep last value */}
@@ -1716,6 +1868,10 @@ async function loadChart(attempt=0){
   }
 }
 
+function priceTime(d){                                  // the price's time, and a warning when it is old
+  const t=d.price_as_of?new Date(d.price_as_of).toLocaleTimeString():"—";
+  return d.stale?`${t} · хуучирсан (${Math.round((d.age_sec||0)/60)} мин)`:t;
+}
 function liveStatus(){
   if(S.symbol==="xau"&&!goldMarketOpen())setStatus("closed","Зах хаалттай");
   else setStatus("","LIVE");
@@ -1723,31 +1879,36 @@ function liveStatus(){
 async function loadData(){
   if(!S.candles.length)setStatus("busy","Ачаалж байна");
   try{
-    const sym=S.symbol;
-    const paid=!!ACCESS.info;
-    const reqs=[fetch(api("/price")),paid?fetch(api("/analyze"),{headers:authHeaders()}):Promise.resolve(null)];
+    const sym=S.symbol,seq=++analyzeSeq;
+    const paid=hasPlan();
+    const reqs=[fetch(api("/price")),paid?fetch(api("/analyze"),{headers:authHeaders()}).catch(()=>null):Promise.resolve(null)];
     if(S.tf!=="5m")reqs.push(fetch(api("/candles",{interval:"5m"})));
     const [pr,ar,cr]=await Promise.all(reqs);
-    if(ar&&ar.status===401){onAccessLost();return;}
-    if(!pr.ok||(ar&&!ar.ok))throw new Error("API response error");
+    if(seq!==analyzeSeq||sym!==S.symbol)return;           // a newer refresh or another symbol: drop this one
+    if(!paid)renderOverview("locked");
+    else if(!ar)renderOverview("unavailable",null,"Сервертэй холбогдсонгүй: ерөнхий дохио тодорхойгүй.");
+    else if(ar.status===401){renderOverview("locked");onAccessLost();}
+    else if(!ar.ok){
+      const d=await ar.json().catch(()=>({}));
+      renderOverview("unavailable",null,`Анализ ачаалсангүй (${ar.status}${d.detail?": "+d.detail:""}): ерөнхий дохио тодорхойгүй.`);
+    }else{
+      const d=await ar.json().catch(()=>null);
+      if(seq!==analyzeSeq||sym!==S.symbol)return;
+      if(d&&d.timeframes)renderOverview("ok",d);else renderOverview("unavailable",null,"Анализын хариу буруу байна.");
+    }
+    if(!pr.ok)throw new Error("API response error");
     const priceData=await pr.json();
-    const data=ar?await ar.json():{overall_signal:"WAIT",timeframes:{},reason:""};
     if(sym!==S.symbol)return;
     if(priceData.symbol&&priceData.symbol!==SYM[sym].name)
       throw new Error(`Backend ${SYM[sym].name}-г дэмжихгүй байна (хуучин хувилбар). Render дээр шинэ commit-оо deploy хийнэ үү`);
     if(cr&&cr.ok){const cd=await cr.json();S.m5=clean(cd.points||[]);}
 
     S.price=Number(priceData.price);
-    if(!WS.alive)$("price-time").textContent=priceData.price_as_of?new Date(priceData.price_as_of).toLocaleTimeString():"—";
+    if(!WS.alive)$("price-time").textContent=priceTime(priceData);
 
-    S.overall=data.overall_signal||"WAIT";
-    const tf=data.timeframes||{};
-    S.sigs=["5m","15m","1h"].map(k=>tf[k]?.signal);
-    setOverall(S.overall,S.sigs);
-    $("reason").textContent=data.reason||"";
-    setSignal("tf1",S.sigs[0]);setSignal("tf5",S.sigs[1]);setSignal("tf15",S.sigs[2]);
 
-    liveStatus();
+    if(priceData.stale&&priceData.market_open!==false)setStatus("error","Өгөгдөл хуучирсан");   // the source is down: last price only
+    else liveStatus();
     await loadChart();
     if(!Number.isFinite(S.lastShown)&&Number.isFinite(S.price)){S.lastShown=S.price;showPrice(S.price,0);updateLastCandle(S.price);}
     refreshPlan();
@@ -1869,7 +2030,7 @@ async function loadMTF(){
 }
 function renderMTF(){
   const lab={"5m":"5m","15m":"15m","1h":"1H","4h":"4H","1d":"1D"};
-  $("mtf").innerHTML=`<span class="lbl">Чиг хандлага</span>`+MTF_TFS.map(t=>{
+  $("mtf").innerHTML=`<span class="lbl" title="Графикийн лааны EMA20 / EMA50 харьцаа. Дээрх 5m/15m/1H анализ болон ерөнхий дохионд ордоггүй.">EMA20/50 чиглэл (тусдаа)</span>`+MTF_TFS.map(t=>{
     const d=S.mtf[t];return `<b class="${d>0?"up":d<0?"dn":""}" title="EMA20 / EMA50">${lab[t]} ${d>0?"↑":d<0?"↓":"·"}</b>`;}).join("");
 }
 
@@ -2002,7 +2163,7 @@ function renderAccess(){
     b.innerHTML=`<span class="full">Нэвтрэх</span><span class="short">Нэвтрэх</span>`;
     b.title="Нэвтрэх / бүртгүүлэх";
   }
-  ["signal-card","plan-card"].forEach(id=>{if(i)$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
+  ["signal-card","plan-card"].forEach(id=>{if(hasPlan())$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
   if(document.body.dataset.view==="profile")renderProfile();
   if(document.body.dataset.view==="history")loadHistory(true);
 }
@@ -2056,7 +2217,7 @@ async function initAccess(tries=0){
 }
 function applyAccess(){                                     // after the plan changes
   renderAccess();renderSigStats();renderSetup();
-  if(!ACCESS.info){S.overall="WAIT";S.sigs=[];setOverall("WAIT",[]);S.plan=null;}
+  if(!hasPlan()){renderOverview("locked");S.plan=null;}
   loadSignals();loadData();refreshPlan();
 }
 
@@ -2150,18 +2311,26 @@ const VIEWS={
       <button class="btn btn-primary" type="submit">Солих</button>
       <p class="m-msg" id="au-msg" role="status"></p>
     </form>`,
+  verify:()=>{const u=ACCESS.user||{};const back=u.admin?"admin":"account";
+    return `<button class="back" type="button" data-open="${back}">← Буцах</button>
+    <h2 class="m-title">Имэйл баталгаажуулах</h2>
+    <p class="m-sub"><b>${esc(u.email||"")}</b> руу 6 оронтой код илгээнэ. Имэйл ирэхгүй бол Spam хавтсаа шалгаарай.</p>
+    <div class="btn-row"><button class="btn btn-ghost" type="button" data-act="verify-send">Код илгээх</button></div>
+    <div class="field"><label for="vf-code">Код</label><input id="vf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="verify-confirm">Баталгаажуулах</button></div>
+    <p class="m-msg" id="vf-msg" role="status"></p>`;},
   code:()=>`<button class="back" type="button" data-open="login">← Нэвтрэх</button>
     <h2 class="m-title">Багцын код оруулах</h2>
     <p class="m-sub">Өмнө нь авсан кодоо оруулна уу. Шинэ багцыг бүртгэлд тань идэвхжүүлнэ.</p>${codeForm()}`,
   account:()=>{const u=ACCESS.user,i=ACCESS.info;
     if(!u&&!i)return VIEWS.login();
     return `<h2 class="m-title">Миний бүртгэл</h2>
-    <div class="acct">${u?`<span>${esc(who(u))}</span>`:`<span>Хуучин кодоор нэвтэрсэн</span>`}
+    <div class="acct">${u?`<span>${esc(who(u))}</span>`:`<span>Хуучин кодоор нэвтэрсэн</span>`}${verifyLine(u)}
       ${i?`<b>${esc(i.name.toUpperCase())}</b><span>${i.expires} хүртэл · ${i.days_left} хоног үлдсэн</span><span>${PLANS[i.plan]?PLANS[i.plan].speed:""}</span>`
          :`<b>Багцгүй</b><span>BUY/SELL сигнал харахын тулд багц сонгоно уу.</span>`}
     </div>
     <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-open="plans">${i?"Сунгах / солих":"Багц сонгох"}</button>${u?'<button class="btn btn-ghost" type="button" data-open="password">Нууц үг солих</button>':""}<button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div>`;},
-  admin:()=>`<h2 class="m-title">Хэрэглэгчид (админ)</h2>
+  admin:()=>`<h2 class="m-title">Хэрэглэгчид (админ)</h2>${verifyLine(ACCESS.user)}
     <p class="m-sub">Төлбөр баталгаажсаны дараа хэрэглэгчийн имэйл эсвэл утсаар багц идэвхжүүлнэ.</p>
     <div class="admin-grid">
       ${ACCESS.user&&ACCESS.user.admin?`<input id="adm-key" type="hidden" value="">`:`<div class="field" style="grid-column:1/-1"><label for="adm-key">Админ нууц үг (Render дээрх ADMIN_KEY)</label><input id="adm-key" type="password" autocomplete="off"></div>`}
@@ -2169,9 +2338,35 @@ const VIEWS={
       <div class="field"><label for="adm-plan">Багц</label><select id="adm-plan">${Object.entries(PLANS).map(([k,v])=>`<option value="${k}">${v.name} · ${mnt(v.price)}</option>`).join("")}</select></div>
       <div class="field"><label for="adm-days">Хоног (0 = багц хасах)</label><input id="adm-days" type="number" min="0" max="3660" value="30"></div>
     </div>
-    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button><button class="btn btn-ghost" type="button" data-act="pushinfo">🔔 Мэдэгдэл</button><button class="btn btn-ghost" type="button" data-act="mkadmin">Админ болгох</button><button class="btn btn-ghost" type="button" data-act="rmadmin">Админ эрх хасах</button><button class="btn btn-ghost" type="button" data-act="deluser" style="color:var(--red)">Хэрэглэгч устгах</button></div>
+    <div class="btn-row"><button class="btn btn-primary" style="width:auto" type="button" data-act="give">Багц өгөх</button><button class="btn btn-ghost" type="button" data-act="users">Хайх / жагсаалт</button><button class="btn btn-ghost" type="button" data-act="resetpw">Нууц үг шинэчлэх</button>${isOwner()?`<button class="btn btn-ghost" type="button" data-act="pushinfo">🔔 Мэдэгдэл</button><button class="btn btn-ghost" type="button" data-act="mkadmin">Админ болгох</button><button class="btn btn-ghost" type="button" data-act="rmadmin">Админ эрх хасах</button><button class="btn btn-ghost" type="button" data-act="deluser" style="color:var(--red)">Хэрэглэгч устгах</button><button class="btn btn-ghost" type="button" data-act="audit">Аудитын лог</button><button class="btn btn-ghost" type="button" data-act="trades">Нээлттэй арилжаа</button><button class="btn btn-ghost" type="button" data-act="revoke" style="color:var(--red)">Бүх админ session-ийг хаах</button>`:""}</div>
     <p class="m-msg" id="adm-msg" role="status"></p><div id="adm-out"></div>`,
 };
+function verifyLine(u){                                  // e-mail accounts: verified or not (owner: nothing)
+  if(!u||!u.email||u.email==="admin")return "";
+  if(u.email_verified)return `<span class="muted">✓ Имэйл баталгаажсан</span>`;
+  return `<span class="m-msg err" style="display:block">⚠ Имэйл баталгаажаагүй${u.admin?" — админ эрхтэй бүртгэлийн имэйлийг баталгаажуулна уу":""}. <button class="link" type="button" data-open="verify">Баталгаажуулах</button></span>`;
+}
+async function verifyCall(path,body){
+  const msg=$("vf-msg");msg.className="m-msg";msg.textContent="Түр хүлээнэ үү…";
+  try{
+    const r=await fetch(`${API}${path}`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+ACCESS.token},body:JSON.stringify(body||{})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));
+    return d;
+  }catch(e){msg.className="m-msg err";msg.textContent=e.message==="Failed to fetch"?NET_ERR:e.message;return null;}
+}
+async function verifySend(){
+  const d=await verifyCall("/auth/verify/send");if(!d)return;
+  const msg=$("vf-msg");msg.className="m-msg ok";
+  msg.textContent=d.sent==="verified"?"Имэйл аль хэдийн баталгаажсан байна ✓":"Код илгээлээ. Имэйлээ шалгана уу.";
+}
+async function verifyConfirm(){
+  const code=$("vf-code").value.trim(),msg=$("vf-msg");
+  if(!/^\d{6}$/.test(code)){msg.className="m-msg err";msg.textContent="6 оронтой кодоо оруулна уу.";return;}
+  const d=await verifyCall("/auth/verify/confirm",{code});if(!d)return;
+  setSession(ACCESS.token,d.user);applyAccess();
+  msg.className="m-msg ok";msg.textContent="Имэйл баталгаажлаа ✓";
+}
 async function redeem(){
   const inp=$("code-in"),msg=$("code-msg"),code=inp.value.trim();
   if(code.replace(/[^A-Za-z0-9]/g,"").length!==20){msg.className="m-msg err";msg.textContent="Код 20 тэмдэгттэй (XXXXX-XXXXX-XXXXX-XXXXX).";return;}
@@ -2184,7 +2379,6 @@ async function redeem(){
 async function adminCall(path,body){
   const asAdmin=!!(ACCESS.user&&ACCESS.user.admin),key=asAdmin?"":$("adm-key").value,msg=$("adm-msg");
   if(!asAdmin&&!key){msg.className="m-msg err";msg.textContent="Админ нууц үгээ оруулна уу.";return null;}
-  if(key)try{sessionStorage.setItem("fxa_admin",key);}catch(_){}
   const auth=asAdmin?{"Authorization":"Bearer "+ACCESS.token}:{"X-Admin-Key":key};
   msg.className="m-msg";msg.textContent="Түр хүлээнэ үү…";
   try{
@@ -2194,10 +2388,23 @@ async function adminCall(path,body){
     msg.textContent="";return d;
   }catch(err){msg.className="m-msg err";msg.textContent=err.message||NET_ERR;return null;}
 }
+async function adminAudit(){
+  const login=$("adm-login").value.trim();
+  const d=await adminCall(`/admin/audit${login?`?login=${encodeURIComponent(login)}`:""}`);
+  if(!d){const m=$("adm-msg");if(/404|Not Found/.test(m.textContent))m.textContent="Аудитын лог серверт хараахан идэвхжээгүй байна.";return;}
+  const rows=d.entries||[],t=x=>x?new Date(x*1000).toLocaleString():"";
+  const prm=p=>Object.entries(p||{}).map(([k,v])=>`${k}=${Array.isArray(v)?v.join(","):v}`).join(" ");
+  $("adm-out").innerHTML=rows.length?`<div style="overflow:auto;max-height:360px"><table class="audit-tbl" style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr><th>Хэзээ</th><th>Үйлдэл</th><th>Төлөв</th><th>Хэн</th><th>Хэнд</th><th>IP</th><th>Утга</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(t(r.at))}</td><td>${esc(r.action)}</td><td>${esc(r.status)}${r.error?" ("+esc(r.error)+")":""}</td><td>${esc(r.actor||"?")} · ${esc(r.via||"")}</td><td>${esc(r.target_masked||r.target_uid||"")}</td><td>${esc(r.ip_net||"")}</td><td>${esc(prm(r.params))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="m-msg">Аудитын бичлэг алга.</p>`;
+}
+async function adminTrades(){
+  const d=await adminCall("/admin/trades");if(!d)return;
+  const rows=d.trades||[],t=x=>x?new Date(x*1000).toLocaleString():"",n=v=>Number.isFinite(+v)?String(+v):"";
+  $("adm-out").innerHTML=rows.length?`<div style="overflow:auto;max-height:360px"><table class="audit-tbl" style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr><th>Хэзээ</th><th>Зах</th><th>TF</th><th>Төрөл</th><th>Чиг</th><th>Entry</th><th>SL</th><th>TP</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(t(r.t))}</td><td>${esc(r.sym)}</td><td>${esc(r.tf)}</td><td>${esc(r.kind)}</td><td>${esc(r.side)}${r.tracked===false?" · хянагдахгүй":""}</td><td>${esc(n(r.entry))}</td><td>${esc(n(r.sl))}</td><td>${esc((r.tps||[]).map(n).join(" / "))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="m-msg">Нээлттэй арилжаа алга.</p>`;
+}
 const planTxt=p=>p?`${p.name} · ${p.expires} хүртэл`:"багцгүй";
 async function adminUsers(){
   const d=await adminCall(`/admin/users?q=${encodeURIComponent($("adm-login").value.trim())}`);if(!d)return;
-  $("adm-out").innerHTML=d.users.length?`<div class="ulist">${d.users.map(u=>`<button type="button" class="urow" data-pick="${esc(u.email||u.phone)}"><b>${esc(u.email||u.phone)}${u.admin?" · АДМИН":""}</b><span>${esc(planTxt(u.plan))} · ${esc(u.created||"")}</span></button>`).join("")}</div>`:`<p class="m-msg">Хэрэглэгч олдсонгүй.</p>`;
+  $("adm-out").innerHTML=d.users.length?`<div class="ulist">${d.users.map(u=>`<button type="button" class="urow" data-pick="${esc(u.email||u.phone)}"><b>${esc(u.email||u.phone)}${u.admin?" · АДМИН":""}${u.email?(u.email_verified?" · ✓ баталгаажсан":" · ⚠ баталгаажаагүй"):""}</b><span>${esc(planTxt(u.plan))} · ${esc(u.created||"")}</span></button>`).join("")}</div>`:`<p class="m-msg">Хэрэглэгч олдсонгүй.</p>`;
 }
 async function adminGive(){
   const login=$("adm-login").value.trim();
@@ -2216,6 +2423,15 @@ async function adminResetPw(){
   const d=await adminCall("/admin/users/password",{login,password:pw});if(!d)return;
   const m=$("adm-msg");m.className="m-msg ok";m.textContent=`Шинэ нууц үг: ${pw}`;
   $("adm-out").innerHTML=`<div class="btn-row"><button class="btn btn-ghost" type="button" data-copy="${esc(`Таны шинэ нууц үг: ${pw}\nНэвтэрсний дараа "Миний бүртгэл" → "Нууц үг солих" хэсгээс сольж болно.`)}">Мессеж хуулах</button></div>`;
+}
+// the owner: logged in as "admin", or using the admin key without logging in; admins (role
+// "admin") manage plans, users' passwords and the War Room only (the server checks it too)
+const isOwner=()=>!(ACCESS.user&&ACCESS.user.admin)||ACCESS.user.role==="owner";
+async function adminRevoke(){
+  if(!confirm("Бүх төхөөрөмж дээрх эзэмшигч болон админуудын нэвтрэлт хаагдана (та ч гэсэн). Үргэлжлүүлэх үү?"))return;
+  const d=await adminCall("/admin/sessions/revoke",{});if(!d)return;
+  const m=$("adm-msg");m.className="m-msg ok";m.textContent="Бүх админ session хаагдлаа. Дахин нэвтэрнэ үү.";
+  if(ACCESS.user&&ACCESS.user.admin){setTimeout(()=>{setSession("",null);closeModal();applyAccess();openModal("login");},1200);}
 }
 async function adminMakeAdmin(on){
   const login=$("adm-login").value.trim(),m=$("adm-msg");
@@ -2293,12 +2509,18 @@ document.addEventListener("click",e=>{
   else if(act.dataset.act==="give")adminGive();
   else if(act.dataset.act==="team-refresh")renderTeam(true);
   else if(act.dataset.act==="go-team")showView("team");
+  else if(act.dataset.act==="go-warroom")showView("warroom");
   else if(act.dataset.act==="users")adminUsers();
   else if(act.dataset.act==="mkadmin")adminMakeAdmin(true);
   else if(act.dataset.act==="rmadmin")adminMakeAdmin(false);
   else if(act.dataset.act==="resetpw")adminResetPw();
   else if(act.dataset.act==="pushinfo")adminPushInfo();
   else if(act.dataset.act==="deluser")adminDelete();
+  else if(act.dataset.act==="audit")adminAudit();
+  else if(act.dataset.act==="trades")adminTrades();
+  else if(act.dataset.act==="revoke")adminRevoke();
+  else if(act.dataset.act==="verify-send")verifySend();
+  else if(act.dataset.act==="verify-confirm")verifyConfirm();
   else if(act.dataset.act==="logout"){setSession("",null);ACCESS.code="";lsSet("fxa_code","");ACCESS.info=null;closeModal();applyAccess();}
 });
 document.addEventListener("keydown",e=>{
@@ -2312,14 +2534,15 @@ $("plan-btn").addEventListener("click",()=>openModal(ACCESS.user&&ACCESS.user.ad
 function openAdminFromHash(){
   if(location.hash!=="#admin")return;
   openModal("admin");
-  try{const k=sessionStorage.getItem("fxa_admin");if(k)$("adm-key").value=k;}catch(_){}
+  try{sessionStorage.removeItem("fxa_admin");}catch(_){}   // the admin key is no longer kept in the browser
 }
 window.addEventListener("hashchange",openAdminFromHash);
 
 /* ---------- Sections: chart, news, lessons, profile, settings ---------- */
-const VIEW_IDS=["chart","history","news","learn","profile","settings","team"];
+const VIEW_IDS=["chart","history","news","learn","profile","settings","team","warroom"];
 function showView(v,push=true){
-  if(!VIEW_IDS.includes(v)||(v==="team"&&!isAdmin()))v="chart";
+  if(!VIEW_IDS.includes(v)||((v==="team"||v==="warroom")&&!isAdmin()))v="chart";
+  if(v!=="warroom")wrStop();
   document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));
   document.body.dataset.view=v;
@@ -2329,6 +2552,7 @@ function showView(v,push=true){
   else if(v==="settings")renderSettings();
   else if(v==="history")loadHistory();
   else if(v==="team")renderTeam();
+  else if(v==="warroom")wrOpen();
   else requestDraw();
   if(push){const want=v==="chart"?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
   window.scrollTo(0,0);
@@ -2725,7 +2949,10 @@ $("learn-out").addEventListener("click",e=>{
 /* Admin: the AI staff report (admin/status.json, written every hour by .github/workflows/monitor.yml) */
 const STATUS_URL="https://raw.githubusercontent.com/SanchirZ/forex-ai-analyzer/data/admin/status.json";
 function isAdmin(){return !!(ACCESS.user&&ACCESS.user.admin);}
-function syncAdminTab(){const t=$("tab-team");if(t)t.hidden=!isAdmin();if(!isAdmin()&&document.body.dataset.view==="team")showView("chart");}
+function syncAdminTab(){const t=$("tab-team");if(t)t.hidden=!isAdmin();
+  const v=document.body.dataset.view,want=location.hash.slice(1);
+  if(!isAdmin()&&(v==="team"||v==="warroom"))showView("chart");
+  else if(isAdmin()&&(want==="team"||want==="warroom")&&v!==want)showView(want,false);}
 async function renderTeam(force=false){
   const el=$("team-out");if(!el)return;
   if(!isAdmin()){el.innerHTML=`<div class="card"><p class="note">Зөвхөн админд.</p></div>`;return;}
@@ -2748,6 +2975,195 @@ async function renderTeam(force=false){
     <div class="staff">${d.employees.map(card).join("")}</div>${table}`;
 }
 
+
+/* ---------- AI War Room (admin) ---------- */
+const WR={tab:"room",state:null,meeting:null,sel:null,timer:null,busy:false,lab:null,decisions:null,reports:null,msg:""};
+const WR_AG={chief:"CHIEF AI",chart:"CHART",liquidity:"LIQUIDITY",strategy:"STRATEGY",backtest:"BACKTEST",risk:"RISK",auditor:"AUDITOR"};
+const wrHdr=()=>({"Authorization":"Bearer "+ACCESS.token});
+async function wrGet(path){const r=await fetch(API+path,{headers:wrHdr()});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));return d;}
+async function wrPost(path,body){const r=await fetch(API+path,{method:"POST",headers:{...wrHdr(),"Content-Type":"application/json"},body:JSON.stringify(body||{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||("Алдаа "+r.status));return d;}
+const wrT=t=>t?new Date(t*1000).toLocaleString([], {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):"—";
+const wrNum=v=>v==null?'<span class="wr-na">DATA UNAVAILABLE</span>':Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function wrStop(){clearTimeout(WR.timer);WR.timer=null;}
+async function wrOpen(){wrStop();await wrPoll();}
+async function wrPoll(){
+  if(document.body.dataset.view!=="warroom")return;
+  try{
+    WR.state=await wrGet("/warroom/state");WR.err="";
+    const live=WR.state.running;
+    const id=WR.sel||(live&&live.id)||(WR.state.last&&WR.state.last.id);
+    if(id&&(WR.tab==="room")){WR.meeting=await wrGet("/warroom/meeting?id="+encodeURIComponent(id));}
+  }catch(e){WR.err=e.message==="Failed to fetch"?NET_ERR:e.message;}
+  wrRender();
+  const busy=WR.state&&(WR.state.running||WR.state.queued);
+  WR.timer=setTimeout(wrPoll,busy?3000:20000);
+}
+function wrLive(){
+  const el=$("wr-live");if(!el)return;const s=WR.state;
+  if(WR.err){el.className="wr-live err";el.lastElementChild.textContent="ХОЛБОЛТГҮЙ";return;}
+  if(s&&s.running&&s.running.status==="running"){el.className="wr-live on";el.lastElementChild.textContent="LIVE · ХУРАЛ ЯВАГДАЖ БАЙНА";return;}
+  if(s&&s.queued){el.className="wr-live";el.lastElementChild.textContent=`ДАРААЛАЛД ${s.queued}`;return;}
+  el.className="wr-live";el.lastElementChild.textContent=s&&s.next_meeting?"ДАРААГИЙН ХУРАЛ "+new Date(s.next_meeting).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}):"ХҮЛЭЭЛГЭНД";
+}
+function wrTable(){
+  const s=WR.state;if(!s)return"";
+  const live=s.running&&s.running.status==="running";
+  const ag=s.agents,W=640,H=420,cx=W/2,cy=H/2+6,rx=230,ry=150;
+  const pos=ag.map((a,i)=>{const ang=-Math.PI/2+i*2*Math.PI/ag.length;return {a,x:cx+rx*Math.cos(ang),y:cy+ry*Math.sin(ang)};});
+  const links=pos.map(p=>`<line class="wr-link${live&&p.a.status==="working"?" on":""}" x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}"/>`).join("");
+  const nodes=pos.map(p=>{const a=p.a,st=a.status;
+    const col=st==="working"?"#E8C770":st==="error"?"#F23645":a.last_done?"#089981":"#7E786C";
+    const sub=st==="working"?"АЖИЛЛАЖ БАЙНА":st==="error"?"АЛДАА":a.ms!=null?`${a.ms} ms`:"БЭЛЭН";
+    return `<g class="wr-ag ${st}" data-wr-agent="${a.id}" tabindex="0" role="button" aria-label="${esc(a.name)}">
+      <circle class="ring" cx="${p.x}" cy="${p.y}" r="34"/>
+      <text x="${p.x}" y="${p.y+5}" text-anchor="middle" fill="#E7E3DA" font-size="12" font-weight="800">${esc(WR_AG[a.id]||a.id).slice(0,9)}</text>
+      <circle cx="${p.x+24}" cy="${p.y-24}" r="5" fill="${col}"/>
+      <text x="${p.x}" y="${p.y+52}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700" letter-spacing="1">${sub}</text></g>`;}).join("");
+  const m=WR.meeting,dec=m&&m.decision&&m.decision.decision;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="AI War Room хурлын ширээ">
+    <defs><radialGradient id="wrt" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2a2414"/><stop offset="1" stop-color="#141417"/></radialGradient></defs>
+    ${links}<ellipse cx="${cx}" cy="${cy}" rx="150" ry="78" fill="url(#wrt)" stroke="rgba(212,165,55,.45)"/>
+    <text x="${cx}" y="${cy-14}" text-anchor="middle" fill="#7E786C" font-size="10" font-weight="700" letter-spacing="2">${live?"ХУРАЛ":"СҮҮЛИЙН ШИЙДВЭР"}</text>
+    <text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="28" font-weight="800" letter-spacing="3" fill="${dec==="BUY"?"#089981":dec==="SELL"?"#F23645":"#E8C770"}">${live?"…":esc(dec||"—")}</text>
+    <text x="${cx}" y="${cy+38}" text-anchor="middle" fill="#B9B3A6" font-size="10">${m?wrT(m.finished||m.created):""}</text>
+    ${nodes}</svg>`;
+}
+function wrDecision(m){
+  if(!m)return `<div class="wr-dec"><p class="note" style="margin:0 0 12px">Хурал хараахан болоогүй. Багт даалгавар өгч эхний хурлаа эхлүүлнэ үү.</p><button type="button" class="btn btn-primary" style="width:auto" data-wr-go="command">+ Команд өгөх</button></div>`;
+  const d=m.decision||{},k=d.decision||(m.status==="running"?"…":"—");
+  const snap=m.snapshot||{};
+  return `<div class="wr-dec ${esc(k)}"><div class="wr-kicker">CHIEF AI · ЭЦСИЙН ШИЙДВЭР</div><div class="big">${esc(k)}</div>
+    <p style="margin:6px 0 0;font-size:13px;color:var(--text2)">${esc(d.reason||(m.status==="running"?"Агентууд ажиллаж байна…":""))}</p>
+    ${d.entry!=null?`<div class="wr-lv"><div><span>ENTRY</span><b>${wrNum(d.entry)}</b></div><div><span>SL</span><b>${wrNum(d.sl)}</b></div><div><span>TP1</span><b>${wrNum(d.tp1)}</b></div><div><span>TP2</span><b>${wrNum(d.tp2)}</b></div></div>`:""}
+    <div class="wr-meta">${esc(m.kind==="scheduled"?"Хуваарьт хурал":m.kind==="command"?"Админы команд":m.kind)} · ${wrT(m.created)} → ${m.finished?wrT(m.finished):"явагдаж байна"} · <span class="st ${esc(m.status)}">${esc(m.status)}</span>
+      ${snap.price!=null?` · үнэ ${wrNum(snap.price)}`:` · үнэ <span class="wr-na">DATA UNAVAILABLE</span>`}${(snap.missing||[]).length?` · <span class="wr-na">дутуу: ${esc(snap.missing.join(", "))}</span>`:""}
+      ${m.published?" · <b style='color:var(--green)'>хэрэглэгчдэд илгээсэн</b>":""}</div></div>`;
+}
+function wrTimeline(m){
+  if(!m)return"";
+  let tl=m.timeline||[];
+  if(m.status==="running"||m.status==="queued")tl=(m.steps||[]).map(s=>({from:s.agent,type:s.status==="error"?"flag":"report",text:`${s.status==="running"?"эхэллээ":s.status==="done"?`дууслаа (${s.ms} ms)`:"АЛДАА: "+(s.error||"")}${s.note?" · "+s.note:""}`}));
+  return `<div class="card"><div class="card-head"><h2>Хэлэлцүүлэг</h2><span class="note" style="margin:0">${tl.length} бичлэг</span></div>
+    <div class="wr-tl">${tl.map(t=>`<div class="it ${esc(t.type)}"><div class="who">${esc(WR_AG[t.from]||t.from)}${t.to&&t.to!=="all"?" → "+esc(WR_AG[t.to]||t.to):""}</div><div class="txt">${esc(t.text)}</div></div>`).join("")||'<p class="note">—</p>'}</div>
+    ${m.answer?`<div class="card-head" style="margin-top:14px"><h2>Chief AI-ийн хариулт</h2></div><div class="wr-answer">${esc(m.answer)}</div>`:""}
+    ${m.ai?`<div class="wr-meta">AI: ${esc(m.ai.status)}${m.ai.model?" · "+esc(m.ai.model):""}${m.ai.ms!=null?" · "+m.ai.ms+" ms":""}${m.ai.tokens?" · "+m.ai.tokens+" token":""}${m.ai.error?" · "+esc(m.ai.error):""}${(m.ai.dropped||[]).length?" · шалгагдаагүй тоотой тайлбар хасагдсан: "+esc(m.ai.dropped.join("; ")):""}</div>`:""}</div>`;
+}
+function wrReports(m){
+  if(!m||!m.reports)return"";
+  return Object.keys(WR_AG).filter(k=>m.reports[k]).map(k=>{const r=m.reports[k],c=(m.comments||{})[k]||{};
+    return `<details class="wr-rep" id="wr-rep-${k}"><summary><b>${WR_AG[k]}</b><span class="st ${esc(r.stance||"")}">${esc(r.stance||"—")}</span><em>${r.ms!=null?r.ms+" ms":""}</em></summary>
+      ${r.error?`<p class="wr-na" style="margin:0 14px 10px">${esc(r.error)}</p>`:""}
+      <ul>${(r.findings||[]).map(f=>`<li>${esc(f)}</li>`).join("")}</ul>
+      ${c.comment?`<div class="ai"><b style="color:var(--gold-text)">AI:</b> ${esc(c.comment)}</div>`:""}</details>`;}).join("");
+}
+function wrRoom(){
+  const m=WR.meeting,s=WR.state;
+  const past=(s&&s.last)?"":"";
+  return `<div class="wr-grid"><div><div class="wr-stage">${wrTable()}</div><div style="margin-top:16px">${wrDecision(m)}</div></div>
+    <div>${wrTimeline(m)}<div style="margin-top:16px">${wrReports(m)}</div></div></div>`;
+}
+function wrAgents(){
+  const s=WR.state;if(!s)return"";const u=s.usage||{},ai=s.ai||{};
+  return `<div class="wr-kpis">
+    <div class="kpi"><span>AI дуудлага өнөөдөр</span><b>${u.calls||0} / ${ai.max_calls}</b><em>${ai.configured?esc(ai.provider):"AI унтраалттай (GEMINI_API_KEY алга)"}</em></div>
+    <div class="kpi"><span>Token өнөөдөр</span><b>${((u.in_tokens||0)+(u.out_tokens||0)).toLocaleString()}</b><em>оролт ${u.in_tokens||0} · гаралт ${u.out_tokens||0}</em></div>
+    <div class="kpi"><span>Тооцоолсон зардал</span><b>$${Number(ai.cost_usd||0).toFixed(2)}</b><em>үнэгүй tier</em></div>
+    <div class="kpi"><span>Хурал / команд</span><b>${u.meetings||0} · ${u.commands||0}/${s.max_commands}</b><em>хуваарь ${esc((s.schedule||[]).join(", "))} (UB)</em></div></div>
+    <div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>АГЕНТ</th><th>ТӨЛӨВ</th><th>ОДООГИЙН ДААЛГАВАР</th><th>СҮҮЛД ДУУСГАСАН</th><th>ХУГАЦАА</th><th>АЛДАА</th></tr>
+    ${s.agents.map(a=>`<tr><td><b>${esc(a.name)}</b><br><span class="note" style="margin:0;font-size:12px">${esc(a.role)}</span></td>
+      <td><span class="st ${esc(a.status)}">${a.status==="working"?"АЖИЛЛАЖ БАЙНА":a.status==="error"?"АЛДАА":"ОНЛАЙН · БЭЛЭН"}</span></td>
+      <td>${a.current?esc(a.current):"—"}</td><td>${a.last_done?`${wrT(a.last_done.at)}<br><span class="note" style="margin:0;font-size:12px">${esc(a.last_done.task.slice(0,80))}</span>`:"—"}</td>
+      <td class="num">${a.ms!=null?a.ms+" ms":"—"}</td><td>${a.error?`<span class="wr-na">${esc(a.error)}</span>`:"—"}</td></tr>`).join("")}</table></div>
+    <p class="note" style="font-size:12px">"Онлайн" = сервер ажиллаж, агент даалгавар хүлээн авахад бэлэн. "Ажиллаж байна" нь зөвхөн бодит хурал явагдаж байх үед.</p></div>`;
+}
+async function wrLoadList(kind){
+  try{
+    if(kind==="reports")WR.reports=(await wrGet("/warroom/meetings")).meetings;
+    if(kind==="decisions")WR.decisions=(await wrGet("/warroom/decisions")).decisions;
+    if(kind==="lab")WR.lab=await wrGet("/warroom/lab");
+  }catch(e){WR.msg=e.message;}
+  wrRender();
+}
+function wrReportsTab(){
+  if(!WR.reports)return '<p class="note">Ачаалж байна…</p>';
+  const lab={scheduled:"Өдрийн зах зээлийн тайлан",command:"Судалгаа (команд)"};
+  return `<div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>ОГНОО</th><th>ТӨРӨЛ</th><th>ДААЛГАВАР</th><th>ШИЙДВЭР</th><th>ТӨЛӨВ</th></tr>
+    ${WR.reports.map(m=>`<tr class="click" data-wr-open="${esc(m.id)}"><td class="num">${wrT(m.created)}</td><td>${esc(lab[m.kind]||m.kind)}</td><td>${esc((m.task||"").slice(0,110))}</td>
+      <td><b>${esc((m.decision||{}).decision||"—")}</b></td><td><span class="st ${esc(m.status)}">${esc(m.status)}</span></td></tr>`).join("")||'<tr><td colspan="5" class="note">Тайлан алга.</td></tr>'}</table></div></div>`;
+}
+function wrDecisionsTab(){
+  if(!WR.decisions)return '<p class="note">Ачаалж байна…</p>';
+  const closed=WR.decisions.filter(d=>d.r!=null),tot=closed.reduce((a,d)=>a+d.r,0);
+  return `<div class="wr-kpis"><div class="kpi"><span>BUY/SELL</span><b>${WR.decisions.filter(d=>d.decision!=="WAIT").length}</b></div><div class="kpi"><span>WAIT</span><b>${WR.decisions.filter(d=>d.decision==="WAIT").length}</b></div>
+    <div class="kpi"><span>Хаагдсан</span><b>${closed.length}</b></div><div class="kpi"><span>Нийт R</span><b class="${tot>=0?"up":"down"}">${closed.length?(tot>=0?"+":"")+tot.toFixed(2)+"R":"—"}</b></div></div>
+    <div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>ОГНОО</th><th>ШИЙДВЭР</th><th>СТРАТЕГИ</th><th>ENTRY</th><th>SL</th><th>TP1</th><th>TP2</th><th>ҮР ДҮН</th><th>R</th><th>ШАЛТГААН</th></tr>
+    ${WR.decisions.map(d=>`<tr class="click" data-wr-open="${esc(d.meeting||d.id)}"><td class="num">${wrT(d.created)}</td>
+      <td><b style="color:${d.decision==="BUY"?"var(--green)":d.decision==="SELL"?"var(--red)":"var(--gold-text)"}">${esc(d.decision)}</b>${d.published===false&&d.decision!=="WAIT"?'<br><span class="note" style="margin:0;font-size:11px">илгээгээгүй</span>':""}</td>
+      <td>${d.tf?esc(d.tf+" "+d.kind):"—"}</td><td class="num">${d.entry!=null?wrNum(d.entry):"—"}</td><td class="num">${d.sl!=null?wrNum(d.sl):"—"}</td><td class="num">${d.tp1!=null?wrNum(d.tp1):"—"}</td><td class="num">${d.tp2!=null?wrNum(d.tp2):"—"}</td>
+      <td>${d.decision==="WAIT"?"—":esc(d.result||d.status||"")}</td><td class="num">${d.r!=null?(d.r>=0?"+":"")+d.r.toFixed(2):"—"}</td><td style="min-width:220px">${esc(d.reason||"")}</td></tr>`).join("")||'<tr><td colspan="10" class="note">Шийдвэр алга.</td></tr>'}</table></div></div>`;
+}
+function wrLabTab(){
+  const L=WR.lab;if(!L)return '<p class="note">Ачаалж байна…</p>';
+  const met=m=>m&&m.n?`n=${m.n} · ${m.win_rate}% · PF ${m.profit_factor??"—"} · ${m.expectancy>=0?"+":""}${m.expectancy}R · DD ${m.max_dd_r}R · ${m.per_week}/7хон`:"n=0";
+  return `<div class="card"><div class="card-head"><h2>Шинэ туршилт</h2></div>
+    <div class="set-row" style="padding-top:0"><div><b>Нэр</b></div><input id="wr-lab-name" style="max-width:240px;width:100%;min-height:38px;background:var(--inner);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:0 10px" value="Стратегийн харьцуулалт"></div>
+    <div class="set-row"><div><b>Стратеги</b><span>Сайтын XAU стратегиуд</span></div><div class="chips">${L.sources.map(s=>`<button type="button" class="chip" data-wr-src="${esc(s)}" aria-pressed="true">${esc(s)}</button>`).join("")}</div></div>
+    <button class="btn btn-primary" style="width:auto" type="button" data-wr-act="lab-run">Туршилт ажиллуулах</button>
+    <p class="note" style="font-size:12px">Сайтын бодит сигналын дүрмээр, одоо байгаа лааны цонхон дээр (5M ~1000 лаа) тооцоолно. "Батлагдсан" = цонхны 2 хагас тус бүрдээ n≥15, expectancy &gt; 0, PF &gt; 1.1. Дэвшүүлэх нь тэмдэглэл; амьд дүрмийг автоматаар өөрчлөхгүй.</p></div>
+    ${(L.experiments||[]).map(e=>`<div class="card" style="margin-top:12px"><div class="card-head"><h2>${esc(e.name)}</h2><span class="note" style="margin:0">${wrT(e.created)} · цонх ${wrT(e.window&&e.window.from)}–${wrT(e.window&&e.window.to)}</span></div>
+      <div style="overflow-x:auto"><table class="wr-table"><tr><th>СТРАТЕГИ</th><th>ЦОНХ</th><th>1-Р ХАГАС</th><th>2-Р ХАГАС</th><th>УРТ ХУГАЦАА</th><th>ДҮГНЭЛТ</th><th></th></tr>
+      ${e.rows.map(r=>`<tr><td><b>${esc(r.label)}</b></td><td class="num">${met(r.window)}</td><td class="num">${met(r.first_half)}</td><td class="num">${met(r.second_half)}</td>
+        <td class="num">${r.long_run?`n=${r.long_run.n} · ${r.long_run.avg>=0?"+":""}${r.long_run.avg}R`:'<span class="wr-na">DATA UNAVAILABLE</span>'}</td>
+        <td><span class="st ${r.validated?"approve":"reject"}">${esc(r.verdict)}</span></td>
+        <td>${(e.promoted||[]).includes(r.source)?'<span class="st done">ДЭВШСЭН</span>':r.validated?`<button class="btn btn-ghost" type="button" data-wr-promote="${esc(e.id)}|${esc(r.source)}">Дэвшүүлэх</button>`:""}</td></tr>`).join("")}</table></div></div>`).join("")}`;
+}
+function wrCommandTab(){
+  const s=WR.state||{},u=s.usage||{};
+  const ex=["Research XAUUSD 5M market structure today.","Find weaknesses in our current scalping strategy.","Backtest liquidity sweep strategy.","Explain why today's signals were rejected."];
+  return `<div class="card wr-cmd"><div class="card-head"><h2>Админы команд</h2><span class="note" style="margin:0">өнөөдөр ${u.commands||0}/${s.max_commands||"—"}</span></div>
+    <textarea id="wr-task" placeholder="Жишээ: XAUUSD 5M бүтцийг өнөөдөр судал."></textarea>
+    <div class="wr-ex">${ex.map(t=>`<button type="button" class="chip" data-wr-ex="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <button class="btn btn-primary" style="width:auto" type="button" data-wr-act="send" ${WR.busy?"disabled":""}>Багт илгээх</button>
+    <p class="m-msg" role="status">${esc(WR.msg||"")}</p>
+    <p class="note" style="font-size:12px">Команд бүр бүтэн хурал болно: 6 агент бодит өгөгдлөөр тайлан бичиж, Chief AI хариулна. Командын хурлын BUY/SELL хэрэглэгчдэд илгээгдэхгүй.</p></div>`;
+}
+function wrRender(){
+  const el=$("wr-out");if(!el)return;wrLive();
+  [...$("wr-subnav").children].forEach(b=>b.setAttribute("aria-selected",String(b.dataset.wr===WR.tab)));
+  if(WR.err&&!WR.state){el.innerHTML=`<div class="card"><p class="wr-na">${esc(WR.err)}</p></div>`;return;}
+  if(!WR.state){el.innerHTML='<div class="card"><p class="note">War Room-тэй холбогдож байна…</p></div>';return;}
+  const open=[...el.querySelectorAll("details.wr-rep[open]")].map(d=>d.id),ta=$("wr-task"),taVal=ta?ta.value:null;
+  el.innerHTML=WR.tab==="room"?wrRoom():WR.tab==="agents"?wrAgents():WR.tab==="reports"?wrReportsTab():WR.tab==="lab"?wrLabTab():WR.tab==="decisions"?wrDecisionsTab():wrCommandTab();
+  open.forEach(id=>{const d=$(id);if(d)d.open=true;});
+  if(taVal!=null&&$("wr-task"))$("wr-task").value=taVal;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-wr-go]");if(!b)return;
+  WR.tab=b.dataset.wrGo;WR.msg="";wrRender();const t=$("wr-task");if(t){t.focus();t.scrollIntoView({behavior:"smooth",block:"center"});}});
+$("wr-subnav").addEventListener("click",e=>{const b=e.target.closest("[data-wr]");if(!b)return;WR.tab=b.dataset.wr;WR.msg="";
+  if(["reports","decisions","lab"].includes(WR.tab))wrLoadList(WR.tab);wrRender();});
+$("wr-out").addEventListener("click",async e=>{
+  const ag=e.target.closest("[data-wr-agent]");
+  if(ag){const d=$("wr-rep-"+ag.dataset.wrAgent);if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"});}return;}
+  const op=e.target.closest("[data-wr-open]");
+  if(op){WR.sel=op.dataset.wrOpen;WR.tab="room";wrStop();wrPoll();return;}
+  const ex=e.target.closest("[data-wr-ex]");if(ex){$("wr-task").value=ex.dataset.wrEx;return;}
+  const src=e.target.closest("[data-wr-src]");if(src){src.setAttribute("aria-pressed",String(src.getAttribute("aria-pressed")!=="true"));return;}
+  const pr=e.target.closest("[data-wr-promote]");
+  if(pr){const [id,source]=pr.dataset.wrPromote.split("|");try{await wrPost("/warroom/lab/promote",{id,source});}catch(err){alert(err.message);}wrLoadList("lab");return;}
+  const act=e.target.closest("[data-wr-act]");if(!act)return;
+  if(act.dataset.wrAct==="send"){
+    const task=$("wr-task").value.trim();if(!task){WR.msg="Даалгавраа бичнэ үү.";wrRender();return;}
+    WR.busy=true;WR.msg="Илгээж байна…";wrRender();
+    try{const d=await wrPost("/warroom/command",{task});WR.sel=d.id;WR.tab="room";WR.msg="";$("wr-task")&&($("wr-task").value="");}
+    catch(err){WR.msg=err.message;}
+    WR.busy=false;wrStop();wrPoll();
+  }else if(act.dataset.wrAct==="lab-run"){
+    const sources=[...document.querySelectorAll("[data-wr-src][aria-pressed=true]")].map(b=>b.dataset.wrSrc);
+    act.disabled=true;act.textContent="Тооцоолж байна…";
+    try{await wrPost("/warroom/lab",{name:$("wr-lab-name").value,sources});}catch(err){alert(err.message);}
+    wrLoadList("lab");
+  }
+});
 /* Profile */
 function renderProfile(){
   const el=$("profile-out"),u=ACCESS.user,i=ACCESS.info;
@@ -2758,7 +3174,7 @@ function renderProfile(){
   }
   if(u&&u.admin){
     el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">A</div><div><b>Админ</b><span>Бүх сигнал, бүх хэрэгсэл нээлттэй</span></div></div>
-      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Админ самбар</button><button class="btn btn-ghost" type="button" data-act="go-team">AI ажилтнууд</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>`;
+      <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="admin">Админ самбар</button><button class="btn btn-ghost" type="button" data-act="go-team">AI ажилтнууд</button><button class="btn btn-ghost" type="button" data-act="go-warroom">AI War Room</button><button class="btn btn-ghost" type="button" data-act="logout">Гарах</button></div></div>`;
     return;
   }
   const name=u?who(u):"Хуучин код";
@@ -2824,7 +3240,21 @@ const CALC=(()=>{try{return Object.assign({mode:"lot",lot:0.01,bal:1000,risk:1,s
 const saveCalc=()=>{try{localStorage.setItem("fxa_calc",JSON.stringify(CALC));}catch(_){}};
 const HIST={rows:null,err:"",at:0};
 const RES_TXT={TP2:"TP2 ✓",TP1:"TP1 ✓",BE:"TP1 → BE",SL:"SL ✗",EXPIRE:"Хугацаа дууссан",open:"Нээлттэй"};
+async function loadWarRoomPublic(){             // Premium: the AI War Room's newest BUY/SELL
+  const el=$("wr-public");if(!el)return;
+  if(!ACCESS.info||ACCESS.info.share<1){el.innerHTML="";return;}
+  try{
+    const r=await fetch(`${API}/warroom/latest`,{headers:authHeaders()});const d=await r.json();
+    const x=r.ok&&d.latest;if(!x){el.innerHTML="";return;}
+    const res={open:"Нээлттэй",TP1:"TP1 хүрсэн",TP2:"TP2 ✓",BE:"TP1 → BE",SL:"SL ✗",TIME:"Өдрийн төгсгөлд хаагдсан",EXPIRED:"Хугацаа дууссан"}[x.result]||x.result;
+    el.innerHTML=`<div class="card" style="margin-bottom:16px;border-color:var(--gold-line)"><div class="card-head"><h2>◎ AI War Room-ын сүүлийн шийдвэр</h2><span class="note" style="margin:0">${new Date(x.created*1000).toLocaleString([], {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false})}</span></div>
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><b style="font:800 26px var(--mono);color:${x.decision==="BUY"?"var(--green)":"var(--red)"}">${esc(x.decision)}</b><span class="note" style="margin:0">XAUUSD · ${esc(x.tf||"")} · ${esc(res)}${x.r!=null?` · ${x.r>=0?"+":""}${x.r.toFixed(2)}R`:""}</span></div>
+      <div class="wr-lv"><div><span>ENTRY</span><b>${fmt(x.entry,2)}</b></div><div><span>SL</span><b>${fmt(x.sl,2)}</b></div><div><span>TP1</span><b>${fmt(x.tp1,2)}</b></div><div><span>TP2</span><b>${fmt(x.tp2,2)}</b></div></div>
+      <p class="note" style="font-size:12px;margin-top:10px">7 агентын хурлаар (Python тооцоо + бие даасан шалгалт) гарсан шийдвэр. Ашиг баталгаажуулахгүй.</p></div>`;
+  }catch(_){el.innerHTML="";}
+}
 async function loadHistory(force){
+  loadWarRoomPublic();
   if(!ACCESS.info){HIST.rows=null;renderHistory();return;}
   if(!force&&HIST.rows&&Date.now()-HIST.at<60000){renderHistory();return;}
   try{
@@ -3046,9 +3476,18 @@ pushInit();
 loadData();
 if(ACCESS.token||ACCESS.code){
   $("plan-btn").innerHTML=`<span class="full">Шалгаж байна…</span><span class="short">…</span>`;
-  initAccess().then(()=>{renderAccess();if(ACCESS.info)applyAccess();});
+  initAccess().then(()=>{renderAccess();if(hasPlan())applyAccess();});
 }
-setInterval(()=>{if(ACCESS.token||ACCESS.code){const had=!!ACCESS.info;checkAccess().then(()=>{if(had!==!!ACCESS.info)applyAccess();});}},10*60000);   // plan given / expired
+// plan given / expired, account deleted, password changed or admin rights removed: the page follows
+// the server within 2 minutes, and at once when the tab is opened again
+let accessCheckAt=0;
+function recheckAccess(){
+  if(!(ACCESS.token||ACCESS.code)||Date.now()-accessCheckAt<20000)return;accessCheckAt=Date.now();
+  const was=JSON.stringify([!!ACCESS.token,!!ACCESS.info,!!(ACCESS.user&&ACCESS.user.admin),ACCESS.user&&ACCESS.user.role]);
+  checkAccess().then(()=>{if(was!==JSON.stringify([!!ACCESS.token,!!ACCESS.info,!!(ACCESS.user&&ACCESS.user.admin),ACCESS.user&&ACCESS.user.role]))applyAccess();});
+}
+setInterval(recheckAccess,2*60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)recheckAccess();});
 
 setInterval(loadData,30000);
 setInterval(tick,TICK_MS);

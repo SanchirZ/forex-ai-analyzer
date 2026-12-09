@@ -52,29 +52,36 @@ jobs:
             git commit -qm "Start signal journal"
           fi
 
-      # Live (open) signals are for paying users only, so the full state is kept
-      # in the Actions cache (not public); the data branch gets closed signals only.
+      # Live (open) signals are for paying users only. The full state is kept in the
+      # Actions cache ENCRYPTED with the STATE_KEY secret: caches of a public repository can
+      # be restored by pull request workflows (forks too), which get no secrets. "v2": the
+      # old plain caches (signal-state-<id>) are never restored again.
       - name: Restore private signal state
         uses: actions/cache/restore@v4
         with:
-          path: state
-          key: signal-state-${{ github.run_id }}
-          restore-keys: signal-state-
+          path: state/journal_state.enc
+          key: signal-state-v2-${{ github.run_id }}
+          restore-keys: signal-state-v2-
 
       - name: Check signals, update journal, notify
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
           JOURNAL: data/journal.json
-          STATE: state/journal_state.json
-        run: python alerts/notify.py ${{ github.event.inputs.mode || 'run' }}
+          STATE: state/journal_state.enc
+          MODE: ${{ github.event.inputs.mode || 'run' }}
+        run: |
+          case "$MODE" in run|test) ;; *) echo "mode must be run or test"; exit 1;; esac
+          rm -f state/journal_state.json
+          python alerts/notify.py "$MODE"
 
       - name: Save private signal state
-        if: always() && hashFiles('state/journal_state.json') != ''
+        if: always() && hashFiles('state/journal_state.enc') != ''
         uses: actions/cache/save@v4
         with:
-          path: state
-          key: signal-state-${{ github.run_id }}-${{ github.run_attempt }}
+          path: state/journal_state.enc
+          key: signal-state-v2-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save the journal
         if: always()

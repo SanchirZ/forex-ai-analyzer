@@ -9,19 +9,18 @@ A code carries its plan and expiry date and is signed with LICENSE_SECRET
 
 shown as 20 characters in 4 groups, e.g. "K7QM2-XW9RT-4HZPA-N3D8F".
 A wrong code is rejected; guessing a valid one would take ~10^14 tries, and
-failed attempts are rate limited per IP.
+failed attempts are rate limited per IP (ratelimit.py).
 
 Environment (set on Render):
   LICENSE_SECRET  long random text; changing it invalidates every code
-  ADMIN_KEY       password for creating codes on the site's admin page
+  ADMIN_KEY       the site owner's password (login name "admin", or the X-Admin-Key header):
+                  at least MIN_ADMIN_KEY (24) characters, a random value from a password manager
   REVOKED_CODES   optional, comma-separated codes to block before expiry
 """
 import hashlib
 import hmac
 import os
 import secrets
-import threading
-import time
 from datetime import date, datetime, timedelta, timezone
 
 PLANS = {
@@ -43,6 +42,15 @@ def secret():
 
 def admin_key():
     return os.getenv("ADMIN_KEY", "")
+
+
+MIN_ADMIN_KEY = 24
+
+
+def admin_key_ok():
+    """The owner password is set and long enough. Shorter keys are refused everywhere (login,
+    X-Admin-Key, owner tokens), so a guessable key never works."""
+    return len(admin_key()) >= MIN_ADMIN_KEY
 
 
 def configured():
@@ -126,26 +134,3 @@ def verify(code):
     info = PLANS[plan]
     return {"plan": plan, "name": info["name"], "share": info["share"], "share_pct": round(info["share"] * 100),
             "expires": expires.isoformat(), "days_left": (expires - today()).days}
-
-
-class Limiter:
-    """Allows `limit` failures per IP per `window` seconds."""
-
-    def __init__(self, limit, window):
-        self.limit, self.window = limit, window
-        self.hits = {}
-        self.lock = threading.Lock()
-
-    def blocked(self, ip):
-        now = time.time()
-        with self.lock:
-            hs = [t for t in self.hits.get(ip, []) if now - t < self.window]
-            self.hits[ip] = hs
-            return len(hs) >= self.limit
-
-    def fail(self, ip):
-        with self.lock:
-            self.hits.setdefault(ip, []).append(time.time())
-            if len(self.hits) > 5000:                 # keep memory bounded
-                cutoff = time.time() - self.window
-                self.hits = {k: v for k, v in self.hits.items() if v and v[-1] > cutoff}
