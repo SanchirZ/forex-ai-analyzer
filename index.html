@@ -28,7 +28,7 @@ html,body{margin:0;background:var(--bg)}
 body{color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 button{font-family:inherit}
 .mono{font-family:var(--mono)}
-.BUY,.pos{color:var(--green)}.SELL,.neg{color:var(--red)}.WAIT,.UNAVAILABLE{color:var(--wait)}
+.BUY,.pos{color:var(--green)}.SELL,.neg{color:var(--red)}.WAIT{color:var(--wait)}.UNAVAILABLE{color:var(--muted,#8a8f98)}
 .note{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
 .sub{font-size:11px;color:var(--muted)}
 
@@ -102,6 +102,7 @@ h2{margin:0;font-size:12px;font-weight:600;color:var(--text2);text-transform:upp
 .signal-card{border-top:3px solid var(--wait)}
 .signal-card.BUY{border-top-color:var(--green)}.signal-card.SELL{border-top-color:var(--red)}
 .big-signal{display:flex;align-items:center;gap:8px;font-size:34px;font-weight:800;line-height:1;letter-spacing:.02em}
+.big-signal.UNAVAILABLE{font-size:22px;letter-spacing:0}
 .agree-n{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .bars{display:flex;gap:4px;margin:14px 0 12px}
 .bars span{flex:1;height:4px;border-radius:2px;background:var(--line)}
@@ -556,7 +557,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
 
       <div class="big-signal WAIT" id="overall">
         <svg id="overall-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-        <span id="overall-text">WAIT</span>
+        <span id="overall-text">--</span>
       </div>
       <div class="bars" id="agree-bars"><span></span><span></span><span></span></div>
       <div class="tf-grid">
@@ -778,16 +779,40 @@ const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null;};
 
 function setStatus(kind,text){$("status").className="status "+kind;$("status-text").textContent=text;}
 function setSignal(id,value){const el=$(id);el.textContent=value||"--";el.className=value||"WAIT";}
+// one plan check for the page: a plan from the server, or an admin/owner login (the server gives
+// them Premium itself and checks it again on every request)
+const hasPlan=()=>!!ACCESS.info||!!(ACCESS.user&&ACCESS.user.admin);
 
-const ICONS={BUY:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',SELL:'<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',WAIT:'<path d="M5 12h14"/>'};
+const ICONS={BUY:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',SELL:'<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',WAIT:'<path d="M5 12h14"/>',
+  UNAVAILABLE:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 17h.01"/>'};
+/* The overview card shows ONE /analyze answer as a whole (overall, 5m/15m/1H, reason), or one clear
+   state for all of it: never a new overall next to old timeframe values. BUY/SELL/WAIT and the
+   overall signal come from the server only (2 of 5m/15m/1H, computed there).
+   state: "ok" (data = /analyze answer), "locked" (no plan), "unavailable" (no answer: msg says why) */
+function renderOverview(state,data,msg){
+  let overall=null,sigs=[null,null,null],reason="";
+  if(state==="ok"){
+    const tf=data.timeframes||{};
+    overall=["BUY","SELL","WAIT","DATA UNAVAILABLE"].includes(data.overall_signal)?data.overall_signal:"DATA UNAVAILABLE";
+    sigs=["5m","15m","1h"].map(k=>{const s=tf[k]&&tf[k].signal;return ["BUY","SELL","WAIT"].includes(s)?s:"UNAVAILABLE";});
+    reason=data.reason||"";
+  }else if(state==="unavailable"){
+    overall="DATA UNAVAILABLE";reason=msg||"Анализ ачаалсангүй.";
+  }
+  S.overall=overall||"WAIT";S.sigs=sigs;
+  setOverall(overall,sigs);
+  $("reason").textContent=reason;
+  setSignal("tf1",sigs[0]);setSignal("tf5",sigs[1]);setSignal("tf15",sigs[2]);
+}
+let analyzeSeq=0;                                         // answers that come back late are dropped
 function setOverall(sig,tfSignals){
-  const s=["BUY","SELL"].includes(sig)?sig:"WAIT";
-  $("overall-text").textContent=sig||"WAIT";
+  const s=["BUY","SELL"].includes(sig)?sig:sig==="DATA UNAVAILABLE"?"UNAVAILABLE":"WAIT";
+  $("overall-text").textContent=sig||"--";
   $("overall").className="big-signal "+s;
   $("overall-icon").innerHTML=ICONS[s];
   $("signal-card").className="card signal-card "+s;
-  const n=s==="WAIT"?0:tfSignals.filter(x=>x===s).length;
-  $("agree-n").textContent=s==="WAIT"?"– / 3":`${n} / 3`;
+  const dir=s==="BUY"||s==="SELL",n=dir?tfSignals.filter(x=>x===s).length:0;
+  $("agree-n").textContent=dir?`${n} / 3`:"– / 3";
   [...$("agree-bars").children].forEach((b,i)=>b.classList.toggle("on",i<n));
 }
 
@@ -1819,15 +1844,25 @@ function liveStatus(){
 async function loadData(){
   if(!S.candles.length)setStatus("busy","Ачаалж байна");
   try{
-    const sym=S.symbol;
-    const paid=!!ACCESS.info;
-    const reqs=[fetch(api("/price")),paid?fetch(api("/analyze"),{headers:authHeaders()}):Promise.resolve(null)];
+    const sym=S.symbol,seq=++analyzeSeq;
+    const paid=hasPlan();
+    const reqs=[fetch(api("/price")),paid?fetch(api("/analyze"),{headers:authHeaders()}).catch(()=>null):Promise.resolve(null)];
     if(S.tf!=="5m")reqs.push(fetch(api("/candles",{interval:"5m"})));
     const [pr,ar,cr]=await Promise.all(reqs);
-    if(ar&&ar.status===401){onAccessLost();return;}
-    if(!pr.ok||(ar&&!ar.ok))throw new Error("API response error");
+    if(seq!==analyzeSeq||sym!==S.symbol)return;           // a newer refresh or another symbol: drop this one
+    if(!paid)renderOverview("locked");
+    else if(!ar)renderOverview("unavailable",null,"Сервертэй холбогдсонгүй: ерөнхий дохио тодорхойгүй.");
+    else if(ar.status===401){renderOverview("locked");onAccessLost();}
+    else if(!ar.ok){
+      const d=await ar.json().catch(()=>({}));
+      renderOverview("unavailable",null,`Анализ ачаалсангүй (${ar.status}${d.detail?": "+d.detail:""}): ерөнхий дохио тодорхойгүй.`);
+    }else{
+      const d=await ar.json().catch(()=>null);
+      if(seq!==analyzeSeq||sym!==S.symbol)return;
+      if(d&&d.timeframes)renderOverview("ok",d);else renderOverview("unavailable",null,"Анализын хариу буруу байна.");
+    }
+    if(!pr.ok)throw new Error("API response error");
     const priceData=await pr.json();
-    const data=ar?await ar.json():{overall_signal:"WAIT",timeframes:{},reason:""};
     if(sym!==S.symbol)return;
     if(priceData.symbol&&priceData.symbol!==SYM[sym].name)
       throw new Error(`Backend ${SYM[sym].name}-г дэмжихгүй байна (хуучин хувилбар). Render дээр шинэ commit-оо deploy хийнэ үү`);
@@ -1836,12 +1871,6 @@ async function loadData(){
     S.price=Number(priceData.price);
     if(!WS.alive)$("price-time").textContent=priceTime(priceData);
 
-    S.overall=data.overall_signal||"WAIT";
-    const tf=data.timeframes||{};
-    S.sigs=["5m","15m","1h"].map(k=>tf[k]?.signal);
-    setOverall(S.overall,S.sigs);
-    $("reason").textContent=data.reason||"";
-    setSignal("tf1",S.sigs[0]);setSignal("tf5",S.sigs[1]);setSignal("tf15",S.sigs[2]);
 
     if(priceData.stale&&priceData.market_open!==false)setStatus("error","Өгөгдөл хуучирсан");   // the source is down: last price only
     else liveStatus();
@@ -2099,7 +2128,7 @@ function renderAccess(){
     b.innerHTML=`<span class="full">Нэвтрэх</span><span class="short">Нэвтрэх</span>`;
     b.title="Нэвтрэх / бүртгүүлэх";
   }
-  ["signal-card","plan-card"].forEach(id=>{if(i)$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
+  ["signal-card","plan-card"].forEach(id=>{if(hasPlan())$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
   if(document.body.dataset.view==="profile")renderProfile();
   if(document.body.dataset.view==="history")loadHistory(true);
 }
@@ -2153,7 +2182,7 @@ async function initAccess(tries=0){
 }
 function applyAccess(){                                     // after the plan changes
   renderAccess();renderSigStats();renderSetup();
-  if(!ACCESS.info){S.overall="WAIT";S.sigs=[];setOverall("WAIT",[]);S.plan=null;}
+  if(!hasPlan()){renderOverview("locked");S.plan=null;}
   loadSignals();loadData();refreshPlan();
 }
 
@@ -3412,7 +3441,7 @@ pushInit();
 loadData();
 if(ACCESS.token||ACCESS.code){
   $("plan-btn").innerHTML=`<span class="full">Шалгаж байна…</span><span class="short">…</span>`;
-  initAccess().then(()=>{renderAccess();if(ACCESS.info)applyAccess();});
+  initAccess().then(()=>{renderAccess();if(hasPlan())applyAccess();});
 }
 // plan given / expired, account deleted, password changed or admin rights removed: the page follows
 // the server within 2 minutes, and at once when the tab is opened again

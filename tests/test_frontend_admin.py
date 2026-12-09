@@ -30,7 +30,7 @@ def test_verification_ui():
 def test_stale_price_and_unavailable_data_are_shown():
     assert "function priceTime(d)" in HTML and "хуучирсан" in HTML
     assert 'setStatus("error","Өгөгдөл хуучирсан")' in HTML
-    assert ".WAIT,.UNAVAILABLE" in HTML                # per-timeframe UNAVAILABLE is styled, not hidden
+    assert ".UNAVAILABLE{color:" in HTML                # per-timeframe UNAVAILABLE is styled, not hidden
 
 
 def test_owner_only_buttons_hidden_from_admins():
