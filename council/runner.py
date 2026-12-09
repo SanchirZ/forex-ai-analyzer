@@ -1,0 +1,147 @@
+"""Shadow-mode runner and kill switch.
+
+The Council runs only when BOTH are on:
+  1. the environment variable COUNCIL_SHADOW_ENABLED=1 (default: off; set by the owner on the
+     server, never by this code), and
+  2. the database switch council_meta/switch (default on; any admin can turn it OFF instantly
+     with POST /council/switch; only the owner can turn it back on).
+Optional automatic runs: COUNCIL_SHADOW_AUTO=1 as well starts a background loop that processes the
+newest closed 5m snapshot every COUNCIL_SHADOW_EVERY seconds (default 300). Duplicate snapshots are
+skipped by the store. Nothing is pushed, published or traded.
+"""
+import hashlib
+import os
+import threading
+import time
+import traceback
+
+from . import config as C
+from . import council, snapshot, store
+from .agents import AGENTS
+from .report import make
+from .snapshot import thaw
+
+ENV, AUTO_ENV, EVERY_ENV = "COUNCIL_SHADOW_ENABLED", "COUNCIL_SHADOW_AUTO", "COUNCIL_SHADOW_EVERY"
+_deps = {}
+_loop = {"thread": None, "stop": threading.Event()}
+_lock = threading.Lock()
+_clock = time.time                                  # replaced in tests to pin the snapshot time
+
+
+def configure(**deps):
+    """market_signals, get_price, get_news, news_status: main.py's own read-only functions."""
+    _deps.update(deps)
+
+
+def env_enabled():
+    return os.getenv(ENV, "").strip() == "1"
+
+
+def state():
+    sw = store.get_switch()
+    return {"enabled": env_enabled() and bool(sw.get("enabled")), "env_enabled": env_enabled(),
+            "switch": {"enabled": bool(sw.get("enabled")), "by": sw.get("by"), "at": sw.get("at")},
+            "auto": os.getenv(AUTO_ENV, "").strip() == "1", "auto_running": bool(_loop["thread"] and _loop["thread"].is_alive()),
+            "council_version": C.council_version(),
+            "agents": {a.AGENT_ID: C.rule_version(a.AGENT_ID) for a in AGENTS},
+            "runs": store.count(), "mode": "shadow (admin-only, never published, no orders)"}
+
+
+def enabled():
+    return env_enabled() and bool(store.get_switch().get("enabled"))
+
+
+def run_agents(snap):
+    """Each agent gets the same frozen snapshot and nothing else. An agent that crashes gives a
+    DATA_UNAVAILABLE report instead of stopping the others."""
+    reports = {}
+    for agent in AGENTS:
+        try:
+            reports[agent.AGENT_ID] = agent.analyze(snap)
+        except Exception as exc:
+            traceback.print_exc()
+            reports[agent.AGENT_ID] = make(agent.AGENT_ID, snap, rule_version=C.rule_version(agent.AGENT_ID),
+                                           evidence_level="n/a", status="DATA_UNAVAILABLE",
+                                           thesis=f"Agent error: {type(exc).__name__}.",
+                                           missing_data=[f"agent error: {type(exc).__name__}"])
+    return reports
+
+
+def run_key(snap):
+    raw = "|".join([snap.content_key, C.council_version()] + [C.rule_version(a.AGENT_ID) for a in AGENTS])
+    return hashlib.sha256(raw.encode()).hexdigest()[:40]
+
+
+def _existing(sigs, snap):
+    """The engine's newest signal before the snapshot: shown for comparison ONLY."""
+    past = [s for s in sigs if isinstance(s, dict) and s.get("t") is not None and s["t"] <= snap.taken_at]
+    if not past:
+        return {"engine_latest_signal": None, "note": "comparison only; the Council never changes it"}
+    s = max(past, key=lambda x: x["t"])
+    return {"engine_latest_signal": {k: s.get(k) for k in ("t", "tf", "kind", "dir", "entry", "sl")},
+            "note": "comparison only; the Council never changes it"}
+
+
+def process(snap, existing=None, trigger="admin", now=None):
+    """Run the agents and the Council on one snapshot and store it once. Returns
+    {"status": "done" | "duplicate" | "error", "id", "run"}."""
+    rid = run_key(snap)
+    created = int(_clock() if now is None else now)
+    head = {"created_at": created, "trigger": trigger, "snapshot_key": snap.content_key,
+            "snapshot_taken_at": snap.taken_at, "snapshot_meta": snap.meta(),
+            "council_version": C.council_version(),
+            "rule_versions": {a.AGENT_ID: C.rule_version(a.AGENT_ID) for a in AGENTS},
+            "existing_signal": existing or {"engine_latest_signal": None}, "shadow_only": True}
+    prior = store.claim(rid, head)
+    if prior is not None:
+        return {"status": "duplicate", "id": rid, "run": prior}
+    try:
+        store.save_snapshot(snap.content_key, snap.to_doc())
+        reports = run_agents(snap)
+        decision = council.decide(snap, reports, now=snap.taken_at)
+        store.finish(rid, {"status": "done", "reports": thaw(reports), "decision": thaw(decision)})
+    except Exception as exc:
+        traceback.print_exc()
+        store.finish(rid, {"status": "error", "error": type(exc).__name__})
+        return {"status": "error", "id": rid, "run": store.run(rid)}
+    return {"status": "done", "id": rid, "run": store.run(rid)}
+
+
+def run_once(trigger="admin", now=None):
+    if not enabled():
+        return {"status": "disabled", "id": None, "run": None}
+    if "market_signals" not in _deps:
+        raise RuntimeError("council runner not configured")
+    with _lock:
+        snap, sigs = snapshot.from_market(_deps["market_signals"], _deps.get("get_price"), _deps.get("get_news"),
+                                          _deps.get("news_status"), now=now or _clock())
+        if not enabled():                       # switched off while the candles were fetched
+            return {"status": "disabled", "id": None, "run": None}
+        return process(snap, _existing(sigs, snap), trigger=trigger)
+
+
+def _auto():
+    every = max(60, int(os.getenv(EVERY_ENV, "300") or 300))
+    while not _loop["stop"].wait(every):
+        try:
+            if enabled():
+                run_once(trigger="auto")
+        except Exception as exc:
+            print(f"council: auto run failed ({type(exc).__name__})", flush=True)
+
+
+def start():
+    """Called at server start. Does nothing unless COUNCIL_SHADOW_ENABLED=1 and COUNCIL_SHADOW_AUTO=1."""
+    if not (env_enabled() and os.getenv(AUTO_ENV, "").strip() == "1"):
+        return False
+    if _loop["thread"] and _loop["thread"].is_alive():
+        return True
+    threading.Thread(target=store.ensure_indexes, daemon=True).start()
+    _loop["stop"].clear()
+    _loop["thread"] = threading.Thread(target=_auto, name="council-shadow", daemon=True)
+    _loop["thread"].start()
+    return True
+
+
+def stop():
+    _loop["stop"].set()
