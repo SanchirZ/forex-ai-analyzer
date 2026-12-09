@@ -173,7 +173,10 @@ def test_page_hides_sales_and_signals_in_demo():
 # Routes a visitor may still use in the demo; everything else must refuse a visitor and an old
 # user session (no 2xx), whatever the method, headers or parameters.
 PUBLIC_ROUTES = {"/", "/health", "/news", "/price", "/candles", "/plans", "/push/key", "/push/unsubscribe",
-                 "/push/status", "/auth/login", "/auth/forgot", "/auth/reset", "/cron/push"}
+                 "/push/status", "/auth/login", "/auth/forgot", "/auth/reset", "/cron/push",
+                 # FastAPI's own API description: endpoint names only, no signals or journal (turning it
+                 # off in production is a separate decision)
+                 "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 
 
 def _routes(api):
