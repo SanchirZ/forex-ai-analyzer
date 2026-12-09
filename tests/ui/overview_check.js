@@ -43,6 +43,10 @@ const S = {
   five_missing: { me: [200, { user: OWNER }], an: [[200, A.five_missing]], want: { overall: 'DATA UNAVAILABLE', tf: ['UNAVAILABLE', 'SELL', 'WAIT'], locked: false,
     st: ['өгөгдөл ирээгүй', 'шинэ', 'шинэ'], detail: /5m: өгөгдөл ирээгүй \(source timeout \(ReadTimeout\)\)/ } },
   no_login: { me: null, an: [], want: { overall: '--', tf: ['--', '--', '--'], locked: true } },
+  // public demo (lockdown.py): visitors get the trend card unlocked but no BUY/SELL; admins see everything
+  demo_visitor: { me: null, an: [], plans: { demo: true, plans: [] }, want: { overall: '--', tf: ['--', '--', '--'], locked: false, demo: true, head: 'Чиг хандлага' } },
+  demo_admin: { me: [200, { user: OWNER }], an: [[200, A.sell]], plans: { demo: true, plans: [] }, want: { overall: 'SELL', tf: ['SELL', 'SELL', 'WAIT'], locked: false, agree: '2 / 3', demo: false, head: 'Чиглэлийн тойм' } },
+  demo_user_session_refused: { me: [403, { detail: 'Нийтийн нэвтрэлт түр хаалттай байна.' }], an: [[401, {}]], plans: { demo: true, plans: [] }, want: { overall: '--', tf: ['--', '--', '--'], locked: false, demo: true, head: 'Чиг хандлага' } },
 };
 (async () => {
   const b = await chromium.launch();
@@ -63,6 +67,7 @@ const S = {
         if (!auth) return j(401, { detail: 'no plan' });
         const r = sc.an[Math.min(an++, sc.an.length - 1)]; return j(r[0], r[1]);
       }
+      if (u.pathname === '/plans') return j(200, sc.plans || {});
       if (u.pathname === '/price') return j(200, { symbol: 'XAUUSD', price: 4010, age_sec: 3, stale: false, market_open: true });
       if (u.pathname === '/candles') return j(200, { points: pts(300) });
       if (u.pathname === '/signals') return j(200, { events: [], points: [], stats: {}, history: {} });
@@ -81,11 +86,18 @@ const S = {
       st: ['tf1-st', 'tf5-st', 'tf15-st'].map(i => document.getElementById(i).textContent),
       detail: document.getElementById('tf-detail').textContent,
       mtfLabel: (document.querySelector('#mtf .lbl') || {}).textContent || '',
+      demo: document.body.classList.contains('demo'),
+      head: document.querySelector('#signal-card .card-head h2').textContent,
+      hidden: ['plan-btn', 'plan-card', 'overall', 'rules-card'].filter(i => getComputedStyle(document.getElementById(i)).display === 'none'),
     }));
     const w = sc.want, fail = [];
     if (got.overall !== w.overall) fail.push('overall');
     if (JSON.stringify(got.tf) !== JSON.stringify(w.tf)) fail.push('tf');
     if (got.locked !== w.locked) fail.push('locked');
+    if ('demo' in w && got.demo !== w.demo) fail.push('demo');
+    if (w.head && got.head !== w.head) fail.push('head');
+    if (w.demo && got.hidden.length !== 4) fail.push('sales or signals shown in demo');
+    if (w.demo === false && got.hidden.length) fail.push('admin view hidden');
     if (w.agree && got.agree !== w.agree) fail.push('agree');
     if (w.reason && !w.reason.test(got.reason)) fail.push('reason');
     if (w.st && JSON.stringify(got.st) !== JSON.stringify(w.st)) fail.push('status');

@@ -480,6 +480,16 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
   .status{padding:0 8px}
   .icon-btn{width:34px}
 }
+/* Public demo (lockdown.py on the server): no sign-up, no plans, no BUY/SELL for visitors.
+   body.demo is set for everyone except admins; nothing is removed, only hidden. */
+.demo-badge{display:none;align-items:center;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line,#2a2a30);color:var(--muted);font:600 11px var(--mono);letter-spacing:.06em}
+body.demo .demo-badge{display:inline-flex}
+.demo-only{display:none}
+body.demo .demo-only{display:block}
+body.demo #plan-btn,body.demo #plan-card,body.demo #setup-card,body.demo .journal-card,body.demo #rules-card,
+body.demo #sig-toggle,body.demo #sig-stats,body.demo #tabs button[data-view="history"],
+body.demo #signal-card .lock,body.demo #overall,body.demo #agree-bars,body.demo #agree-n,body.demo #signal-card .tf-grid,
+body.demo #tf-detail,body.demo #reason,body.demo #push-card,body.demo #set-fast,body.demo #acc-set,body.demo .full-only{display:none!important}
 </style>
 </head>
 <body>
@@ -497,6 +507,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       <button type="button" data-sym="eur" aria-pressed="false"><b>EUR<span class="q">USD</span></b><small>Евро</small></button>
     </div>
     <div class="head-right">
+      <span class="demo-badge" id="demo-badge" title="Демо хувилбар: бүртгэл, багц түр хаалттай">ДЕМО</span>
       <button class="plan-btn" id="plan-btn" type="button"><span class="full">Багц авах</span><span class="short">Багц</span></button>
       <div class="status busy" id="status"><i></i><span id="status-text">Ачаалж байна</span></div>
       <button class="icon-btn" id="refresh-btn" type="button" aria-label="Шинэчлэх" title="Шинэчлэх">
@@ -572,7 +583,8 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       <p class="tf-detail" id="tf-detail"></p>
       <p class="reason" id="reason"></p>
       <div class="mtf" id="mtf" aria-label="EMA20/EMA50 чиглэл timeframe бүрээр: ерөнхий дохионд ордоггүй тусдаа үзүүлэлт"></div>
-      <p class="note" style="margin:6px 0 0;font-size:11px">5m · 15m · 1H-ийн чиглэл. Арилжааны сигнал биш: entry, stop, TP-г графикийн BUY/SELL сигналаас авна.</p>
+      <p class="note demo-only" style="margin:6px 0 0;font-size:11px">Демо хувилбар: графикийн лааны EMA20 / EMA50 чиглэл timeframe бүрээр. Арилжааны сигнал биш.</p>
+      <p class="note full-only" style="margin:6px 0 0;font-size:11px">5m · 15m · 1H-ийн чиглэл. Арилжааны сигнал биш: entry, stop, TP-г графикийн BUY/SELL сигналаас авна.</p>
     </section>
 
     <section class="card" id="setup-card">
@@ -622,7 +634,7 @@ body:not([data-view="chart"]) #sym-switch{visibility:hidden}
       <div id="news-out"><p class="note">Ачаалж байна...</p></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="rules-card">
       <div class="card-head"><h2>Арилжааны дүрэм</h2></div>
       <ol class="rules">
         <li><span>Сайт зөвхөн <b>бодит нөхцлөөр шалгагдсан</b> сигнал гаргана: олон жилийн дата болон судалгаанд оролцоогүй сүүлийн 3 сарын (2026 оны 9–11-р сар) дата дээр, сигналын дараагийн лааны нээлтээр орсноор (алерт хараад орох хүн шиг) spread хасаад ашигтай гарсан нь. Шалгалтад унасан 5m/1H trend, хуучин PB-г 12-р сарын 7-нд хассан.</span></li>
@@ -786,6 +798,27 @@ function setStatus(kind,text){$("status").className="status "+kind;$("status-tex
 function setSignal(id,value){const el=$(id);el.textContent=value||"--";el.className=value||"WAIT";}
 // one plan check for the page: a plan from the server, or an admin/owner login (the server gives
 // them Premium itself and checks it again on every request)
+/* Public demo switch, from GET /plans (lockdown.py). Until the server answers nothing is offered
+   for sale; an older server without the field means the old (non-demo) site. */
+const DEMO={on:true,known:false};
+function demoView(){return DEMO.on&&!isAdmin();}
+function applyDemo(){
+  const d=demoView();
+  document.body.classList.toggle("demo",d);
+  const sc=$("signal-card");
+  if(sc){if(d)sc.removeAttribute("data-locked");else if(!hasPlan())sc.setAttribute("data-locked","");const h=sc.querySelector(".card-head h2");if(h)h.textContent=d?"Чиг хандлага":"Чиглэлийн тойм";}
+  try{
+    if(d&&document.body.dataset.view==="history")showView("chart");
+    if(!d&&!JR)loadJournal();
+  }catch(_){}
+}
+async function loadLockdown(tries=0){
+  try{
+    const r=await fetch(`${API}/plans`);
+    if(r.ok){const p=await r.json();DEMO.on=p.demo===undefined?false:!!p.demo;DEMO.known=true;applyDemo();return;}
+  }catch(_){}
+  if(tries<6)setTimeout(()=>loadLockdown(tries+1),15000);      // Render may be waking up
+}
 const hasPlan=()=>!!ACCESS.info||!!(ACCESS.user&&ACCESS.user.admin);
 
 const ICONS={BUY:'<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',SELL:'<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',WAIT:'<path d="M5 12h14"/>',
@@ -2037,6 +2070,7 @@ function renderMTF(){
 /* ---------- Live journal (forward test) from the data branch ---------- */
 const JOURNAL_URL="https://raw.githubusercontent.com/SanchirZ/forex-ai-analyzer/data/journal.json";
 async function loadJournal(){
+  if(demoView())return;                                   // the forward-test journal is for admins in the demo
   const el=$("jr-out");
   try{
     const r=await fetch(`${JOURNAL_URL}?t=${Math.floor(Date.now()/60000)}`);
@@ -2164,6 +2198,7 @@ function renderAccess(){
     b.title="Нэвтрэх / бүртгүүлэх";
   }
   ["signal-card","plan-card"].forEach(id=>{if(hasPlan())$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
+  applyDemo();
   if(document.body.dataset.view==="profile")renderProfile();
   if(document.body.dataset.view==="history")loadHistory(true);
 }
@@ -2179,6 +2214,7 @@ async function checkAccess(){
       const d=await r.json().catch(()=>({}));
       if(r.ok){setSession(ACCESS.token,d.user);renderAccess();return {ok:true};}
       if(r.status===401){setSession("",null);ACCESS.notice="Дахин нэвтэрнэ үү. ";renderAccess();return {ok:false,gone:true};}
+      if(r.status===403){setSession("",null);renderAccess();return {ok:false,gone:true,msg:d.detail||""};}   // public log-in paused
       return {ok:false,msg:d.detail||("Алдаа "+r.status)};
     }catch(_){return {ok:false,msg:NET_ERR};}
   }
@@ -2194,6 +2230,7 @@ async function checkCode(code=ACCESS.code){
       ACCESS.code=code;ACCESS.info=d;ACCESS.checked=true;ACCESS.notice="";lsSet("fxa_code",code);
       renderAccess();return {ok:true,info:d};
     }
+    if(r.status===403){ACCESS.info=null;ACCESS.checked=true;renderAccess();return {ok:false,gone:true,msg:d.detail||""};}  // billing paused: the code is kept
     if(r.status===401&&code===ACCESS.code){                 // saved code expired or revoked
       ACCESS.info=null;ACCESS.code="";lsSet("fxa_code","");
       ACCESS.notice="Таны багцын хугацаа дууссан эсвэл код хүчингүй болсон байна. ";
@@ -2223,6 +2260,7 @@ function applyAccess(){                                     // after the plan ch
 
 /* ---------- Plans window ---------- */
 function openModal(view,arg){
+  if(demoView()&&["plans","pay","register","code","account"].includes(view))view="closed";
   const box=$("modal-box"),body=$("modal-body");
   box.classList.toggle("narrow",view!=="plans");
   body.innerHTML=VIEWS[view](arg);
@@ -2232,6 +2270,9 @@ function openModal(view,arg){
 function closeModal(){$("modal").hidden=true;document.body.style.overflow="";if(location.hash==="#admin")history.replaceState(null,"",location.pathname+location.search);}
 const codeForm=()=>`<div class="code-row"><input id="code-in" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false" aria-label="Багцын код"><button class="btn btn-primary" type="button" data-act="redeem">Идэвхжүүлэх</button></div><p class="m-msg" id="code-msg" role="status"></p>`;
 const VIEWS={
+  closed:()=>`<h2 class="m-title">Түр хаалттай</h2>
+    <p class="m-sub">Бүртгэл, багц, төлбөр түр зогссон байна. Сайт одоо демо хувилбараар ажиллаж байна: график, LIVE үнэ, чиг хандлага, SMC, мэдээ, хичээл нээлттэй.</p>
+    <div class="m-foot"><button class="link" type="button" data-open="login" style="color:var(--muted)">Админ нэвтрэх</button></div>`,
   plans:()=>`<h2 class="m-title">Багц сонгох</h2>
     <p class="m-sub">Бүх багцад сигнал шууд, бүх timeframe дээр ирнэ. Ялгаа нь BUY/SELL сигналын тоо.</p>
     <div class="plans">${Object.entries(PLANS).map(([k,v])=>`
@@ -2264,16 +2305,16 @@ const VIEWS={
       <div><span>Гүйлгээний утга</span><b>${esc(who(ACCESS.user))} ${v.name.toUpperCase()}<button class="copy" type="button" data-copy="${esc(who(ACCESS.user)+" "+v.name.toUpperCase())}">Хуулах</button></b></div>
     </div>${PAY.qr?`<img class="qr" src="${esc(PAY.qr)}" alt="QPay QR код">`:""}`
     :`<div class="warn" style="margin-bottom:14px">Төлбөрийн дансны мэдээлэл удахгүй нэмэгдэнэ.</div>`}`;},
-  login:msg=>`<h2 class="m-title">Нэвтрэх</h2>
-    <p class="m-sub">${msg?esc(msg):"Имэйл эсвэл утасны дугаараараа нэвтэрнэ үү."}</p>
+  login:msg=>`<h2 class="m-title">${demoView()?"Админ нэвтрэх":"Нэвтрэх"}</h2>
+    <p class="m-sub">${msg?esc(msg):demoView()?"Сайт түр демо горимд байна. Зөвхөн админ нэвтэрнэ.":"Имэйл эсвэл утасны дугаараараа нэвтэрнэ үү."}</p>
     <form class="auth" data-form="login" novalidate>
       <div class="field"><label for="au-login">Имэйл эсвэл утасны дугаар</label><input id="au-login" name="login" autocomplete="username" inputmode="email" spellcheck="false" required></div>
       <div class="field"><label for="au-pw">Нууц үг</label><input id="au-pw" name="password" type="password" autocomplete="current-password" required></div>
       <button class="btn btn-primary" type="submit">Нэвтрэх</button>
       <p class="m-msg" id="au-msg" role="status"></p>
     </form>
-    <div class="m-foot"><span class="muted">Бүртгэлгүй юу?</span><button class="link" type="button" data-open="register">Бүртгүүлэх</button></div>
-    <div class="m-foot" style="margin-top:4px"><button class="link" type="button" data-open="code" style="color:var(--muted)">Хуучин багцын код байгаа</button></div>
+    ${demoView()?"":`<div class="m-foot"><span class="muted">Бүртгэлгүй юу?</span><button class="link" type="button" data-open="register">Бүртгүүлэх</button></div>
+    <div class="m-foot" style="margin-top:4px"><button class="link" type="button" data-open="code" style="color:var(--muted)">Хуучин багцын код байгаа</button></div>`}
     <div class="m-foot" style="margin-top:4px"><button class="link" type="button" data-open="forgot">Нууц үгээ мартсан уу?</button></div>`,
   forgot:()=>`<button class="back" type="button" data-open="login">← Нэвтрэх</button>
     <h2 class="m-title">Нууц үг сэргээх</h2>
@@ -2541,7 +2582,7 @@ window.addEventListener("hashchange",openAdminFromHash);
 /* ---------- Sections: chart, news, lessons, profile, settings ---------- */
 const VIEW_IDS=["chart","history","news","learn","profile","settings","team","warroom"];
 function showView(v,push=true){
-  if(!VIEW_IDS.includes(v)||((v==="team"||v==="warroom")&&!isAdmin()))v="chart";
+  if(!VIEW_IDS.includes(v)||((v==="team"||v==="warroom")&&!isAdmin())||(v==="history"&&demoView()))v="chart";
   if(v!=="warroom")wrStop();
   document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));
@@ -3167,6 +3208,11 @@ $("wr-out").addEventListener("click",async e=>{
 /* Profile */
 function renderProfile(){
   const el=$("profile-out"),u=ACCESS.user,i=ACCESS.info;
+  if(!u&&!i&&demoView()){
+    el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">Д</div><div><b>Демо хувилбар</b><span>Бүртгэл, багц түр хаалттай. График, LIVE үнэ, чиг хандлага, SMC, мэдээ, хичээл нээлттэй.</span></div></div>
+      <div class="m-foot" style="margin-top:14px;justify-content:flex-start"><button class="link" type="button" data-open="login" style="color:var(--muted)">Админ нэвтрэх</button></div></div>`;
+    return;
+  }
   if(!u&&!i){
     el.innerHTML=`<div class="card"><div class="prof-top"><div class="avatar">?</div><div><b>Нэвтрээгүй байна</b><span>Багцаа хадгалж, бүх төхөөрөмж дээрээ ашиглахын тулд нэвтэрнэ үү.</span></div></div>
       <div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" style="width:auto" type="button" data-open="login">Нэвтрэх</button><button class="btn btn-ghost" type="button" data-open="register">Бүртгүүлэх</button></div></div>`;
@@ -3198,9 +3244,9 @@ function renderSettings(){
   <div class="card"><div class="card-head"><h2>График</h2></div>
     <div class="set-row"><div><b>Үндсэн хэрэгсэл</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-sym">${Object.entries(SYM).map(([k,v])=>`<option value="${k}"${k===S.symbol?" selected":""}>${v.name}</option>`).join("")}</select></div>
     <div class="set-row"><div><b>Үндсэн timeframe</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-tf">${["1m","5m","15m","30m","1h","4h","1d"].map(t=>`<option value="${t}"${t===PREFS.tf?" selected":""}>${t.toUpperCase()}</option>`).join("")}</select></div>
-    <div class="set-row"><div><b>⚡ Идэвхтэй сигнал</b><span>Олон гардаг ч шалгалтад тэнцээгүй сигнал (алт дээр туршилтаар алдагдалтай). Унтраавал зөвхөн шалгагдсан сигнал харагдана.</span></div>${sw("st-fast",PREFS.fast)}</div>
+    <div class="set-row" id="set-fast"><div><b>⚡ Идэвхтэй сигнал</b><span>Олон гардаг ч шалгалтад тэнцээгүй сигнал (алт дээр туршилтаар алдагдалтай). Унтраавал зөвхөн шалгагдсан сигнал харагдана.</span></div>${sw("st-fast",PREFS.fast)}</div>
   </div>
-  <div class="card"><div class="card-head"><h2>Данс ба эрсдэл</h2></div>
+  <div class="card" id="acc-set"><div class="card-head"><h2>Данс ба эрсдэл</h2></div>
     <div class="set-row"><div><b>Балансын хэмжээ ($)</b><span>Лот тооцоолоход ашиглана</span></div><input id="st-bal" type="number" min="0" step="any" inputmode="decimal" value="${ACC.balance>0?Number(ACC.balance).toFixed(2):""}" placeholder="1000"></div>
     <div class="set-row"><div><b>Нэг арилжааны эрсдэл (%)</b><span>Зөвлөмж: 1–2%</span></div><input id="st-risk" type="number" min="0.1" max="10" step="0.1" inputmode="decimal" value="${ACC.riskPct||1}"></div>
     <div class="saved" id="st-saved" role="status"></div>
@@ -3474,6 +3520,7 @@ showView(VIEW_IDS.includes(location.hash.slice(1))?location.hash.slice(1):"chart
 openAdminFromHash();
 pushInit();
 loadData();
+loadLockdown();
 if(ACCESS.token||ACCESS.code){
   $("plan-btn").innerHTML=`<span class="full">Шалгаж байна…</span><span class="short">…</span>`;
   initAccess().then(()=>{renderAccess();if(hasPlan())applyAccess();});
