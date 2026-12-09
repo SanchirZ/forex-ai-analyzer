@@ -16,7 +16,8 @@ This is **Phase 2** of research/implementation_plan.md.
 ```
 main.market_signals("xau")  ─┐   (the same cached candles the site uses; read-only)
 main.get_price / get_news /  ├─> council.snapshot.from_market()  ──> frozen Snapshot
-main.news_status            ─┘        closed candles only, data status per timeframe,
+main.news_status /           │        closed candles only, data status per timeframe,
+main.market_closed          ─┘        market-open status from the site's own XAUUSD hours,
                                       missing inputs left missing, content_key
                                                │
               ┌──────────────┬──────────────┬──┴───────────┬──────────────┐
@@ -163,9 +164,16 @@ per TOC) is read and Phase 3 tests are done. A Council decision built on them ca
 There is no majority vote and no count of agreeing agents. The default is WAIT. Rules apply in
 order:
 
-1. **Freshness first.**
-   - The snapshot is more than 120 s old → WAIT.
-   - The market is closed → WAIT.
+1. **Freshness first.** The snapshot's age is measured against the real decision time: the
+   wall clock, or an explicit `now` / injected clock in tests and historical replays. It is never
+   measured against the snapshot's own time.
+   - Older than 120 s → WAIT (`snapshot_stale`); exactly 120 s still counts as fresh.
+   - Dated in the future → WAIT (`snapshot_future`).
+   - A time that is not a number → WAIT (`snapshot_time_invalid`).
+   - The market is closed → WAIT (`market_closed`). Market hours come from `main.market_closed`,
+     the site's own rule: the weekend plus gold's daily 17:00–18:00 New York break, with New York
+     daylight-saving time via `history._ny_offset`. The Council has no market-hours definition of
+     its own, and unknown hours count as closed.
    - 5m, 15m or 1h is not OK → WAIT.
    - A report that breaks the contract, or belongs to another snapshot, is listed under
      `unreliable_inputs` and ignored.

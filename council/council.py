@@ -17,6 +17,9 @@ trade. Rules, in order (research/trading_council_architecture.md section 4):
                     2R / 3R / 5R against the 4H structure reported, none imposed
   -> LONG / SHORT, flagged experimental when the setup is experimental (Raschke R4/R5)
 """
+import math
+import time
+
 from . import config as C
 from . import indicators as I
 from .report import ContractError, validate
@@ -55,17 +58,32 @@ def _shared_features(reports, ids):
     return out
 
 
+def _seconds(v):
+    """A finite number of seconds, or None (bool, NaN, inf, text are not times)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return None
+    return float(v)
+
+
 def decide(snapshot, reports, now=None):
-    now = snapshot.taken_at if now is None else int(now)
+    """now: the current time in Unix seconds when the decision is made. Defaults to the wall
+    clock; it is NEVER the snapshot's own time. Tests and historical replays pass it explicitly."""
+    now = _seconds(time.time() if now is None else now)
+    taken = _seconds(snapshot.taken_at)
+    age = None if now is None or taken is None else now - taken
     dq = {tf: snapshot.status(tf) for tf in C.TIMEFRAMES}
-    base = {"data_quality": {"timeframes": dq, "market_open": snapshot.market_open, "snapshot_age_sec": now - snapshot.taken_at,
+    base = {"data_quality": {"timeframes": dq, "market_open": snapshot.market_open,
+                             "snapshot_age_sec": None if age is None else round(age, 3),
                              "news_status": snapshot.news_status},
             "snapshot_key": snapshot.content_key}
 
-    # ---- rule 1: freshness first
-    age = now - snapshot.taken_at
-    if age > C.SNAPSHOT_MAX_AGE or age < -5:
-        return _out("WAIT", 1, "snapshot_stale", f"Snapshot is {age}s old (max {C.SNAPSHOT_MAX_AGE}s).", **base)
+    # ---- rule 1: freshness first (age = now - snapshot.taken_at; 0 <= age <= 120 s is fresh)
+    if age is None:
+        return _out("WAIT", 1, "snapshot_time_invalid", "Snapshot or decision time is not a valid time.", **base)
+    if age < 0:
+        return _out("WAIT", 1, "snapshot_future", f"Snapshot is dated {round(-age, 3)}s in the future.", **base)
+    if age > C.SNAPSHOT_MAX_AGE:
+        return _out("WAIT", 1, "snapshot_stale", f"Snapshot is {round(age, 3)}s old (max {C.SNAPSHOT_MAX_AGE}s).", **base)
     if not snapshot.market_open:
         return _out("WAIT", 1, "market_closed", "Gold market closed: no decision.", **base)
     bad = [tf for tf in C.DECISION_TFS if not snapshot.ok(tf)]

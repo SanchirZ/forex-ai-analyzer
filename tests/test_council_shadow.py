@@ -11,7 +11,7 @@ import pytest
 from conftest import OWNER_KEY
 from council import runner, store
 from council import snapshot as S
-from council_helpers import HG_LONG, load
+from council_helpers import open_at, HG_LONG, load
 
 ROUTES = [("GET", "/council/state", None), ("GET", "/council/runs", None), ("GET", "/council/run?id=x", None),
           ("GET", "/council/snapshot?key=x", None), ("POST", "/council/run", {}),
@@ -138,7 +138,7 @@ def test_same_snapshot_is_processed_once(api, feed, on):
 
 def test_claim_happens_before_the_agents_run(api, monkeypatch):
     candles, now = load(HG_LONG)
-    s = S.build(candles, now, news=[], news_status="ok")
+    s = S.build(candles, now, market_open=open_at(now), news=[], news_status="ok")
     ran = []
     monkeypatch.setattr(runner, "run_agents", lambda snap: ran.append(1) or {})
     store.claim(runner.run_key(s), {"created_at": now})               # another worker holds this snapshot

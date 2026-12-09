@@ -14,7 +14,7 @@ import pytest
 import engine
 from council.council import decide
 from council.runner import run_agents
-from council_helpers import ALL, FIX, load, snap
+from council_helpers import open_at, ALL, FIX, load, snap
 
 GOLDEN = json.load(open(os.path.join(FIX, "engine_golden.json")))["signals"]
 
@@ -48,7 +48,7 @@ def test_council_run_does_not_change_engine_output_or_state():
     state = _module_state()
     for name in ALL:
         s = snap(name)
-        decide(s, run_agents(s))
+        decide(s, run_agents(s), now=s.taken_at)
     assert _module_state() == state
     for name in ALL:
         assert _engine(name) == GOLDEN[name + ".json.gz"]
@@ -58,6 +58,6 @@ def test_council_does_not_mutate_the_candles_it_was_given():
     candles, now = load(ALL[0])
     copy = json.loads(json.dumps(candles))
     from council import snapshot as S
-    s = S.build(candles, now, news=[], news_status="ok")
-    decide(s, run_agents(s))
+    s = S.build(candles, now, market_open=open_at(now), news=[], news_status="ok")
+    decide(s, run_agents(s), now=s.taken_at)
     assert candles == copy

@@ -4,6 +4,10 @@
   Snapshot itself is a frozen dataclass, so no agent can change what another agent sees;
 - CLOSED candles only: an intraday candle is kept only if t + timeframe <= taken_at (the live
   feed's last candle may still be forming); daily candles are already closed in main.market_data;
+- market hours are NOT defined here: the caller passes a trusted market-open status from the
+  site's own XAUUSD market-hours function (main.market_closed: the weekend and gold's daily
+  17:00-18:00 New York break, with New York daylight-saving time via history._ny_offset). Without
+  one the market is treated as closed, so the Council can only say WAIT;
 - every timeframe carries a data status (OK / STALE / MISSING / INSUFFICIENT), the close time of
   its newest candle and its bar count;
 - nothing is filled in: a missing input stays missing (macro inputs, the journal R series);
@@ -20,20 +24,6 @@ from . import config as C
 
 TF_SEC = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
 OK, STALE, MISSING, INSUFFICIENT = "OK", "STALE", "MISSING", "INSUFFICIENT"
-
-
-def market_open(t):
-    """Gold trades Sunday 22:00 to Friday 21:00 UTC (approximately; DST shifts one hour).
-    Same hours as warroom/analysis.py market_open."""
-    g = time.gmtime(t)
-    wd, h = g.tm_wday, g.tm_hour
-    if wd == 5:
-        return False
-    if wd == 6:
-        return h >= 22
-    if wd == 4:
-        return h < 21
-    return True
 
 
 def _freeze(v):
@@ -118,12 +108,18 @@ def _content_key(symbol, candles, status, mopen, news_window, news_status, macro
     return h.hexdigest()
 
 
-def build(candles, taken_at, *, price=None, price_as_of=None, news=None, news_status="unavailable",
+def build(candles, taken_at, *, market_open, price=None, price_as_of=None, news=None, news_status="unavailable",
           macro=None, journal_r=None, problems=()):
-    """A Snapshot from raw candles {tf: [{t,o,h,l,c}, ...]} as main.market_data returns them."""
+    """A Snapshot from raw candles {tf: [{t,o,h,l,c}, ...]} as main.market_data returns them.
+    market_open: True / False from the trusted market-hours function at taken_at; anything else
+    (None, unknown) is treated as closed and recorded as a problem."""
     taken_at = int(taken_at)
-    mopen = market_open(taken_at)
     problems = list(problems)
+    if isinstance(market_open, bool):
+        mopen = market_open
+    else:
+        mopen = False
+        problems.append("market hours unknown: treated as closed")
     out, status = {}, {}
     for tf in C.TIMEFRAMES:
         raw = (candles or {}).get(tf) or []
@@ -166,8 +162,9 @@ def build(candles, taken_at, *, price=None, price_as_of=None, news=None, news_st
                     problems=tuple(problems), content_key=key)
 
 
-def from_market(market_signals, get_price=None, get_news=None, news_status=None, now=None):
+def from_market(market_signals, get_price=None, get_news=None, news_status=None, now=None, market_closed=None):
     """Build a Snapshot from main.py's own read functions (the same cached candles the site uses).
+    market_closed: main.market_closed(symbol, now), the site's own market-hours function.
     Returns (snapshot, existing_signals): existing_signals is the engine's signal list, kept for a
     side-by-side comparison only. It is NOT part of the snapshot and no agent can read it."""
     now = int(now or time.time())
@@ -191,6 +188,12 @@ def from_market(market_signals, get_price=None, get_news=None, news_status=None,
         except Exception as exc:
             problems.append(f"news: {type(exc).__name__}")
             nstat = "unavailable"
-    snap = build(data or {}, now, price=price, price_as_of=price_as_of, news=news, news_status=nstat,
+    mopen = None
+    if market_closed:
+        try:
+            mopen = not bool(market_closed("xau", now))
+        except Exception as exc:
+            problems.append(f"market hours: {type(exc).__name__}")
+    snap = build(data or {}, now, market_open=mopen, price=price, price_as_of=price_as_of, news=news, news_status=nstat,
                  macro=None, journal_r=None, problems=problems)
     return snap, list(sigs or [])

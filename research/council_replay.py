@@ -27,6 +27,7 @@ from council import config as C  # noqa: E402
 from council import snapshot as S  # noqa: E402
 from council.council import decide  # noqa: E402
 from council.runner import run_agents  # noqa: E402
+from main import market_closed  # noqa: E402  the site's own XAUUSD market hours (one definition)
 
 SEC = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400}
 
@@ -60,11 +61,11 @@ def main(src, start, end, out, step=900):
                 w[tf] = p[max(0, k - C.MAX_BARS[tf]):k]
             # no historical economic calendar exists in the repository: news_status "unavailable"
             # would veto everything (C-J4 policy), so the replay marks it explicitly instead
-            snap = S.build(w, now, news=[], news_status="ok")
+            snap = S.build(w, now, market_open=not market_closed("xau", now), news=[], news_status="ok")
             if not snap.market_open:
                 continue
             reps = run_agents(snap)
-            d = decide(snap, reps)
+            d = decide(snap, reps, now=now)                  # historical replay: decided at that moment
             f.write(json.dumps({
                 "t": now, "split": "in_sample" if now < cut else "out_of_sample",
                 "decision": d["decision"], "reason": d["reason_code"], "rule": d["decided_by_rule"],

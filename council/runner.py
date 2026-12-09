@@ -29,7 +29,8 @@ _clock = time.time                                  # replaced in tests to pin t
 
 
 def configure(**deps):
-    """market_signals, get_price, get_news, news_status: main.py's own read-only functions."""
+    """market_signals, get_price, get_news, news_status, market_closed: main.py's own read-only
+    functions (market_closed is the site's XAUUSD market-hours rule, used for the snapshot)."""
     _deps.update(deps)
 
 
@@ -86,7 +87,7 @@ def process(snap, existing=None, trigger="admin", now=None):
     """Run the agents and the Council on one snapshot and store it once. Returns
     {"status": "done" | "duplicate" | "error", "id", "run"}."""
     rid = run_key(snap)
-    created = int(_clock() if now is None else now)
+    created = int(_clock() if now is None else now)       # explicit `now` only in tests and replays
     head = {"created_at": created, "trigger": trigger, "snapshot_key": snap.content_key,
             "snapshot_taken_at": snap.taken_at, "snapshot_meta": snap.meta(),
             "council_version": C.council_version(),
@@ -98,7 +99,8 @@ def process(snap, existing=None, trigger="admin", now=None):
     try:
         store.save_snapshot(snap.content_key, snap.to_doc())
         reports = run_agents(snap)
-        decision = council.decide(snap, reports, now=snap.taken_at)
+        decided_at = _clock() if now is None else now      # the real current time, never snap.taken_at
+        decision = council.decide(snap, reports, now=decided_at)
         store.finish(rid, {"status": "done", "reports": thaw(reports), "decision": thaw(decision)})
     except Exception as exc:
         traceback.print_exc()
@@ -114,7 +116,8 @@ def run_once(trigger="admin", now=None):
         raise RuntimeError("council runner not configured")
     with _lock:
         snap, sigs = snapshot.from_market(_deps["market_signals"], _deps.get("get_price"), _deps.get("get_news"),
-                                          _deps.get("news_status"), now=now or _clock())
+                                          _deps.get("news_status"), now=now or _clock(),
+                                          market_closed=_deps.get("market_closed"))
         if not enabled():                       # switched off while the candles were fetched
             return {"status": "disabled", "id": None, "run": None}
         return process(snap, _existing(sigs, snap), trigger=trigger)

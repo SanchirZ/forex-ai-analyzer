@@ -15,7 +15,7 @@ from council import snapshot as S
 from council.agents import AGENTS, brooks, druckenmiller, ptj, raschke, soros
 from council.report import ContractError, FIELDS, validate
 from council.runner import run_agents
-from council_helpers import (ALL, BROOKS_LONG, FADE_VETOED, HG_LONG, SOUP_VETOED, load, snap, synth,
+from council_helpers import (open_at, ALL, BROOKS_LONG, FADE_VETOED, HG_LONG, SOUP_VETOED, load, snap, synth,
                              synth_flat)
 
 
@@ -40,7 +40,7 @@ def test_snapshot_keeps_closed_candles_only():
     last = candles["5m"][-1]
     forming = {"t": now, "o": last["c"], "h": last["c"] + 1, "l": last["c"] - 1, "c": last["c"]}
     candles["5m"] = candles["5m"] + [forming]             # a candle that opened at `now` is still forming
-    s = S.build(candles, now, news=[], news_status="ok")
+    s = S.build(candles, now, market_open=open_at(now), news=[], news_status="ok")
     for tf, sec in S.TF_SEC.items():
         assert all(c["t"] + sec <= now for c in s.bars(tf)), tf
     assert s.bars("5m")[-1]["t"] != forming["t"]
@@ -60,33 +60,33 @@ def test_snapshot_missing_insufficient_and_stale():
     candles.pop("4h")
     candles["1h"] = candles["1h"][-10:]
     candles["15m"] = candles["15m"][:-20]                 # newest 15m candle ~5 h old: stale (market open)
-    s = S.build(candles, now, news=[], news_status="ok")
+    s = S.build(candles, now, market_open=open_at(now), news=[], news_status="ok")
     assert s.status("4h") == "MISSING" and s.status("1h") == "INSUFFICIENT" and s.status("15m") == "STALE"
 
 
 def test_snapshot_not_stale_while_market_closed():
     candles, now = load(HG_LONG)
     saturday = 1767398400 + 12 * 3600                     # Sat 2026-01-03 12:00 UTC: gold closed
-    s = S.build(candles, saturday, news=[], news_status="ok")
+    s = S.build(candles, saturday, market_open=open_at(saturday), news=[], news_status="ok")
     assert not s.market_open and s.status("15m") == "OK"
 
 
 def test_snapshot_drops_malformed_candles_and_says_so():
     candles, now = load(HG_LONG)
     candles["15m"] = candles["15m"] + [{"t": now - 900, "o": 1, "h": 0.5, "l": 2, "c": 1}]   # high < low
-    s = S.build(candles, now, news=[], news_status="ok")
+    s = S.build(candles, now, market_open=open_at(now), news=[], news_status="ok")
     assert any("malformed" in p for p in s.problems)
 
 
 def test_content_key_ignores_clock_and_price_but_not_candles():
     candles, now = load(HG_LONG)
-    a = S.build(candles, now, price=1.0, news=[], news_status="ok")
-    b = S.build(candles, now + 30, price=2.0, news=[], news_status="ok")
+    a = S.build(candles, now, market_open=open_at(now), price=1.0, news=[], news_status="ok")
+    b = S.build(candles, now + 30, market_open=open_at(now + 30), price=2.0, news=[], news_status="ok")
     assert a.content_key == b.content_key
     changed = copy.deepcopy(candles)
     changed["15m"][-5]["c"] += 0.01
     changed["15m"][-5]["h"] += 0.01
-    assert S.build(changed, now, news=[], news_status="ok").content_key != a.content_key
+    assert S.build(changed, now, market_open=open_at(now), news=[], news_status="ok").content_key != a.content_key
 
 
 def test_missing_inputs_are_never_filled():
@@ -177,7 +177,7 @@ def _daily(now, closes):
 def test_soros_reinforcing_uptrend_is_long_and_vetoes_counter_trend():
     candles, now = load(HG_LONG)
     candles["1d"] = _daily(now, [1000 + 5 * i for i in range(120)])          # SYNTHETIC steady rise
-    rep = soros.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = soros.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["decision"] == "LONG" and rep["context"]["stage"] == "reinforcing"
     assert rep["veto"] == {"active": True, "directions": ["SHORT"], "code": "counter_trend_without_failed_test", "rule": "C-S6"}
     assert rep["entry_conditions"]["type"] == "none"                         # regime only, no entry
@@ -191,7 +191,7 @@ def test_soros_failed_test_invalidates_the_trend_side():
     closes += [closes[-1] - 30 * k for k in (1, 2, 3)]                      # break below that swing low
     candles["1d"] = _daily(now, closes)                                     # SYNTHETIC pattern
     candles["1d"][97]["l"] -= 2                                             # a strict daily swing low
-    rep = soros.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = soros.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["context"]["stage"] == "failed test" and rep["decision"] == "WAIT"
     assert rep["veto"]["directions"] == ["LONG"] and rep["veto"]["code"] == "failed_test"
     assert any("failed test" in c.lower() for c in rep["invalidation_conditions"])
@@ -207,11 +207,11 @@ def test_soros_marks_atr_as_proposed_and_macro_as_unavailable():
 def test_soros_missing_and_stale_daily_data():
     candles, now = load(HG_LONG)
     candles["1d"] = candles["1d"][-30:]
-    rep = soros.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = soros.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["status"] == "DATA_UNAVAILABLE" and rep["decision"] == "WAIT"
     candles, now = load(HG_LONG)
     candles["1d"] = candles["1d"][:-10]                                    # newest daily ~10 days old
-    rep = soros.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = soros.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["status"] == "STALE" and rep["decision"] == "WAIT"
 
 
@@ -228,7 +228,7 @@ def test_ptj_never_proposes_and_200d_is_context_only():
 def test_ptj_200d_below_is_not_a_veto():
     candles, now = load(HG_LONG)
     candles["1d"] = _daily(now, [3000 - 2 * i for i in range(260)])        # SYNTHETIC: below a falling 200d
-    rep = ptj.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = ptj.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["context"]["sma200_side"] == "below" and rep["veto"]["active"] is False
 
 
@@ -260,7 +260,7 @@ def test_ptj_drawdown_governor():
 def test_ptj_vetoes_stale_decision_data():
     candles, now = load(HG_LONG)
     candles["5m"] = candles["5m"][:-30]
-    rep = ptj.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = ptj.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["veto"]["active"] and any(v["code"] == "stale_data" for v in rep["veto"]["all"])
 
 
@@ -314,7 +314,7 @@ def test_brooks_second_entries_and_breakout_entries_disabled():
 def test_brooks_barbwire_vetoes_intraday_entries():
     candles, now = load(HG_LONG)
     candles["15m"] = synth_flat(120, floor(now, 900) - 120 * 900, 900)       # SYNTHETIC tight range
-    rep = brooks.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = brooks.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["decision"] == "WAIT" and rep["veto"]["code"] == "tight_range"
     assert sorted(rep["veto"]["directions"]) == ["LONG", "SHORT"]
 
@@ -329,10 +329,10 @@ def test_brooks_stale_or_missing_data():
     candles, now = load(HG_LONG)
     candles["15m"] = candles["15m"][:-40]
     candles["5m"] = candles["5m"][:-60]
-    assert brooks.analyze(S.build(candles, now, news=[], news_status="ok"))["status"] == "STALE"
+    assert brooks.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))["status"] == "STALE"
     candles.pop("15m")
     candles.pop("5m")
-    assert brooks.analyze(S.build(candles, now, news=[], news_status="ok"))["status"] == "DATA_UNAVAILABLE"
+    assert brooks.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))["status"] == "DATA_UNAVAILABLE"
 
 
 # ---------------------------------------------------------------- Raschke-inspired (momentum setups)
@@ -375,5 +375,5 @@ def test_raschke_3_10_definition():
 def test_raschke_stale_data():
     candles, now = load(HG_LONG)
     candles["15m"] = candles["15m"][:-40]
-    rep = raschke.analyze(S.build(candles, now, news=[], news_status="ok"))
+    rep = raschke.analyze(S.build(candles, now, market_open=open_at(now), news=[], news_status="ok"))
     assert rep["status"] == "STALE" and rep["decision"] == "WAIT"

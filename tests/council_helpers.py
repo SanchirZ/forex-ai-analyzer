@@ -29,11 +29,19 @@ def load(name):
     return candles, d["now"]
 
 
+def open_at(t):
+    """The site's own XAUUSD market hours (main.market_closed): the one trusted definition."""
+    import main
+    return not main.market_closed("xau", t)
+
+
 def snap(name, **kw):
     candles, now = load(name)
     kw.setdefault("news", [])
     kw.setdefault("news_status", "ok")
-    return S.build(candles, kw.pop("now", now), **kw)
+    t = kw.pop("now", now)
+    kw.setdefault("market_open", open_at(t))
+    return S.build(candles, t, **kw)
 
 
 def synth(closes, start, sec, wick=1.0):

@@ -1858,7 +1858,7 @@ def wr_latest(request: Request):
 # the existing signal engine, /analyze and Premium are untouched. Off unless COUNCIL_SHADOW_ENABLED=1
 # on the server; any admin can switch it off at once (POST /council/switch), only the owner on.
 council_runner.configure(market_signals=market_signals, get_price=get_price, get_news=get_news,
-                         news_status=news_status)
+                         news_status=news_status, market_closed=market_closed)
 
 
 @app.on_event("startup")
