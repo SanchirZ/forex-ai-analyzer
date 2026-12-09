@@ -23,6 +23,8 @@ import warroom
 import audit
 import ratelimit
 import lockdown
+import datastore
+import rules_text
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -1759,6 +1761,44 @@ def push_test(request: Request):
     if not doc:
         raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
     return {"sent": _auth_call(push.test, doc)}
+
+
+def _public_or_admin(request):
+    """Open site: anyone (as before the lockdown). Public demo: admins only."""
+    if not lockdown.users_open():
+        return require_admin(request)
+    return None
+
+
+@app.get("/rules")
+def trading_rules(request: Request):
+    """The «Арилжааны дүрэм» card (strategy settings): not in the page source any more."""
+    _public_or_admin(request)
+    return {"html": rules_text.RULES_HTML}
+
+
+def _data_file(path):
+    try:
+        return datastore.get(path)
+    except datastore.Missing:
+        raise HTTPException(status_code=404, detail="Хараахан үүсээгүй байна.")
+    except Exception as exc:
+        print(f"data branch {path}: {type(exc).__name__}")
+        raise HTTPException(status_code=502, detail=f"Уншиж чадсангүй ({type(exc).__name__}).")
+
+
+@app.get("/journal")
+def journal(request: Request):
+    """The forward-test journal (data branch journal.json), through the backend."""
+    _public_or_admin(request)
+    return _data_file("journal.json")
+
+
+@app.get("/admin/status")
+def admin_status(request: Request):
+    """The AI staff report (data branch admin/status.json), admins only."""
+    require_admin(request)
+    return _data_file("admin/status.json")
 
 
 @app.get("/history")
