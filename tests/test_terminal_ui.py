@@ -6,16 +6,13 @@ import json
 import os
 import subprocess
 
-import pytest
-
-from test_overview_ui import _playwright
+from test_overview_ui import browser_node
 
 SCRIPT = os.path.join(os.path.dirname(__file__), "ui", "terminal_check.js")
 
 
-@pytest.mark.skipif(not _playwright(), reason="node + playwright not installed")
 def test_terminal_in_browser():
-    r = subprocess.run([_playwright(), SCRIPT], capture_output=True, text=True, timeout=900)
+    r = subprocess.run([browser_node(), SCRIPT], capture_output=True, text=True, timeout=900)
     rows = [json.loads(line) for line in r.stdout.splitlines() if line.startswith("{")]
     assert rows, r.stderr[-2000:]
     bad = [x for x in rows if not x["ok"]]

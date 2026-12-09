@@ -79,3 +79,36 @@ def test_news_old_copy_is_stale(api, news_cache):
                             items=[{"title": "NFP", "country": "USD", "time": 1, "forecast": "", "previous": ""}])
     d = api.client.get("/news").json()
     assert d["status"] == "stale" and d["stale"] is True and len(d["events"]) == 1
+
+
+CACHED = [{"title": "NFP", "country": "USD", "time": 1, "forecast": "", "previous": ""}]
+
+
+@pytest.mark.parametrize("age_h", [3.1, 4.5, 5.9])
+def test_news_failed_refresh_with_cached_events_is_stale(api, news_cache, monkeypatch, age_h):
+    """A 3-6 hour old copy (younger than NEWS_STALE_SEC) whose refresh then fails: the events are
+    still served, but marked stale, not "ok"."""
+    t = time.time() - age_h * 3600
+    main._news_cache.update(t=t, fail_t=0, items=list(CACHED))
+    calls = []
+
+    def down(*a, **k):
+        calls.append(1)
+        raise requests.ConnectTimeout("timed out")
+    monkeypatch.setattr(main.requests, "get", down)
+    d = api.client.get("/news").json()
+    assert calls, "the 3 h cache should have tried a refresh"
+    assert main._news_cache["fail_t"] > main._news_cache["t"]
+    assert d["events"] == CACHED
+    assert d["status"] == "stale" and d["stale"] is True and d["updated"] == int(t)
+
+
+def test_news_status_failure_after_success():
+    now = time.time()
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(main, "_news_cache", {"t": now - 4 * 3600, "fail_t": now - 60, "items": list(CACHED)})
+        assert main.news_status(now)["status"] == "stale"
+        m.setattr(main, "_news_cache", {"t": now - 4 * 3600, "fail_t": now - 5 * 3600, "items": list(CACHED)})
+        assert main.news_status(now)["status"] == "ok"            # the failure was before the last success
+        m.setattr(main, "_news_cache", {"t": now - 600, "fail_t": now - 60, "items": []})
+        assert main.news_status(now)["status"] == "stale"

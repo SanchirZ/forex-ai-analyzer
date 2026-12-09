@@ -1,6 +1,7 @@
 name: Tests
 
-# Unit tests only: no secrets, no network services, no deploy, nothing written to the repository.
+# Unit tests and browser checks: no secrets, no network services (the browser checks answer every
+# request from a fake backend in the script), no deploy, nothing written to the repository.
 on:
   push:
     branches: ["claude/**"]
@@ -17,7 +18,11 @@ concurrency:
 jobs:
   pytest:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      # a skipped test fails the run: the browser checks must really run here
+      FXA_NO_SKIPS: "1"
+      FXA_REQUIRE_BROWSER: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -28,4 +33,27 @@ jobs:
 
       - run: pip install -r requirements.txt -r requirements-dev.txt
 
-      - run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright + Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node -e "require('playwright'); console.log('playwright', require('playwright/package.json').version)"
+
+      - name: Browser checks (overview 12, terminal 15)
+        run: |
+          set -o pipefail
+          check() {  # script, expected number of passing checks
+            node "$1" | tee "$RUNNER_TEMP/out.jsonl"
+            ok=$(grep -c '"ok":true' "$RUNNER_TEMP/out.jsonl" || true)
+            total=$(grep -c '^{' "$RUNNER_TEMP/out.jsonl" || true)
+            echo "$1: $ok / $total passed (expected $2)"
+            test "$ok" -eq "$2" && test "$total" -eq "$2"
+          }
+          check tests/ui/overview_check.js 12
+          check tests/ui/terminal_check.js 15
+
+      - run: python -m pytest -q -rs

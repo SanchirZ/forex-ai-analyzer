@@ -3841,20 +3841,26 @@ function renderAnalysis(){
 /* ---------- Trade planner: position size from the trader's own levels or the open signal ---------- */
 const PLC=(()=>{try{return Object.assign({side:"BUY",entry:"",sl:"",tp1:"",tp2:"",tp3:""},JSON.parse(localStorage.getItem("fxa_planner")||"{}"));}catch(_){return {side:"BUY",entry:"",sl:"",tp1:"",tp2:"",tp3:""};}})();
 const savePLC=()=>{try{localStorage.setItem("fxa_planner",JSON.stringify(PLC));}catch(_){}};
-function calcPosition(o){                 // pure: lots for a risk budget; null when the levels make no trade
+const MIN_LOT=0.01;
+/* pure: the largest lot (0.01 steps) whose stop-loss loss stays within the chosen risk. Never rounds
+   up: when even MIN_LOT risks more than that, there is no lot (usable:false) and the risk MIN_LOT
+   would really take is given instead. */
+function calcPosition(o){
   const entry=num(o.entry),sl=num(o.sl),bal=num(o.balance),risk=num(o.riskPct),contract=num(o.contract),dir=o.side==="SELL"?-1:1;
   if(!(entry>0)||!(sl>0)||entry===sl)return {error:"Entry ба stop loss-оо оруулна уу."};
   if((sl-entry)*dir>0)return {error:`${o.side} арилжааны stop loss entry-ийн ${dir>0?"доор":"дээр"} байна.`};
   if(!(contract>0))return {error:"1 лотын хэмжээ буруу."};
   const dist=Math.abs(entry-sl),perLot=dist*contract;
   const out={dist,perLot,tps:[]};
+  out.lot=null;
   if(bal>0&&risk>0){
-    out.riskUsd=bal*risk/100;
-    out.lot=Math.floor(out.riskUsd/perLot*100)/100;
-    out.tooSmall=out.lot<0.01;
-    if(out.tooSmall)out.lot=0.01;
-    out.realRisk=out.lot*perLot;out.realPct=out.realRisk/bal*100;
-  }
+    out.riskUsd=bal*risk/100;out.riskPct=risk;
+    let steps=Math.floor(out.riskUsd/perLot*100);
+    while(steps>0&&steps*perLot/100>out.riskUsd)steps--;      // float rounding: never above the budget
+    out.minLotRisk=MIN_LOT*perLot;out.minLotPct=out.minLotRisk/bal*100;
+    out.usable=steps>=MIN_LOT*100;
+    if(out.usable){out.lot=steps/100;out.realRisk=out.lot*perLot;out.realPct=out.realRisk/bal*100;}
+  }else out.noAccount=true;
   for(const k of ["tp1","tp2","tp3"]){
     const tp=num(o[k]);if(!(tp>0)){out.tps.push(null);continue;}
     const rr=(tp-entry)*dir/dist;
@@ -3872,11 +3878,11 @@ function renderCalc(){
   if(res.error)out=stateBox("Тооцоо хийгдээгүй",res.error);
   else{
     out=`<div class="out-grid">
-      <div class="hl"><span>Лот</span><b>${res.lot!=null?fmt(res.lot,2):"—"}</b></div>
+      <div class="hl"><span>Лот</span><b>${res.lot!=null?fmt(res.lot,2):res.usable===false?"боломжгүй":"—"}</b></div>
       <div><span>Эрсдэл</span><b class="neg">${res.realRisk!=null?money(res.realRisk):"—"}</b></div>
       <div><span>Stop зай</span><b>${fmt(res.dist,dp)}</b></div></div>`;
-    if(res.lot==null)out+=`<div class="tip">Лот тооцохын тулд Тохиргоо эсвэл дээрх «Данс ба лот» хэсэгт балансаа оруулна уу.</div>`;
-    if(res.tooSmall)out+=`<div class="warn">${fmt(ACC.riskPct||1,1)}% эрсдэл 0.01 лотоос бага. 0.01 лотоор бодит эрсдэл ${money(res.realRisk)} (${fmt(res.realPct,1)}%).</div>`;
+    if(res.noAccount)out+=`<div class="tip">Лот тооцохын тулд Тохиргоо эсвэл дээрх «Данс ба лот» хэсэгт балансаа оруулна уу.</div>`;
+    if(res.usable===false)out+=`<div class="warn" id="calc-unusable"><b>Энэ арилжааг ${fmt(res.riskPct,1)}% эрсдэлээр нээх боломжгүй.</b> Хамгийн бага лот ${fmt(MIN_LOT,2)} нь энэ stop-той <b>${money(res.minLotRisk)}</b> (балансын <b>${fmt(res.minLotPct,2)}%</b>) эрсдэлтэй, харин таны сонгосон хязгаар ${money(res.riskUsd)}. Лотыг автоматаар нэмэхгүй: эрсдэлээ дор хаяж ${fmt(res.minLotPct,2)}% болгох, stop-ийг ойртуулах эсвэл энэ арилжааг алгасна уу.</div>`;
     out+=`<table class="lv"><thead><tr><th>Түвшин</th><th>Үнэ</th><th>R:R</th><th>Ашиг</th></tr></thead><tbody>
       <tr><td>Entry</td><td>${fmt(num(PLC.entry),dp)}</td><td>—</td><td>—</td></tr>
       <tr><td>Stop loss</td><td class="neg">${fmt(num(PLC.sl),dp)}</td><td>-1R</td><td class="neg">${res.realRisk!=null?money(-res.realRisk):"—"}</td></tr>

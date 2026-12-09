@@ -143,6 +143,13 @@ const CHECKS = {
     await page.fill('#pc-entry', '4000'); await page.fill('#pc-sl', '3990'); await page.fill('#pc-tp1', '4020');
     const out = await text(page, '#calc-out');
     if (!out.includes('0.05') || !out.includes('1:2.00') || !out.includes('$50.00')) f.push('lot math: ' + out.slice(0, 200));
+    // a stop so wide that 0.01 lot already risks more than 1% of $5,000: no lot, the real risk said
+    await page.fill('#pc-sl', '3000');
+    const lotCell = await text(page, '#calc-out .out-grid .hl b'), warn = await text(page, '#calc-unusable');
+    if (lotCell !== 'боломжгүй') f.push('lot cell: ' + lotCell);
+    if (!warn.includes('1.0% эрсдэлээр нээх боломжгүй') || !warn.includes('$1,000.00') || !warn.includes('20.00%') || !warn.includes('$50.00')) f.push('unusable explanation: ' + warn);
+    if ((await text(page, '#calc-out .lv')).includes('+$')) f.push('profit shown without a lot');
+    await page.fill('#pc-sl', '3990');
     await page.click('#calc-side button[data-side="SELL"]');
     if (!(await text(page, '#calc-out')).includes('stop loss entry-ийн дээр')) f.push('wrong-side stop not refused');
     await ctx.close(); return [f, errs];
@@ -156,7 +163,18 @@ const CHECKS = {
       const small = FXA.calcPosition({ side: 'BUY', entry: '4000', sl: '3900', balance: 100, riskPct: 1, contract: 100 });
       const bad = FXA.calcPosition({ side: 'SELL', entry: '4000', sl: '3990', balance: 100, riskPct: 1, contract: 100 });
       const empty = FXA.calcPosition({ side: 'BUY', entry: '', sl: '', balance: 100, riskPct: 1, contract: 100 });
-      return { st, none, lot, small, bad, empty };
+      const edge = FXA.calcPosition({ side: 'BUY', entry: '4000', sl: '3900', balance: 10000, riskPct: 1, contract: 100 });   // exactly 0.01 lot
+      const f7 = FXA.calcPosition({ side: 'SELL', entry: '100', sl: '101', balance: 1000, riskPct: 0.7, contract: 100 });      // 0.07, float-prone
+      // every lot stays within the chosen risk; below 0.01 there is no lot at all
+      const grid = [];
+      for (const bal of [50, 100, 250, 1000, 3333, 10000]) for (const rp of [0.1, 0.25, 0.5, 0.7, 1, 1.5, 2, 3])
+        for (const dist of [0.3, 1, 2.5, 7.77, 13, 50, 120]) for (const contract of [1, 100]) {
+          const x = FXA.calcPosition({ side: 'BUY', entry: '2000', sl: String(2000 - dist), balance: bal, riskPct: rp, contract });
+          const budget = bal * rp / 100;
+          if (x.usable) { if (!(x.lot >= 0.01) || x.realRisk > budget + 1e-9 || (x.lot + 0.01) * x.perLot <= budget - 1e-9) grid.push(['lot', bal, rp, dist, contract, x.lot]); }
+          else if (x.lot !== null || !(x.minLotRisk > budget) || x.realRisk !== undefined) grid.push(['unusable', bal, rp, dist, contract]);
+        }
+      return { st, none, lot, small, bad, empty, edge, f7, grid };
     });
     const st = r.st, near = (a, b) => Math.abs(a - b) < 1e-9;
     if (st.n !== 4 || st.open !== 1 || st.wins !== 2 || st.losses !== 2) f.push('counts ' + JSON.stringify(st));
@@ -164,7 +182,12 @@ const CHECKS = {
     if (!near(st.profitFactor, 1.125) || !near(st.maxDD, 2) || st.sample !== 'too-few') f.push('pf/dd ' + JSON.stringify(st));
     if (r.none.profitFactor !== null && r.none.profitFactor !== 'Infinity' && r.none.profitFactor !== Infinity && r.none.profitFactor !== undefined) {} // JSON turns Infinity into null
     if (!near(r.lot.lot, 0.1) || !near(r.lot.realRisk, 100) || !near(r.lot.tps[0].rr, 3)) f.push('lot ' + JSON.stringify(r.lot));
-    if (!r.small.tooSmall || !near(r.small.lot, 0.01)) f.push('min lot ' + JSON.stringify(r.small));
+    if (r.small.usable !== false || r.small.lot !== null || !near(r.small.minLotRisk, 100) || !near(r.small.minLotPct, 100) || !near(r.small.riskUsd, 1) || r.small.realRisk !== undefined)
+      f.push('below min lot must give no lot ' + JSON.stringify(r.small));
+    if (r.small.tps.some(t => t && t.usd != null)) f.push('profit shown without a lot');
+    if (!r.edge.usable || !near(r.edge.lot, 0.01) || !near(r.edge.realRisk, 100)) f.push('exact 0.01 ' + JSON.stringify(r.edge));
+    if (!near(r.f7.lot, 0.07) || r.f7.realRisk > 7 + 1e-9) f.push('0.07 ' + JSON.stringify(r.f7));
+    if (r.grid.length) f.push('risk budget broken: ' + JSON.stringify(r.grid.slice(0, 5)));
     if (!r.bad.error || !r.empty.error) f.push('invalid levels accepted');
     await ctx.close(); return [f, errs];
   },

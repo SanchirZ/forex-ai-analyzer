@@ -742,13 +742,15 @@ NEWS_STALE_SEC = 6 * 3600          # the calendar is refreshed every 3 hours; tw
 
 def news_status(now=None):
     """When the calendar was last fetched and whether that copy is still current: "ok",
-    "stale" (an older copy, the source failed since) or "unavailable" (never fetched)."""
+    "stale" or "unavailable" (never fetched). Stale: older than NEWS_STALE_SEC, or a refresh
+    failed after the last successful fetch, whether or not that fetch left events in the cache
+    (forecasts and times may have changed since)."""
     now = time.time() if now is None else now
     with _cache_lock:
-        t, fail_t, n = _news_cache["t"], _news_cache["fail_t"], len(_news_cache["items"])
+        t, fail_t = _news_cache["t"], _news_cache["fail_t"]
     if not t:
         return {"status": "unavailable", "updated": None, "stale": True}
-    stale = now - t > NEWS_STALE_SEC or (fail_t > t and n == 0)
+    stale = now - t > NEWS_STALE_SEC or fail_t > t
     return {"status": "stale" if stale else "ok", "updated": int(t), "stale": stale}
 
 
