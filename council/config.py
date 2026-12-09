@@ -73,18 +73,40 @@ RASCHKE = {
     "min_rr": 1.0,                               # POLICY: no documented Raschke threshold
 }
 
+# ---------------------------------------------------------------- evidence analysts (shadow only)
+# Order flow, volume profile and data quality. They never open a trade; a candidate signal
+# (council/candidate.py) uses them to KEEP or BLOCK an existing engine signal, recorded beside it.
+DATA_QUALITY = {
+    "window": 96,                  # recent closed bars checked per timeframe
+    "max_gap_share": 0.10,         # in-session bars missing from the window
+    "max_zero_vol": 0.20,          # bars with no volume (prior day / window)
+    "max_flat": 0.20,              # flat filler bars (o=h=l=c, no volume) in the window
+    "break_ratio": 20.0,           # day median volume vs the previous days' median: a venue change
+    "ref_days": 10,
+    "price_dev_atr": 3.0,          # live price vs last close, in 15m ATRs
+}
+VOLUME_PROFILE = {"tf": "15m", "min_day_bars": 0.8}           # engine.day_profiles: VP_STEP_BP rows, 70% value area
+ORDER_FLOW = {"min_levels": 5, "max_age_sec": 5, "trade_window_sec": 300,
+              "instruments": ("XAU", "GOLD", "GC")}            # a real gold book only (no PAXG, no candles)
+CANDIDATE = {"room_r": 0.5}                                    # VP-2: a profile level closer than 0.5R ahead
+
 AGENT_VERSIONS = {
     "soros_inspired": "reflexivity-1.0.0",
     "ptj_inspired": "preservation-1.0.0",
     "druckenmiller_inspired": "liquidity-1.0.0",
     "brooks_inspired": "price-action-1.0.0",
     "raschke_inspired": "momentum-setups-1.0.0",
+    "data_quality_analyst": "data-quality-1.0.0",
+    "volume_profile_analyst": "volume-profile-1.0.0",
+    "order_flow_analyst": "order-flow-1.0.0",
 }
+CANDIDATE_VERSION = "candidate-1.0.0"
 COUNCIL_VERSION = "council-1.0.0"
 SNAPSHOT_VERSION = "snapshot-1.0.0"
 
 _PARAMS = {"costs": [SPREAD, SLIPPAGE, COMMISSION], "stale": STALE_AFTER, "soros": SOROS, "ptj": PTJ,
-           "macro": MACRO_INPUTS, "brooks": BROOKS, "raschke": RASCHKE}
+           "macro": MACRO_INPUTS, "brooks": BROOKS, "raschke": RASCHKE, "dq": DATA_QUALITY,
+           "vp": VOLUME_PROFILE, "of": ORDER_FLOW, "cand": CANDIDATE}
 
 
 def params_hash():
@@ -99,3 +121,7 @@ def rule_version(agent_id):
 
 def council_version():
     return f"{COUNCIL_VERSION}+{params_hash()}"
+
+
+def candidate_version():
+    return f"{CANDIDATE_VERSION}+{params_hash()}"

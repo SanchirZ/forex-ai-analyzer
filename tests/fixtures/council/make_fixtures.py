@@ -30,14 +30,16 @@ WINDOWS = {
 
 def load(src, tf):
     rows = json.load(gzip.open(os.path.join(src, f"xau_{tf}.json.gz"), "rt"))
-    return [[int(r[0]), float(r[1]), float(r[2]), float(r[3]), float(r[4])] for r in rows if int(r[0]) % SEC[tf] == 0]
+    return [[int(r[0]), float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5] or 0)]
+            for r in rows if int(r[0]) % SEC[tf] == 0]
 
 
 def daily(h1):
     b = {}
     for r in h1:
         b.setdefault(r[0] // 86400 * 86400, []).append(r)
-    return [[t, g[0][1], max(x[2] for x in g), min(x[3] for x in g), g[-1][4]] for t, g in sorted(b.items())]
+    return [[t, g[0][1], max(x[2] for x in g), min(x[3] for x in g), g[-1][4], round(sum(x[5] for x in g), 6)]
+            for t, g in sorted(b.items())]
 
 
 def main(src):
