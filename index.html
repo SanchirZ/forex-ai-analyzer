@@ -1275,15 +1275,22 @@ function renderPlan(){
     <div><span>Хаах хугацаа</span><b>УБ 07:55 хүртэл</b></div>`:`<div><span>TP1 · ${partLbl()} хаах</span><b class="pos">${fmt(p.tp1)}${p.tp1Hit?" ✓":""}</b></div>
     <div><span>TP2</span><b class="pos">${fmt(p.tp)}</b></div>`}`;
   if(ACC.balance>0){
-    const L=lotFor(p),part=Math.max(0.01,Math.round(L.lot*sigRules().part*100)/100);
-    html+=`<div><span>Лот</span><b>${fmt(L.lot,2)}</b></div>
+    const L=lotFor(p);
+    if(L.usable){
+      const part=Math.max(0.01,Math.round(L.lot*sigRules().part*100)/100);
+      html+=`<div><span>Лот</span><b id="plan-lot">${fmt(L.lot,2)}</b></div>
     <div><span>SL хүрвэл</span><b class="neg">${money(-L.realRisk)}</b></div>
+    <div><span>Бодит эрсдэл</span><b id="plan-real">${fmt(L.realPct,2)}% / хязгаар ${fmt(L.riskPct,1)}%</b></div>
     <div><span>${p.fixed?"TP хүрвэл":"Хоёр TP хүрвэл"}</span><b class="pos">+${money(L.profit)}</b></div>
   </div>
   <div class="tip">${p.fixed?`TP <b>${fmt(p.tp)}</b>-д бүгдийг хаа. УБ-ын 07:55 (UTC өдрийн төгсгөл) хүртэл TP, SL-д хүрээгүй бол үнээр нь хаа.`
     :`TP1 <b>${fmt(p.tp1)}</b>-д хүрэхэд <b>${fmt(part,2)} лотыг</b> хааж, SL-ийг <b>${fmt(p.entry)}</b> руу зөө.`}</div>`;
-    if(L.tooSmall)html+=`<div class="warn">${fmt(ACC.riskPct,1)}% эрсдэл 0.01 лотоос бага гарч байна. 0.01 лотоор бодит эрсдэл ${money(L.realRisk)} (${fmt(L.realRisk/ACC.balance*100,1)}%) болно.`+
-      (L.realRisk/ACC.balance>0.03?` Энэ stop таны дансанд хэт том: энэ сигналыг алгасах нь аюулгүй.`:"")+`</div>`;
+    }else{
+      html+=`<div><span>Лот</span><b class="neg" id="plan-lot">боломжгүй</b></div>
+  </div>
+  <div class="warn" id="plan-unusable">${L.minLotRisk==null?"Stop loss entry-тэй ижил тул лотыг тооцох боломжгүй.":
+    `Энэ сигналыг ${fmt(L.riskPct,1)}% эрсдэлээр нээх боломжгүй. Хамгийн бага лот 0.01 нь энэ stop-той ${money(L.minLotRisk)} (балансын ${fmt(L.minLotPct,2)}%) эрсдэлтэй, харин таны сонгосон хязгаар ${money(L.riskUsd)} (${fmt(L.riskPct,1)}%). Лотыг автоматаар 0.01 болгохгүй: энэ сигналыг алгас, эсвэл эрсдэлийн хязгаараа өөрөө шийдэж өөрчил.`}</div>`;
+    }
   }else{
     html+=`</div><div class="tip">${p.fixed?"TP-д бүгдийг хаа; УБ-ын 07:55 хүртэл хаагдаагүй бол үнээр нь хаа.":`TP1-д ${partWord()} хааж SL-ийг entry рүү зөө.`} Лотыг тооцохын тулд доор балансаа оруулна уу.</div>`;
   }
@@ -2375,20 +2382,26 @@ if(!ACC.contracts)ACC.contracts={xau:ACC.type==="micro"?1:100,btc:1};
 if(!ACC.contracts.eur)ACC.contracts.eur=ACC.type==="micro"?1000:100000;
 const curContract=()=>Number(ACC.contracts[S.symbol])||SYM[S.symbol].def;
 
-function lotFor(plan){
-  const bal=ACC.balance,risk=ACC.riskPct||1;
-  const contract=curContract();
+/* the plan card's lot: the same rule as calcPosition. The largest lot in 0.01 steps whose stop-loss loss
+   stays within the chosen risk; never rounded up. When even 0.01 lot risks more, there is no lot
+   (usable:false, lot/realRisk/profit null) and the risk 0.01 lot would really take is given instead. */
+function lotFor(plan,acc=ACC,contract=curContract(),part=sigRules().part){
+  const bal=Number(acc.balance)||0,risk=Number(acc.riskPct)||1;
   const slDist=Math.abs(plan.entry-plan.sl);
   const perLot=slDist*contract;
   const riskUsd=bal*risk/100;
-  let lot=Math.floor(riskUsd/perLot*100)/100;
-  let tooSmall=false;
-  if(lot<0.01){lot=0.01;tooSmall=true;}
-  const realRisk=lot*perLot;
+  const out={usable:false,lot:null,riskUsd,riskPct:risk,realRisk:null,realPct:null,profit:null,
+    minLotRisk:null,minLotPct:null,slDist,contract,perLot};
+  if(!(bal>0)||!(perLot>0)||!Number.isFinite(perLot))return out;
+  let steps=Math.floor(riskUsd/perLot*100);
+  while(steps>0&&steps*perLot/100>riskUsd)steps--;           // float rounding: never above the budget
+  out.minLotRisk=0.01*perLot;out.minLotPct=out.minLotRisk/bal*100;
+  if(steps<1)return out;                                       // 0.01 lot already risks more than allowed
+  out.usable=true;out.lot=steps/100;
+  out.realRisk=steps*perLot/100;out.realPct=out.realRisk/bal*100;
   const tp1=plan.tp1??plan.tp;
-  const part=sigRules().part;
-  const profit=(part*Math.abs(tp1-plan.entry)+(1-part)*Math.abs(plan.tp-plan.entry))*contract*lot;   // PART at TP1, the rest at TP2
-  return {lot,riskUsd,realRisk,profit,slDist,contract,tooSmall};
+  out.profit=(part*Math.abs(tp1-plan.entry)+(1-part)*Math.abs(plan.tp-plan.entry))*contract*out.lot;   // PART at TP1, the rest at TP2
+  return out;
 }
 
 function initAccountUI(){
@@ -4108,7 +4121,7 @@ setInterval(()=>{if(!S.anim)requestDraw();},1000);   // candle countdown on the 
 setInterval(()=>loadChart(),60000);
 setInterval(()=>{if(S.plan)refreshPlan();},TICK_MS*2);
 setInterval(renderMarket,5000);                   // session clocks and data age
-window.FXA={labStats,calcPosition,sessionsNow,tfChecks};   // pure helpers, for the browser tests
+window.FXA={labStats,calcPosition,lotFor,sessionsNow,tfChecks};   // pure helpers, for the browser tests
 </script>
 </body>
 </html>

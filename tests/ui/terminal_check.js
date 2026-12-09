@@ -174,7 +174,28 @@ const CHECKS = {
           if (x.usable) { if (!(x.lot >= 0.01) || x.realRisk > budget + 1e-9 || (x.lot + 0.01) * x.perLot <= budget - 1e-9) grid.push(['lot', bal, rp, dist, contract, x.lot]); }
           else if (x.lot !== null || !(x.minLotRisk > budget) || x.realRisk !== undefined) grid.push(['unusable', bal, rp, dist, contract]);
         }
-      return { st, none, lot, small, bad, empty, edge, f7, grid };
+      // the plan card's lotFor follows the same rule
+      const A = (balance, riskPct) => ({ balance, riskPct });
+      const P = (entry, sl, tp1, tp) => ({ entry, sl, tp1, tp });
+      const pl = {
+        edge: FXA.lotFor(P(4000, 3900, 4075, 4300), A(10000, 1), 100, 1 / 3),       // exactly 0.01 lot
+        f7: FXA.lotFor(P(100, 101, 99.25, 97), A(1000, 0.7), 100, 1 / 3),           // 0.07, float-prone
+        under: FXA.lotFor(P(4000, 3900, 4075, 4300), A(9999, 1), 100, 1 / 3),       // 0.01 lot = $100 > $99.99
+        small: FXA.lotFor(P(4000, 3900, 4075, 4300), A(100, 1), 100, 1 / 3),
+        flat: FXA.lotFor(P(4000, 4000, 4075, 4300), A(100, 1), 100, 1 / 3),
+        lot: FXA.lotFor(P(4000, 3990, 4007.5, 4030), A(10000, 1), 100, 1 / 3),
+      };
+      const plGrid = [];
+      for (const bal of [50, 100, 250, 1000, 3333, 9999, 10000]) for (const rp of [0.1, 0.25, 0.5, 0.7, 1, 1.5, 2, 3])
+        for (const dist of [0.07, 0.3, 1, 2.5, 7.77, 13, 50, 120]) for (const contract of [1, 100, 100000]) {
+          const x = FXA.lotFor(P(2000, 2000 - dist, 2000 + dist * 0.75, 2000 + dist * 3), A(bal, rp), contract, 1 / 3);
+          const budget = bal * rp / 100;
+          if (x.usable) {
+            if (!(x.lot >= 0.01) || Math.abs(x.lot * 100 - Math.round(x.lot * 100)) > 1e-9 || x.realRisk > budget || x.lot * x.perLot > budget * (1 + 1e-12) || (x.lot + 0.01) * x.perLot <= budget * (1 - 1e-12) || !(x.profit > 0))
+              plGrid.push(['lot', bal, rp, dist, contract, x.lot, x.realRisk]);
+          } else if (x.lot !== null || x.profit !== null || x.realRisk !== null || !(x.minLotRisk > budget)) plGrid.push(['unusable', bal, rp, dist, contract, x.lot]);
+        }
+      return { st, none, lot, small, bad, empty, edge, f7, grid, pl, plGrid };
     });
     const st = r.st, near = (a, b) => Math.abs(a - b) < 1e-9;
     if (st.n !== 4 || st.open !== 1 || st.wins !== 2 || st.losses !== 2) f.push('counts ' + JSON.stringify(st));
@@ -189,6 +210,40 @@ const CHECKS = {
     if (!near(r.f7.lot, 0.07) || r.f7.realRisk > 7 + 1e-9) f.push('0.07 ' + JSON.stringify(r.f7));
     if (r.grid.length) f.push('risk budget broken: ' + JSON.stringify(r.grid.slice(0, 5)));
     if (!r.bad.error || !r.empty.error) f.push('invalid levels accepted');
+    const pl = r.pl;
+    if (!pl.edge.usable || !near(pl.edge.lot, 0.01) || !near(pl.edge.realRisk, 100) || !(pl.edge.profit > 0)) f.push('lotFor exact 0.01 ' + JSON.stringify(pl.edge));
+    if (!pl.f7.usable || !near(pl.f7.lot, 0.07) || pl.f7.realRisk > 7) f.push('lotFor 0.07 ' + JSON.stringify(pl.f7));
+    for (const k of ['under', 'small'])
+      if (pl[k].usable || pl[k].lot !== null || pl[k].profit !== null || pl[k].realRisk !== null || !near(pl[k].minLotRisk, 100)) f.push(`lotFor ${k} must give no lot ` + JSON.stringify(pl[k]));
+    if (!near(pl.small.minLotPct, 100) || !near(pl.small.riskUsd, 1)) f.push('lotFor min-lot risk ' + JSON.stringify(pl.small));
+    if (pl.flat.usable || pl.flat.lot !== null || pl.flat.profit !== null) f.push('lotFor zero stop ' + JSON.stringify(pl.flat));
+    if (!near(pl.lot.lot, 0.1) || !near(pl.lot.realRisk, 100) || !near(pl.lot.realPct, 1) || !near(pl.lot.profit, (7.5 / 3 + 30 * 2 / 3) * 100 * 0.1)) f.push('lotFor lot ' + JSON.stringify(pl.lot));
+    if (r.plGrid.length) f.push('lotFor risk budget broken: ' + JSON.stringify(r.plGrid.slice(0, 5)));
+    await ctx.close(); return [f, errs];
+  },
+  async plan_lot_unusable(b) {
+    const { ctx, page, errs } = await open(b, 'iphone'), f = [];
+    await go(page, 'planner');
+    const show = (balance, riskPct) => page.evaluate(([balance, riskPct]) => {
+      ACC.balance = balance; ACC.riskPct = riskPct; ACC.contracts.xau = 100;
+      S.plan = { side: 'BUY', dir: 1, entry: 4000, sl: 3900, tp1: 4075, tp: 4300, t: Math.floor(Date.now() / 1000), src: 'test', fixed: false, tp1Hit: false };
+      renderPlan();
+      const o = $('plan-out');
+      return { text: o.textContent, lot: ($('plan-lot') || {}).textContent, warn: ($('plan-unusable') || {}).textContent || '', pos: [...o.querySelectorAll('.rows .pos')].map(e => e.textContent), neg: [...o.querySelectorAll('.rows .neg')].map(e => e.textContent), rowsClosed: !!o.querySelector('.rows + .warn, .rows + .tip') };
+    }, [balance, riskPct]);
+    const bad = await show(1000, 1);                          // 0.01 lot = $100 = 10% > 1% ($10)
+    if (bad.lot !== 'боломжгүй') f.push('lot cell: ' + bad.lot);
+    for (const w of ['1.0% эрсдэлээр нээх боломжгүй', '$100.00', '10.00%', '$10.00', 'автоматаар 0.01 болгохгүй'])
+      if (!bad.warn.includes(w)) f.push(`unusable explanation lacks "${w}": ` + bad.warn);
+    if (/\+\$/.test(bad.text) || bad.text.includes('TP хүрвэл') || bad.text.includes('SL хүрвэл') || bad.text.includes('лотыг</b>') || /0\.01 лотыг/.test(bad.text)) f.push('profit/loss/partial lot shown without a lot: ' + bad.text);
+    if (bad.pos.some(t => t.includes('$'))) f.push('money in TP rows: ' + bad.pos);
+    if (!bad.rowsClosed) f.push('rows block not closed before the warning');
+    const edge = await show(10000, 1);                        // exactly 0.01 lot
+    if (edge.lot !== '0.01' || edge.warn || !edge.text.includes('-$100.00') || !edge.text.includes('1.00% / хязгаар 1.0%') || !/\+\$/.test(edge.text)) f.push('exact 0.01 card: ' + edge.text);
+    const under = await show(9999, 1);                        // $99.99 budget: 0.01 lot would exceed it
+    if (under.lot !== 'боломжгүй' || /\+\$/.test(under.text)) f.push('just under 0.01 card: ' + under.text);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 1) f.push('horizontal overflow ' + wide);
     await ctx.close(); return [f, errs];
   },
   async lab_versions_and_samples(b) {
