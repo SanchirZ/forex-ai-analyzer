@@ -4,6 +4,9 @@
                      versions, timestamps, the engine's signal for comparison only
   council_snapshots  the frozen snapshot itself (_id = snapshot content key), for reproduction
   council_meta       the kill switch ({_id: "switch", enabled: bool, by, at})
+  council_candidates one document per engine signal (_id = "kind|tf|t"): the OLD signal next to the
+                     candidate decisions of the evidence analysts (shadow only), and later the old
+                     signal's outcome, for the forward shadow test
 
 Nothing here reads or writes users, journal, push, audit, wr_* or any other existing collection.
 Duplicate processing is prevented by the unique _id of council_runs: the run is claimed with an
@@ -13,7 +16,7 @@ import time
 
 import accounts
 
-RUNS, SNAPS, META = "council_runs", "council_snapshots", "council_meta"
+RUNS, SNAPS, META, CANDS = "council_runs", "council_snapshots", "council_meta", "council_candidates"
 
 
 def db(name):
@@ -88,3 +91,29 @@ def snapshot_doc(key):
 
 def count():
     return db(RUNS).count_documents({})
+
+
+def record_candidate(doc):
+    """Insert once per engine signal. Returns True when inserted, False when it already existed."""
+    try:
+        db(CANDS).insert_one(dict(doc))
+        return True
+    except Exception as exc:
+        if not is_duplicate(exc):
+            raise
+    return False
+
+
+def set_outcome(cid, result, r, exit_t, risk):
+    """Record the old signal's closed outcome (same for every variant that kept it)."""
+    return db(CANDS).update_one({"_id": cid, "outcome": None},
+                                {"$set": {"outcome": {"result": result, "r": r, "exit_t": exit_t, "risk": risk}}})
+
+
+def open_candidates(limit=500):
+    return list(db(CANDS).find({"outcome": None}).sort("recorded_at", -1).limit(limit))
+
+
+def candidates(limit=200):
+    limit = max(1, min(int(limit or 200), 1000))
+    return list(db(CANDS).find({}).sort("recorded_at", -1).limit(limit))

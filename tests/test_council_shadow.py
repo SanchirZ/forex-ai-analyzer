@@ -14,7 +14,8 @@ from council import snapshot as S
 from council_helpers import open_at, HG_LONG, load
 
 ROUTES = [("GET", "/council/state", None), ("GET", "/council/runs", None), ("GET", "/council/run?id=x", None),
-          ("GET", "/council/snapshot?key=x", None), ("POST", "/council/run", {}),
+          ("GET", "/council/snapshot?key=x", None), ("GET", "/council/candidates", None),
+          ("POST", "/council/run", {}),
           ("POST", "/council/switch", {"enabled": False})]
 
 
@@ -123,7 +124,11 @@ def test_admin_run_is_stored_separately_and_audited(api, feed, on, monkeypatch):
     entry = [e for e in api.audit() if e["action"] == "council_run"][-1]
     assert entry["status"] == "ok" and entry["params"]["kind"] == "done"
     changed = {k for k, v in api.db.colls.items() if v.docs != before.get(k, {})}
-    assert changed == {"council_runs", "council_snapshots", "audit"}       # nothing else was written
+    # nothing else was written (council_candidates: the new shadow old-vs-candidate collection)
+    assert {"council_runs", "council_snapshots", "audit"} <= changed <= {"council_runs", "council_snapshots",
+                                                                         "audit", "council_candidates"}
+    assert set(run["evidence"]) == {"data_quality_analyst", "volume_profile_analyst", "order_flow_analyst"}
+    assert run["evidence"]["order_flow_analyst"]["status"] == "DATA_UNAVAILABLE"
     text = json.dumps(run)
     assert OWNER_KEY not in text and "confidence" not in text.lower()
 

@@ -16,8 +16,9 @@ import time
 import traceback
 
 from . import config as C
-from . import council, snapshot, store
+from . import candidate, council, metrics, snapshot, store
 from .agents import AGENTS
+from .evidence import ANALYSTS
 from .report import make
 from .snapshot import thaw
 
@@ -68,6 +69,76 @@ def run_agents(snap):
     return reports
 
 
+def run_evidence(snap):
+    """The three evidence analysts (Data Quality, Volume Profile, Order Flow), same isolation as the
+    agents. Their reports never reach council.decide."""
+    reports = {}
+    for a in ANALYSTS:
+        try:
+            reports[a.AGENT_ID] = a.analyze(snap)
+        except Exception as exc:
+            traceback.print_exc()
+            reports[a.AGENT_ID] = make(a.AGENT_ID, snap, rule_version=C.rule_version(a.AGENT_ID),
+                                       evidence_level="n/a", status="DATA_UNAVAILABLE",
+                                       thesis=f"Analyst error: {type(exc).__name__}.",
+                                       missing_data=[f"analyst error: {type(exc).__name__}"])
+    return reports
+
+
+def fresh_signals(sigs, taken_at):
+    """Engine signals whose bar closed at most two bars before the snapshot: the ones a person
+    would have seen at that moment. (Older ones were decided with data the snapshot no longer is.)"""
+    out = []
+    for s in sigs or []:
+        if not isinstance(s, dict) or s.get("t") is None or s.get("tf") not in snapshot.TF_SEC:
+            continue
+        sec = snapshot.TF_SEC[s["tf"]]
+        decided = int(s["t"]) + sec
+        if decided <= taken_at and taken_at - decided <= 2 * sec:
+            out.append(s)
+    return out
+
+
+def record_candidates(sigs, snap, ev, now):
+    """Shadow Mode: store old vs candidate for each fresh engine signal (once), and fill in the
+    outcome of earlier ones that the engine has since closed. Never changes the engine signal."""
+    added = 0
+    for s in fresh_signals(sigs, snap.taken_at):
+        doc = candidate.evaluate(s, ev)
+        doc.update({"_id": doc["old"]["id"], "recorded_at": int(now), "snapshot_key": snap.content_key,
+                    "evidence": {k: {"status": r.get("status"), "context": r.get("context"),
+                                     "missing_data": r.get("missing_data")} for k, r in thaw(ev).items()},
+                    "outcome": None})
+        added += bool(store.record_candidate(doc))
+    closed = 0
+    by_id = {candidate.signal_id(s): s for s in sigs or [] if isinstance(s, dict) and s.get("t") is not None}
+    for d in store.open_candidates():
+        s = by_id.get(d["_id"])
+        if s and s.get("result") in metrics.CLOSED and s.get("r") is not None:
+            risk = abs((s.get("entry") or 0) - (s.get("sl") or 0))
+            store.set_outcome(d["_id"], s["result"], s["r"], s.get("exit_t"), risk)
+            closed += 1
+    return {"recorded": added, "outcomes": closed}
+
+
+def candidate_report(limit=200):
+    """Forward shadow results: old signal vs each variant, after costs, on closed signals only."""
+    docs = store.candidates(limit)
+    done = [d for d in docs if d.get("outcome") and d["outcome"].get("risk")]
+    trades = lambda keep: [dict(d["outcome"]) for d in sorted(done, key=lambda d: d["old"]["t"]) if keep(d)]
+    old = trades(lambda d: True)
+    out = {"old": metrics.summary(old), "variants": {}}
+    for v in candidate.VARIANTS:
+        kept = trades(lambda d, v=v: d["variants"][v]["decision"] != "WAIT")
+        out["variants"][v] = dict(metrics.summary(kept), blocked=len(old) - len(kept),
+                                  expectancy_diff=metrics.bootstrap_diff(kept, old))
+    return {"candidates": [{k: d.get(k) for k in ("_id", "recorded_at", "old", "rules", "variants",
+                                                     "candidate_version", "outcome")} for d in docs],
+            "closed": len(done), "open": len(docs) - len(done), "forward_metrics": out,
+            "note": "shadow only: production signals are unchanged; small samples prove nothing",
+            "orderflow": "DATA_UNAVAILABLE unless a validated Level 2 feed is connected"}
+
+
 def run_key(snap):
     raw = "|".join([snap.content_key, C.council_version()] + [C.rule_version(a.AGENT_ID) for a in AGENTS])
     return hashlib.sha256(raw.encode()).hexdigest()[:40]
@@ -83,7 +154,7 @@ def _existing(sigs, snap):
             "note": "comparison only; the Council never changes it"}
 
 
-def process(snap, existing=None, trigger="admin", now=None):
+def process(snap, existing=None, trigger="admin", now=None, signals=None):
     """Run the agents and the Council on one snapshot and store it once. Returns
     {"status": "done" | "duplicate" | "error", "id", "run"}."""
     rid = run_key(snap)
@@ -101,7 +172,11 @@ def process(snap, existing=None, trigger="admin", now=None):
         reports = run_agents(snap)
         decided_at = _clock() if now is None else now      # the real current time, never snap.taken_at
         decision = council.decide(snap, reports, now=decided_at)
-        store.finish(rid, {"status": "done", "reports": thaw(reports), "decision": thaw(decision)})
+        ev = run_evidence(snap)                            # shadow evidence: never passed to decide()
+        cand = record_candidates(signals, snap, ev, decided_at) if signals is not None else None
+        store.finish(rid, {"status": "done", "reports": thaw(reports), "decision": thaw(decision),
+                           "evidence": thaw(ev), "candidates": cand,
+                           "candidate_version": C.candidate_version()})
     except Exception as exc:
         traceback.print_exc()
         store.finish(rid, {"status": "error", "error": type(exc).__name__})
@@ -120,7 +195,7 @@ def run_once(trigger="admin", now=None):
                                           market_closed=_deps.get("market_closed"))
         if not enabled():                       # switched off while the candles were fetched
             return {"status": "disabled", "id": None, "run": None}
-        return process(snap, _existing(sigs, snap), trigger=trigger)
+        return process(snap, _existing(sigs, snap), trigger=trigger, signals=sigs)
 
 
 def _auto():
