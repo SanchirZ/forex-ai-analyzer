@@ -1008,6 +1008,7 @@ body{background:radial-gradient(560px 520px at 0% -80px,rgba(233,185,73,.14),rgb
       </div>
       <div class="toolbar-right">
         <button type="button" class="tog" id="smc-toggle" hidden aria-pressed="true" title="Order block, BOS / CHoCH, liquidity">SMC</button>
+        <button type="button" class="tog" id="vp-toggle" aria-pressed="false" title="Volume Profile: лааны volume-аас тооцсон үнэлгээ (Level 2 биш)">VP</button>
         <button type="button" class="tog" id="sig-toggle" aria-pressed="true" title="BUY/SELL сигналыг график дээр харуулах">BUY/SELL</button>
       </div>
     </div>
@@ -1261,7 +1262,7 @@ const authHeaders=()=>ACCESS.token?{"Authorization":"Bearer "+ACCESS.token}:ACCE
 const who=u=>u?(u.email||u.phone||""):"";
 const S={symbol:SYM[savedSym]?savedSym:"xau",tf:"5m",candles:[],smc:null,price:null,priceAsOf:null,overall:"WAIT",sigs:[],m5:[],plan:null,
   anim:null,lastShown:null,sigEvents:[],showSig:true,news:[],mtf:{},day:{},
-  smcShow:{sess:false,news:true,vol:false,vp:true},  // candles, news, volume profile
+  smcShow:{sess:false,news:true,vol:false,vp:false}, // candles, news, volume profile (VP off until the user turns it on)
   smcOn:(()=>{try{return localStorage.getItem("fxa_smc")!=="0";}catch(_){return true;}})(),
   active:true,strategy:"all",           // every signal of the market on every chart (no strategy picker)
   ranges:[],dayVP:[],planBlock:null,hist:newHist()};
@@ -1732,6 +1733,37 @@ function volumeProfile(cs,lo,hi,N=40){
   return {rows,poc,vaLo,vaHi,maxV:rows[poc].v,pocPrice:(rows[poc].lo+rows[poc].hi)/2,vah:rows[vaHi].hi,val:rows[vaLo].lo};
 }
 
+/* The server sends, for each day, the PREVIOUS UTC day's POC / VAH / VAL (engine.chart_profile). The
+   engine skips an incomplete day only at the start of its window, so on a Monday the "previous day"
+   can be Sunday's one-hour stub, and candle volume can change venue (PAXG -> COMEX: 100x+) inside a
+   day. Shown only when, in the candles loaded here, that previous day is (1) loaded, (2) at least
+   80% complete, (3) has volume on at least 80% of its candles and (4) has no volume scale break
+   (>20x between its two halves, or against the day before it). Otherwise hidden and said so. */
+const PD_Q={minBars:.8,maxZero:.2,breakRatio:20};
+function pdQuality(day){                             // cheap (a few passes over the loaded candles): no cache, never stale
+  const p=S.candles,n=p.length,sec=TF_SEC[S.tf];
+  if(!n||!sec||!Number.isFinite(day))return {ok:false,why:"өгөгдөлгүй"};
+  const d0=day-86400,full=86400/sec;
+  const inDay=(a,b)=>p.filter(c=>c.t>=a&&c.t<b);
+  const med=a=>{const v=a.map(c=>c.v).filter(x=>Number.isFinite(x)&&x>0).sort((x,y)=>x-y);return v.length?v[v.length>>1]:0;};
+  const ratio=(a,b)=>a>0&&b>0?Math.max(a,b)/Math.min(a,b):1;
+  let res;
+  const cs=inDay(d0,day);
+  if(p[0].t>d0)res={ok:false,why:"өмнөх сесс ачаалагдаагүй"};
+  else if(cs.length<PD_Q.minBars*full)res={ok:false,why:`өмнөх сесс бүрэн биш (${cs.length}/${full} лаа)`};
+  else{
+    const zero=cs.filter(c=>!(Number.isFinite(c.v)&&c.v>0)).length/cs.length;
+    const half=cs.length>>1;
+    let prev=[];                                        // the latest earlier day that traded (Saturday is skipped)
+    for(let k=1;k<=4&&prev.length<.5*full;k++)prev=inDay(d0-k*86400,d0-(k-1)*86400);
+    if(zero>PD_Q.maxZero)res={ok:false,why:"өмнөх сессийн volume дутуу"};
+    else if(ratio(med(cs.slice(0,half)),med(cs.slice(half)))>PD_Q.breakRatio)res={ok:false,why:"volume-ийн эх сурвалж солигдсон"};
+    else if(prev.length>=.5*full&&ratio(med(cs),med(prev))>PD_Q.breakRatio)res={ok:false,why:"volume-ийн хэмжээ огцом өөрчлөгдсөн"};
+    else res={ok:true,why:""};
+  }
+  return res;
+}
+
 /* ---------- Chart ---------- */
 function draw(){
   const cv=$("chart");
@@ -1747,7 +1779,7 @@ function draw(){
   ctx.fillStyle=C.bg;ctx.fillRect(0,0,w,h);
 
   const p=S.candles,n=p.length;
-  if(!n){ctx.fillStyle=C.axis;ctx.font="12px Inter, Arial";ctx.fillText("Лааны мэдээлэл ачаалж байна...",14,28);return;}
+  if(!n){cv.dataset.vp=cv.dataset.pd="none";ctx.fillStyle=C.axis;ctx.font="12px Inter, Arial";ctx.fillText("Лааны мэдээлэл ачаалж байна...",14,28);return;}
 
   const total=n+FUTURE;
   if(!Number.isFinite(view.count)||view.count<=0)view.count=defaultCount();
@@ -1939,26 +1971,50 @@ function draw(){
     });
   }
 
-  // previous day's volume profile levels for each day: POC (gold), value area high / low (blue)
-  if(!CLEAN&&S.smcShow.vp&&S.dayVP&&S.dayVP.length){
+  // ---- Volume Profile (the one overlay allowed under CLEAN; its own VP toggle; off = nothing drawn).
+  // Two separate things, each with its own label and status, never one status for both:
+  //  PD  the server's PREVIOUS-DAY profile (PD POC / PD VAH / PD VAL), shown only when the previous
+  //      UTC session is complete in the loaded candles and its volume looks usable (pdQuality)
+  //  VP  the histogram of the VISIBLE candles (VP POC), from this feed's candle volume
+  // Both are estimates from candle volume (XAU: PAXG / COMEX candles), not exchange-wide
+  // volume-at-price and not Level 2 order flow. Nothing is filled in when data is missing.
+  S.vpStatus="off";S.vp=null;S.pdStatus="off";S.pdWhy="";
+  const vpLegend=[];                                       // [text, colour]: drawn after the candles
+  if(S.smcShow.vp){
+    S.pdStatus="none";
+    const shown=(S.dayVP||[]).filter(r=>!(r.to<i0||r.from>=i1));
     ctx.font="10px system-ui";
-    S.dayVP.forEach(r=>{
-      if(r.to<i0||r.from>=i1)return;
+    shown.forEach(r=>{
+      const q=pdQuality(r.day);
+      r.q=q;
+      if(!q.ok)return;
       const xa=x(Math.max(r.from,i0))-barW/2,xb=x(Math.min(r.to,i1-1))+barW/2;
-      [[r.vah,"rgba(91,141,239,.75)","VAH",[4,3]],[r.poc,"rgba(224,168,74,.9)","POC",[]],[r.val,"rgba(91,141,239,.75)","VAL",[4,3]]].forEach(([v,col,lab,dash])=>{
+      [[r.vah,"rgba(91,141,239,.75)","PD VAH",[4,3]],[r.poc,"rgba(224,168,74,.9)","PD POC",[]],[r.val,"rgba(91,141,239,.75)","PD VAL",[4,3]]].forEach(([v,col,lab,dash])=>{
         if(v<min||v>max)return;
         const yy=Math.round(y(v))+.5;
         ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(xa,yy);ctx.lineTo(xb,yy);ctx.stroke();ctx.setLineDash([]);
-        if(xb-xa>34){ctx.fillStyle=col;ctx.fillText(lab,xa+3,yy-3);}
+        if(xb-xa>44){ctx.fillStyle=col;ctx.fillText(lab,xa+3,yy-3);}
       });
     });
-  }
+    if(shown.length){                                      // status of the newest day on screen
+      const q=shown[shown.length-1].q;
+      S.pdStatus=q.ok?"ok":"unavailable";S.pdWhy=q.why||"";
+      vpLegend.push(q.ok?["PD: өмнөх өдрийн профайл (сервер)","rgba(178,181,190,.75)"]
+                        :[narrow?"PD: UNAVAILABLE":"PD: UNAVAILABLE · "+q.why,"rgba(242,180,80,.95)"]);
+    }
 
-  // Volume Profile of the visible candles: volume traded at each price, POC and 70% value area
-  if(!CLEAN&&S.smcShow.vp&&vmax>0&&!narrow){
-    const vp=volumeProfile(vis,min,max,40);
-    if(vp){
-      const maxW=plotW*.18,x0=left+plotW,rowH=plotH/vp.rows.length;
+    const withVol=vis.filter(c=>Number.isFinite(c.v)&&c.v>0).length;
+    const vp=vmax>0&&withVol>=vis.length*.5?volumeProfile(vis,min,max,40):null;
+    if(!vp){
+      S.vpStatus="unavailable";
+      vpLegend.push(["VP: VOLUME DATA UNAVAILABLE"+(narrow?"":" (харагдах лаа)"),"rgba(242,180,80,.95)"]);
+    }else{
+      S.vpStatus="ok";
+      // phone: narrower, and kept in the empty space right of the newest candle when there is room
+      let maxW=Math.min(narrow?44:70,Math.max(36,plotW*.18));
+      const free=left+plotW-(x(n-1)+barW/2);
+      if(narrow&&free>=36)maxW=Math.min(maxW,free);
+      const x0=left+plotW,rowH=plotH/vp.rows.length;
       vp.rows.forEach((r,k)=>{
         if(!r.v)return;
         const ww=r.v/vp.maxV*maxW,inVA=k>=vp.vaLo&&k<=vp.vaHi;
@@ -1966,16 +2022,20 @@ function draw(){
         ctx.fillStyle=k===vp.poc?"rgba(224,168,74,.42)":inVA?"rgba(91,141,239,.17)":"rgba(178,181,190,.09)";
         ctx.fillRect(x0-ww,yy+0.5,ww,Math.max(1,rowH-1));
       });
+      S.vpMaxW=maxW;
+      const legendTop=top+plotH-6-12*2-4;                  // the price label stays above the legend lines
       const line=(v,col,lab,dash)=>{const yy=Math.round(y(v))+.5;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(dash);
         ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(left+plotW,yy);ctx.stroke();ctx.setLineDash([]);
-        if(lab){ctx.fillStyle=col;ctx.font="600 9px Inter, Arial";ctx.textAlign="right";ctx.fillText(`${lab} ${fmt(v)}`,left+plotW-4,yy-3);}};
-      line(vp.pocPrice,"rgba(224,168,74,.75)","POC",[]);
+        if(lab){ctx.fillStyle=col;ctx.font="600 9px Inter, Arial";ctx.textAlign="right";ctx.fillText(`${lab} ${fmt(v)}`,left+plotW-4,Math.min(yy-3,legendTop));}};
+      line(vp.pocPrice,"rgba(224,168,74,.75)","VP POC",[]);
       line(vp.vah,"rgba(91,141,239,.35)","",[4,3]);
       line(vp.val,"rgba(91,141,239,.35)","",[4,3]);
-      ctx.textAlign="left";
+      vpLegend.push([narrow?"VP: лааны volume (тооцоо)":"VP: харагдах лааны volume-аас тооцсон (Level 2 биш)","rgba(178,181,190,.75)"]);
       S.vp=vp;
     }
+    ctx.textAlign="left";
   }
+  cv.dataset.vp=S.vpStatus;cv.dataset.pd=S.pdStatus;
 
   // LIT: swept liquidity levels (swing point -> sweep candle)
   if(!CLEAN&&S.showSig&&S.litMarks&&S.litMarks.length){
@@ -2057,6 +2117,13 @@ function draw(){
     ctx.fillStyle=col;
     const yt=Math.min(y(c.o),y(c.c)),bh=Math.max(1,Math.abs(y(c.o)-y(c.c)));
     ctx.fillRect(xx-cw/2,yt,cw,bh);
+  }
+  if(vpLegend.length){                                     // VP / PD status, bottom right, above the candles
+    ctx.font="600 9px Inter, Arial";ctx.textAlign="right";
+    vpLegend.forEach(([t,col],k)=>{const yy=top+plotH-6-(vpLegend.length-1-k)*12;
+      const w=ctx.measureText(t).width;ctx.fillStyle="rgba(11,11,13,.72)";ctx.fillRect(left+plotW-w-8,yy-9,w+6,12);
+      ctx.fillStyle=col;ctx.fillText(t,left+plotW-4,yy);});
+    ctx.textAlign="left";
   }
 
   // BUY / SELL labels (SweetAlgo style) and levels of the latest signal
@@ -2624,7 +2691,7 @@ function remapSignals(){
     exitI:e.exit_t===undefined?undefined:e.exit_t===null?null:(idx.get(e.exit_t)??idxAtOrAfter(e.exit_t))})).filter(e=>e.i!=null&&(PREFS.fast||e.kind!=="fast"));
   S.litMarks=raw.marks.map(m=>({...m,from:idxAtOrAfter(m.from),to:idx.get(m.to)??idxAtOrAfter(m.to)}));
   S.ranges=raw.ranges.map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
-  S.dayVP=(raw.profile||[]).map(r=>({...r,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
+  S.dayVP=(raw.profile||[]).map(r=>({...r,day:r.from,from:idxAtOrAfter(r.from),to:idxAtOrAfter(r.to)}));
   S.sigStats=PREFS.fast?raw.stats:(raw.stats_core||raw.stats);  // ⚡ off: stats without them
 }
 async function loadSignals(){
@@ -3897,7 +3964,7 @@ function renderProfile(){
 
 /* Settings */
 const PREF_KEY="fxa_prefs";
-const PREFS=(()=>{const d={tf:"5m",news:true,sess:false,vol:false,vp:true,fast:true};try{return Object.assign(d,JSON.parse(localStorage.getItem(PREF_KEY)||"{}"));}catch(_){return d;}})();
+const PREFS=(()=>{const d={tf:"5m",news:true,sess:false,vol:false,vp:false,fast:true};try{return Object.assign(d,JSON.parse(localStorage.getItem(PREF_KEY)||"{}"));}catch(_){return d;}})();
 const savePrefs=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(PREFS));}catch(_){}};
 const sw=(id,on)=>`<button class="switch" type="button" role="switch" id="${id}" aria-checked="${on}"></button>`;
 function renderSettings(){
@@ -3907,6 +3974,7 @@ function renderSettings(){
     <div class="set-row"><div><b>Үндсэн хэрэгсэл</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-sym">${Object.entries(SYM).map(([k,v])=>`<option value="${k}"${k===S.symbol?" selected":""}>${v.name}</option>`).join("")}</select></div>
     <div class="set-row"><div><b>Үндсэн timeframe</b><span>Сайт нээгдэхэд харагдах</span></div><select id="st-tf">${["1m","5m","15m","30m","1h","4h","1d"].map(t=>`<option value="${t}"${t===PREFS.tf?" selected":""}>${t.toUpperCase()}</option>`).join("")}</select></div>
     <div class="set-row"><div><b>⚡ Идэвхтэй сигнал</b><span>Олон гардаг ч шалгалтад тэнцээгүй сигнал (алт дээр туршилтаар алдагдалтай). Унтраавал зөвхөн шалгагдсан сигнал харагдана.</span></div>${sw("st-fast",PREFS.fast)}</div>
+    <div class="set-row"><div><b>Volume Profile (VP)</b><span>Лааны volume-аас тооцсон үнэлгээ: Level 2 эсвэл бүх биржийн volume биш. Volume байхгүй бол "UNAVAILABLE" гэж бичнэ.</span></div>${sw("st-vp",S.smcShow.vp)}</div>
   </div>
   <div class="card"><div class="card-head"><h2>Данс ба эрсдэл</h2></div>
     <div class="set-row"><div><b>Балансын хэмжээ ($)</b><span>Лот тооцоолоход ашиглана</span></div><input id="st-bal" type="number" min="0" step="any" inputmode="decimal" value="${ACC.balance>0?Number(ACC.balance).toFixed(2):""}" placeholder="1000"></div>
@@ -3936,7 +4004,7 @@ $("settings-out").addEventListener("click",e=>{
   if(t.id==="st-smc"){S.smcOn=on;try{localStorage.setItem("fxa_smc",on?"1":"0");}catch(_){}$("smc-toggle").setAttribute("aria-pressed",String(on));}
   if(t.id==="st-news"){S.smcShow.news=PREFS.news=on;savePrefs();}
   if(t.id==="st-sess"){S.smcShow.sess=PREFS.sess=on;savePrefs();}
-  if(t.id==="st-vp"){S.smcShow.vp=PREFS.vp=on;savePrefs();}
+  if(t.id==="st-vp"){S.smcShow.vp=PREFS.vp=on;savePrefs();syncVPToggle();}
   if(t.id==="st-vol"){S.smcShow.vol=PREFS.vol=on;savePrefs();}
   if(t.id==="st-fast"){PREFS.fast=on;savePrefs();remapSignals();S.plan=buildPlan();renderPlan();renderSigStats();}
   requestDraw();
@@ -4474,6 +4542,14 @@ $("smc-toggle").addEventListener("click",e=>{
   try{localStorage.setItem("fxa_smc",S.smcOn?"1":"0");}catch(_){}
   draw();
 });
+function syncVPToggle(){                             // toolbar button and Settings switch show the same state
+  const on=String(!!S.smcShow.vp),b=$("vp-toggle"),st=$("st-vp");
+  if(b)b.setAttribute("aria-pressed",on);if(st)st.setAttribute("aria-checked",on);
+}
+$("vp-toggle").addEventListener("click",()=>{       // visual overlay only: no plan needed, signals untouched
+  S.smcShow.vp=PREFS.vp=!S.smcShow.vp;savePrefs();syncVPToggle();
+  draw();
+});
 $("sig-toggle").addEventListener("click",e=>{
   if(!ACCESS.info){openModal("plans");return;}
   S.showSig=!S.showSig;e.currentTarget.setAttribute("aria-pressed",String(S.showSig));draw();
@@ -4487,7 +4563,7 @@ S.smcShow.news=PREFS.news;S.smcShow.sess=PREFS.sess;
 {const q=new URLSearchParams(location.search);                // opened from a notification
   if(q.get("sym")&&SYM[q.get("sym")]){S.symbol=q.get("sym");try{localStorage.setItem("fxa_symbol",S.symbol);}catch(_){}}
   if(q.get("tf")&&TF_SEC[q.get("tf")])PREFS.tf=q.get("tf");
-  if(q.has("sym")||q.has("tf"))history.replaceState(null,"",location.pathname+location.hash);}S.smcShow.vp=PREFS.vp;S.smcShow.vol=PREFS.vol;
+  if(q.has("sym")||q.has("tf"))history.replaceState(null,"",location.pathname+location.hash);}S.smcShow.vp=PREFS.vp;S.smcShow.vol=PREFS.vol;syncVPToggle();
 if(PREFS.tf!==S.tf&&TF_SEC[PREFS.tf]){S.tf=PREFS.tf;[...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.tf===S.tf)));}
 view.count=defaultCount();view.offset=defaultOffset();
 applySymbolUI();
