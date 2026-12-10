@@ -4,14 +4,17 @@
 - /price says what it is (Swissquote spot, bid, ask, spread) and how old;
 - /analyze tells a provisional reading (forming candle) from a confirmed one (closed candles) and says
   why a timeframe is WAIT.
+These run the new path (XAU_SPOT_MODE=on); the default is the legacy path (test_gold_feed_safety.py).
 No network: Swissquote, XAUS and PAXG are faked."""
 import math
 import time
 
 import pytest
 
+import fakedb
 import main
 import spotrec
+import xaufreeze
 
 UP = lambda i: 2000 + 0.3 * i + 4 * math.sin(i / 2 + 4.5)
 
@@ -63,30 +66,58 @@ def test_failed_quote_is_a_gap_never_a_price():
 
 
 # ---------------------------------------------------------------- joining spot to the futures
+class Clock:
+    """Stands in for the time module inside main: time() is what the test sets, the rest is real."""
+    def __init__(self, t):
+        self.t = float(t)
+
+    def time(self):
+        return self.t
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+
+def now():
+    return main.time.time()                    # the real clock, or a test's Clock
+
+
+def paxg_bars(tf, end):
+    """PAXG at spot as get_paxg_spot_candles marks it: the forming candle not final, none kept."""
+    sec = main.engine.TF_SEC[tf]
+    return [dict(p, src="paxg", final=p["t"] + sec <= end, kept=False) for p in bars(tf, end, base=-20)]
+
+
 @pytest.fixture
 def gold(monkeypatch):
+    """The new path (XAU_SPOT_MODE=on) on faked sources: XAUS futures `lag` seconds late, PAXG $20
+    below, a basis of -20, a MongoDB collection for frozen candles (g.coll; None: no database)."""
     class G:
         curve = {"t": 0, "hours": [], "vals": []}
         lag = 11 * 60
+        coll = fakedb.Database()["xau_frozen"]
     g = G()
-    for name in ("_candle_cache", "_feed_meta", "_backoff", "_shifts"):
+    monkeypatch.setenv("XAU_SPOT_MODE", "on")
+    for name in ("_candle_cache", "_feed_meta", "_backoff"):
         monkeypatch.setattr(main, name, {})
     monkeypatch.setattr(main, "_key_locks", {}, raising=False)
     monkeypatch.setattr(main, "_rec_basis", {"b": None, "t": 0.0, "n": 0})
-    monkeypatch.setattr(main, "xaus_chart", lambda tf: bars(tf, time.time() - g.lag))
-    monkeypatch.setattr(main, "get_paxg_spot_candles", lambda tf, pages=1: bars(tf, time.time(), base=-20))
+    monkeypatch.setattr(main, "xaus_chart", lambda tf: bars(tf, now() - g.lag))
+    monkeypatch.setattr(main, "get_paxg_spot_candles", lambda tf, pages=1: paxg_bars(tf, now()))
     monkeypatch.setattr(main, "xau_futures_basis", lambda: -20.0)
     monkeypatch.setattr(main, "xau_basis_curve", lambda: g.curve)
     monkeypatch.setattr(main, "market_closed", lambda symbol, now=None: False)
-    rec = spotrec.Recorder()
+    g.store = lambda: xaufreeze.Store(lambda: g.coll, clock=now)     # a new process: nothing in memory
+    monkeypatch.setattr(main, "FROZEN", g.store())
+    rec = spotrec.Recorder(clock=now)
     monkeypatch.setattr(spotrec, "RECORDER", rec)
     g.rec = rec
     return g
 
 
 def record(rec, minutes, price=lambda t: 1990.0):
-    now = time.time()
-    for t in range(int(now) - minutes * 60, int(now) + 1, 5):
+    end = now()
+    for t in range(int(end) - minutes * 60, int(end) + 1, 5):
         rec.add(t, price(t) - 0.2, price(t) + 0.2)
 
 
@@ -138,8 +169,10 @@ def test_warm_up_candles_are_not_final_and_stay_out_of_the_confirmed_reading(gol
     newest_fut_t = max(p["t"] for p in pts if p.get("src") in ("fut", "fut+paxg"))
     assert all(p.get("final") is False for p in pts if p["t"] >= newest_fut_t)
     r = main.analyze_timeframe("5m", pts, "xau")
-    assert r["confirmed_at"] is not None and r["confirmed_at"] <= newest_fut_t
+    assert r["closed_at"] is not None and r["closed_at"] <= newest_fut_t
     assert set(r["data"]["recent_candle_sources"]) & {"paxg", "fill", "fut+paxg"}
+    assert r["signal_state"] == "warming_up" and r["confirmed_signal"] is None   # never a confirmed claim
+    assert r["confirmation"]["reasons"] == ["source_coverage_incomplete"]
 
 
 def test_recorded_spot_candles_are_final_once_closed(gold):
@@ -153,6 +186,7 @@ def test_recorded_spot_candles_are_final_once_closed(gold):
 
 # ---------------------------------------------------------------- /price
 def test_price_is_swissquote_spot_with_bid_ask(api, monkeypatch):
+    monkeypatch.setenv("XAU_SPOT_MODE", "on")
     rec = spotrec.Recorder()
     rec.add(time.time(), 2001.10, 2001.50)
     monkeypatch.setattr(spotrec, "RECORDER", rec)

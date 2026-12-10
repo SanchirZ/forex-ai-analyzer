@@ -73,9 +73,20 @@ def cost_at(symbol, price):
 
 
 def cost_fn(symbol):
-    """The spread as a function of the price, for the signal rules: each signal's minimum stop is
-    measured with the spread at ITS OWN price. (Before: the spread at the newest price, so a later
-    price could add or remove an older signal - a repaint, and a look-ahead in backtests.)"""
+    """The spread as a function of the price, for the signal rules: each signal's minimum stop
+    (MIN_RISK_COST spreads) is measured with the spread at ITS OWN entry price.
+
+    INTENTIONAL BEHAVIOR CHANGE (PR #14), a look-ahead correction, not a refactor. Before, every rule
+    used one spread, the one at the NEWEST price (cost_at(symbol, newest close)), so the minimum stop
+    of a signal given days ago depended on today's price: a later price could add or remove an older
+    signal (a repaint on the live chart, a look-ahead in backtests). Premium signal eligibility
+    therefore DIFFERS from the previous implementation for every signal whose stop lies between
+    MIN_RISK_COST x the spread at its own price and MIN_RISK_COST x the spread at the newest price
+    (gold and BTC: the spread is a share of the price, COST_PCT), and a signal let in or kept out
+    that way can change the signals after it. It matters when the price level has moved since the
+    signal and stops sit near the floor (a quiet market); on ordinary history it often changes
+    nothing. The /analyze rule (EMA/MACD/RSI) does not use this filter and is unchanged.
+    Pinned by tests/test_engine_no_lookahead.py (truncation test + old-vs-new regression test)."""
     return lambda price: cost_at(symbol, price)
 
 

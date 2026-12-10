@@ -19,13 +19,13 @@ import engine
 SEC = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400}
 
 
-def walk(n, seed, start=2000.0, drift=0.0, t0=1_700_000_000 // 86400 * 86400):
+def walk(n, seed, start=2000.0, drift=0.0, t0=1_700_000_000 // 86400 * 86400, vol=1.6, wave=2.5):
     rng = random.Random(seed)
     out, c = [], start
     for k in range(n):
         o = c
-        c = o * (1 + drift) + rng.gauss(0, 1.6) + 2.5 * math.sin(k / 37)
-        h, lo = max(o, c) + abs(rng.gauss(0, 0.8)), min(o, c) - abs(rng.gauss(0, 0.8))
+        c = o * (1 + drift) + rng.gauss(0, vol) + wave * math.sin(k / 37)
+        h, lo = max(o, c) + abs(rng.gauss(0, vol / 2)), min(o, c) - abs(rng.gauss(0, vol / 2))
         out.append({"t": t0 + k * 300, "o": o, "h": h, "l": lo, "c": c, "v": 1.0})
     return out
 
@@ -74,3 +74,51 @@ def test_later_candles_never_change_earlier_signals(seed, monkeypatch):
     kb = {key(s) for s in b if s["t"] + SEC[s["tf"]] <= settled}
     assert ka, "the test needs signals before the cut"
     assert ka == kb
+
+
+# ---------------------------------------------------------------- the cost filter: an intentional change
+def risk(s):
+    return abs(s["entry"] - s["sl"])
+
+
+def test_cost_filter_change_vs_the_previous_implementation(monkeypatch):
+    """PR #14 changed which Premium signals pass the minimum-stop filter (engine.cost_fn). This pins
+    that it is a deliberate look-ahead correction and NOT unchanged output.
+
+    A quiet market (stops near the floor of MIN_RISK_COST spreads) around $2000-2160, then the price
+    level moves 30% up. Previous implementation (one spread, at the newest price): emulated by making
+    engine.cost_fn return that constant. Then:
+    - new rule: every signal's stop >= MIN_RISK_COST x spread at its own entry; old rule: at the newest
+      price, for every signal;
+    - so the outputs differ: signals from before the move with stops between the two floors exist
+      only in the new output (and some old ones after them change too);
+    - the old output for the time before the move changes when the move arrives (look-ahead); the
+      new output does not."""
+    monkeypatch.setattr(engine, "LIVE_FAST", True)
+    m = engine.MIN_RISK_COST
+    base = walk(130 * 288, 11, vol=0.5, wave=0.8)
+    T = base[-1]["t"] - 10 * 86400
+    head = [p for p in base if p["t"] < T]
+    tail = walk(10 * 288, 111, start=head[-1]["c"] * 1.3, t0=head[-1]["t"] + 300, vol=0.5, wave=0.8)
+    at_t, full = data_at(head + [tail[0]], T), data_at(head + tail, tail[-1]["t"] + 300)
+
+    def previous(d):
+        newest = d["5m"][-1]["c"]
+        with monkeypatch.context() as mp:
+            mp.setattr(engine, "cost_fn", lambda symbol: engine.cost_at(symbol, newest))
+            return engine.all_signals("xau", d), newest
+
+    new = engine.all_signals("xau", full)
+    old, newest = previous(full)
+    assert all(risk(s) >= m * engine.cost_at("xau", s["entry"]) - 1e-9 for s in new)
+    assert all(risk(s) >= m * engine.cost_at("xau", newest) - 1e-9 for s in old)
+
+    settled = T - 300
+    before = lambda sigs: {key(s) for s in sigs if s["t"] + SEC[s["tf"]] <= settled}
+    gained = [s for s in new if s["t"] + SEC[s["tf"]] <= settled and key(s) not in before(old)]
+    assert before(new) != before(old)                          # eligibility differs from the old code
+    between = [s for s in gained if m * engine.cost_at("xau", s["entry"]) <= risk(s) < m * engine.cost_at("xau", newest)]
+    assert between                                             # ... by stops between the two floors
+
+    assert before(engine.all_signals("xau", at_t)) == before(new)      # new: the future changes nothing
+    assert before(previous(at_t)[0]) != before(old)                    # old: the future changed the past

@@ -37,10 +37,12 @@ def feed(monkeypatch):
         calls = []
 
     f = Feed()
-    for name in ("_candle_cache", "_feed_meta", "_backoff", "_shifts"):
+    monkeypatch.delenv("XAU_SPOT_MODE", raising=False)  # the default: the legacy production path
+    for name in ("_candle_cache", "_feed_meta", "_backoff"):
         monkeypatch.setattr(main, name, {})
     monkeypatch.setattr(main, "_key_locks", {}, raising=False)
     monkeypatch.setattr(main, "_rec_basis", {"b": None, "t": 0.0, "n": 0})
+    monkeypatch.setattr(main, "FROZEN", main.xaufreeze.Store(lambda: None))
     monkeypatch.setattr(main.spotrec, "RECORDER", main.spotrec.Recorder())   # empty: no spot recording
 
     def xaus_chart(tf):

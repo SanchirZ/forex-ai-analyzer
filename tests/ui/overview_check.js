@@ -24,6 +24,11 @@ const A = {
   five_missing: { overall_signal: 'DATA UNAVAILABLE', data_status: 'unavailable', reason: 'Өгөгдөл хуучирсан эсвэл ирээгүй (5m): BUY/SELL гаргахгүй.',
     timeframes: { '5m': { signal: 'UNAVAILABLE', error: 'Data unavailable', data: { status: 'unavailable', reason: 'source timeout (ReadTimeout)', source: 'COMEX→spot' } },
       '15m': { signal: 'SELL', data: { status: 'ok', age_sec: 0, limit_sec: 1800 } }, '1h': { signal: 'WAIT', data: { status: 'ok', age_sec: 0, limit_sec: 4500 } } } },
+  // XAU_SPOT_MODE=on right after a start: 5m joined, 1H still waits for the spot recording
+  warming: { overall_signal: 'WAIT', overall_confirmed: null, overall_state: 'warming_up', data_status: 'ok', reason: 'WAIT: 5m WAIT · 15m WAIT · 1H WAIT',
+    timeframes: { '5m': { signal: 'WAIT', signal_state: 'confirmed', confirmed_signal: 'WAIT', data: { status: 'ok', age_sec: 0 } },
+      '15m': { signal: 'WAIT', signal_state: 'unconfirmed', confirmed_signal: null, data: { status: 'ok', age_sec: 0, source: 'XAUS futures→spot' } },
+      '1h': { signal: 'WAIT', signal_state: 'warming_up', confirmed_signal: null, data: { status: 'ok', age_sec: 0 } } } },
 };
 // name: [user from /auth/me (status, body), /analyze replies in order, expected card]
 const S = {
@@ -43,6 +48,13 @@ const S = {
   five_missing: { me: [200, { user: OWNER }], an: [[200, A.five_missing]], want: { overall: 'DATA UNAVAILABLE', tf: ['UNAVAILABLE', 'SELL', 'WAIT'], locked: false,
     st: ['өгөгдөл ирээгүй', 'шинэ', 'шинэ'], detail: /5m: өгөгдөл ирээгүй \(source timeout \(ReadTimeout\)\)/ } },
   no_login: { me: null, an: [], want: { overall: '--', tf: ['--', '--', '--'], locked: true } },
+  warming_up: { me: [200, { user: OWNER }], an: [[200, A.warming]], want: { overall: 'WAIT', tf: ['WAIT', 'WAIT', 'WAIT'], locked: false,
+    st: ['шинэ', 'шинэ', 'шинэ · бэлтгэж байна'], reason: /Баталгаажуулалт хүлээгдэж байна/, title15: /баталгаажаагүй/ } },
+  // the gold live price: PAXG token ticks only on the legacy path (default); none when /price says feed_mode "on"
+  gold_feed_on: { me: [200, { user: OWNER }], an: [[200, A.wait]], price: { feed_mode: 'on', source: 'Swissquote spot (bid/ask middle)' }, ws: true,
+    want: { overall: 'WAIT', tf: ['WAIT', 'WAIT', 'WAIT'], locked: false, goldWs: false } },
+  gold_feed_default: { me: [200, { user: OWNER }], an: [[200, A.wait]], ws: true,
+    want: { overall: 'WAIT', tf: ['WAIT', 'WAIT', 'WAIT'], locked: false, goldWs: 'market' } },
 };
 (async () => {
   const b = await chromium.launch();
@@ -63,12 +75,16 @@ const S = {
         if (!auth) return j(401, { detail: 'no plan' });
         const r = sc.an[Math.min(an++, sc.an.length - 1)]; return j(r[0], r[1]);
       }
-      if (u.pathname === '/price') return j(200, { symbol: 'XAUUSD', price: 4010, age_sec: 3, stale: false, market_open: true });
+      if (u.pathname === '/price') return j(200, { symbol: 'XAUUSD', price: 4010, age_sec: 3, stale: false, market_open: true, ...(sc.price || {}) });
       if (u.pathname === '/candles') return j(200, { points: pts(300) });
       if (u.pathname === '/signals') return j(200, { events: [], points: [], stats: {}, history: {} });
       return j(200, {});
     });
     if (sc.me) await page.addInitScript(() => localStorage.setItem('fxa_token', 'tok.sig'));
+    if (sc.ws) await page.addInitScript(() => {             // no real sockets: record which ones the page opens
+      window.__ws = [];
+      window.WebSocket = class { constructor(u) { window.__ws.push(u); this.url = u; } send() {} close() { this.closed = true; } };
+    });
     await page.goto('https://app.test/');
     await page.waitForTimeout(2500);
     if (sc.refresh) { await page.click('#refresh-btn'); await page.waitForTimeout(2500); }
@@ -81,6 +97,9 @@ const S = {
       st: ['tf1-st', 'tf5-st', 'tf15-st'].map(i => document.getElementById(i).textContent),
       detail: document.getElementById('tf-detail').textContent,
       mtfLabel: (document.querySelector('#mtf .lbl') || {}).textContent || '',
+      title15: document.getElementById('tf5-st').title,
+      goldWs: typeof WS === 'object' && !!WS.sock && !WS.sock.closed && /paxg/i.test(WS.sock.url || ''),
+      marketOpen: typeof goldMarketOpen === 'function' && goldMarketOpen(),
     }));
     const w = sc.want, fail = [];
     if (got.overall !== w.overall) fail.push('overall');
@@ -93,6 +112,9 @@ const S = {
     if (!w.detail && got.detail) fail.push('detail shown');
     if (w.locked && got.st.some(Boolean)) fail.push('old status left');
     if (got.mtfLabel && !/EMA20\/50/.test(got.mtfLabel)) fail.push('mtf label');
+    if (w.title15 && !w.title15.test(got.title15)) fail.push('15m title');
+    if (w.goldWs === false && got.goldWs) fail.push('gold token feed running');
+    if (w.goldWs === 'market' && got.goldWs !== got.marketOpen) fail.push('gold token feed vs market hours');
     if (errs.length) fail.push('page errors: ' + errs.join(' | '));
     if (fail.length) bad++;
     console.log(JSON.stringify({ name, ok: !fail.length, fail, got }));

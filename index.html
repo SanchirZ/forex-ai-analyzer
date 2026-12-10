@@ -1181,6 +1181,7 @@ function renderOverview(state,data,msg){
     if(data.overall_state==="provisional"&&data.overall_confirmed)
       reason+=` · Урьдчилсан: лаа хаагдаагүй тул өөрчлөгдөж болно (хаагдсан лаагаар: ${data.overall_confirmed})`;
     else if(data.overall_state==="confirmed")reason+=" · Баталгаатай: хаагдсан лаагаар ч мөн адил";
+    else if(data.overall_state==="warming_up")reason+=" · Баталгаажуулалт хүлээгдэж байна: spot эх сурвалж хаагдсан лааг бүрэн хамраагүй";
   }else if(state==="unavailable"){
     overall="DATA UNAVAILABLE";reason=msg||"Анализ ачаалсангүй.";
   }
@@ -1217,9 +1218,12 @@ function renderDataStatus(tfs){
     else if(d.status==="ok"){
       txt=Number.isFinite(d.age_sec)&&d.age_sec>0?`шинэ · ${mins(d.age_sec)}`:"шинэ";
       if(r.signal_state==="provisional")txt+=" · урьдчилсан";
+      else if(r.signal_state==="warming_up")txt+=" · бэлтгэж байна";
     }
     el.textContent=txt;el.className="tf-st"+(bad?" bad":"");
     el.title=d.source?`Эх сурвалж: ${d.source}`+(Number.isFinite(d.candles)?` · ${d.candles} лаа`:""):"";
+    // unconfirmed: closed candles are not guaranteed to stay as they are (e.g. no database to keep them)
+    if(r&&r.signal_state==="unconfirmed")el.title+=(el.title?" · ":"")+"Хаагдсан лааны түүх баталгаажаагүй: өөрчлөгдөж болно";
   }
   $("tf-detail").textContent=notes.length?notes.join(" | ")+". Бусад timeframe-ийн дохио бодит өгөгдлөөр тооцоологдсон.":"";
 }
@@ -2141,10 +2145,10 @@ const WS={sock:null,retry:0,last:0,timer:null,alive:false};
 function wsStart(){
   wsStop();
   const sym=S.symbol;
-  // Gold: no token ticks. The live price is Swissquote spot from /price (polled every 3 s), the same
-  // instrument as the chart's newest candles; PAXG (a token, quoted in USDT on Binance) is no longer
-  // mixed into the price or the forming candle.
-  if(sym==="xau")return;
+  // Gold: the backend's XAU_SPOT_MODE (sent by /price as feed_mode) decides. "on": no token ticks; the
+  // live price is Swissquote spot from /price (polled every 3 s), the same instrument as the chart's
+  // newest candles. Otherwise (default, legacy path): PAXG ticks kept on the XAUS level, as before.
+  if(sym==="xau"&&(S.goldFeed==="on"||!goldMarketOpen()))return;
   // EUR: Kraken EUR/USD best bid/ask (the same market as its candles). BTC: Coinbase trades. Gold: PAXG best bid/ask from Binance (several updates a second),
   // Kraken as the backup feed.
   const feeds={
@@ -2193,6 +2197,11 @@ function wsStart(){
   };
   sock.onerror=()=>{try{sock.close();}catch(_){}};
 }
+function goldFeedFrom(d){                                // the backend's gold path (XAU_SPOT_MODE), sent by /price
+  if(S.symbol!=="xau"||!d||!d.feed_mode||d.feed_mode===S.goldFeed)return;
+  S.goldFeed=d.feed_mode;
+  if(S.goldFeed==="on"){wsStop();WS.raw=NaN;WS.got=false;}   // Swissquote spot only: drop the PAXG ticks
+}
 function wsStop(){
   clearTimeout(WS.timer);
   const s0=WS.sock;WS.sock=null;WS.alive=false;
@@ -2211,6 +2220,7 @@ async function tick(){
     const r=await fetch(api("/price"));
     if(!r.ok)return;
     const d=await r.json();
+    goldFeedFrom(d);
     let p=Number(d.price);
     if(!Number.isFinite(p))return;
     if(S.symbol==="xau"&&Number.isFinite(WS.raw)){
@@ -2296,6 +2306,7 @@ async function loadData(){
     if(!pr.ok){S.priceMeta={error:"HTTP "+pr.status};renderMarket();throw new Error("API response error");}
     const priceData=await pr.json();
     if(sym!==S.symbol)return;
+    goldFeedFrom(priceData);
     if(priceData.symbol&&priceData.symbol!==SYM[sym].name)
       throw new Error(`Backend ${SYM[sym].name}-г дэмжихгүй байна (хуучин хувилбар). Render дээр шинэ commit-оо deploy хийнэ үү`);
     if(cr&&cr.ok){const cd=await cr.json();S.m5=clean(cd.points||[]);}

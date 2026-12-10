@@ -25,6 +25,7 @@ from council import runner as council_runner
 import ratelimit
 import spotrec
 import opportunity
+import xaufreeze
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
     CORSMiddleware,
@@ -79,7 +80,7 @@ def feed_info(symbol, interval, pages=1, now=None):
         out["refresh_error"] = meta["error"]          # the newest refresh failed: older copy served
     return out
 _cache_lock = threading.Lock()
-PRICE_TTL = {"xau": 2, "btc": 2, "eur": 3}
+PRICE_TTL = {"xau": 5, "btc": 2, "eur": 3}
 _key_locks = {}
 
 
@@ -138,33 +139,83 @@ SWISSQUOTE_URL = "https://forex-data-feed.swissquote.com/public-quotes/bboquotes
 _xau_k = {"k": None, "t": 0.0}
 
 
+# ---------------------------------------------------------------- gold feed mode (deployment switch)
+def xau_spot_mode():
+    """Which gold data path serves the site, from the env var XAU_SPOT_MODE (read on every call):
+    off     DEFAULT. The production path as it was before PR #14, unchanged: COMEX futures candles
+            moved to spot by the measured basis (xau_shift) with the PAXG live tail, the xaus.com spot
+            price (Swissquote as fallback) cached 5 s; the Swissquote recorder does not run.
+    shadow  Production stays exactly "off". The Swissquote recorder runs and a background job
+            (shadow_once, every 60 s) computes the new path beside it and stores old vs new prices,
+            closes and signals (MongoDB xau_feed_shadow, 30 days; GET /admin/xau-shadow). Nothing it
+            computes is served, cached for requests or used for a signal, alert or decision.
+    on      The new path: recorded Swissquote spot candles joined to the futures, closed candles
+            frozen across restarts (xaufreeze), quotes checked and aged by their source time.
+    Anything else counts as "off"."""
+    v = (os.getenv("XAU_SPOT_MODE") or "off").strip().lower()
+    return v if v in ("off", "shadow", "on") else "off"
+
+
+def _price_ttl(symbol):
+    if symbol == "xau" and xau_spot_mode() == "on":
+        return 2                                    # the recorder holds a fresh quote: no fetch per request
+    return PRICE_TTL[symbol]
+
+
+def spot_gold_legacy():
+    """Spot XAUUSD per troy ounce: xaus.com spot, else the Swissquote bid/ask middle (the production
+    price before PR #14, kept unchanged for XAU_SPOT_MODE off/shadow)."""
+    try:
+        r = requests.get(PRICE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
+        r.raise_for_status()
+        v = float(r.json().get("spot_usd_oz") or 0)
+        if v > 0:
+            return v
+    except (requests.RequestException, ValueError, TypeError) as exc:
+        print("xaus spot failed:", type(exc).__name__, exc)
+    r = requests.get(SWISSQUOTE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
+    r.raise_for_status()
+    p = r.json()[0]["spreadProfilePrices"][0]
+    return (float(p["bid"]) + float(p["ask"])) / 2
+
+
 def spot_quote():
-    """Spot XAUUSD now: {price (bid/ask middle), bid, ask, spread, source, as_of}.
-    1. the spot recorder's newest Swissquote quote (at most 15 s old), 2. a fresh Swissquote quote,
-    3. xaus.com spot (no bid/ask; measured 1-3 minutes behind Swissquote in fast moves, so last)."""
+    """Spot XAUUSD now (new path): {price (bid/ask middle), bid, ask, spread, source, as_of, received}.
+    as_of is the SOURCE quote time (Swissquote's own timestamp), received when this server got it.
+    1. the spot recorder's newest quote, if its source time is at most 15 s old;
+    2. a fresh Swissquote quote, if its timestamp passes spotrec.check_quote_time (present, at most
+       QUOTE_MAX_AGE s old, at most QUOTE_MAX_AHEAD s in the future);
+    3. xaus.com spot (no bid/ask, no quote time: as_of None; measured 1-3 minutes behind Swissquote in
+       fast moves, so last)."""
     q = spotrec.RECORDER.quote(max_age=15)
     if q:
         return {"price": q["mid"], "bid": q["bid"], "ask": q["ask"], "spread": q["spread"],
-                "source": "Swissquote spot (bid/ask middle)", "as_of": time.time() - q["age_sec"]}
+                "source": "Swissquote spot (bid/ask middle)", "as_of": q["quote_time"], "received": q["received"]}
     try:
         bid, ask, qt = spotrec.fetch_quote()
-        spotrec.RECORDER.add(time.time(), bid, ask, qt)
+        received = time.time()
+        bad = spotrec.check_quote_time(qt, received)
+        if bad:
+            raise ValueError(f"Swissquote quote time {bad}")
+        spotrec.RECORDER.add(qt, bid, ask, received=received)
         return {"price": (bid + ask) / 2, "bid": bid, "ask": ask, "spread": ask - bid,
-                "source": "Swissquote spot (bid/ask middle)", "as_of": time.time()}
+                "source": "Swissquote spot (bid/ask middle)", "as_of": qt, "received": received}
     except Exception as exc:                          # noqa: BLE001
-        print("Swissquote spot failed:", type(exc).__name__)
+        print("Swissquote spot failed:", type(exc).__name__, exc)
     r = requests.get(PRICE_URL, headers=XAUS_HEADER_SETS[0], timeout=6)
     r.raise_for_status()
     v = float(r.json().get("spot_usd_oz") or 0)
     if v <= 0:
         raise ValueError("no spot gold price")
     return {"price": v, "bid": None, "ask": None, "spread": None, "source": "xaus.com spot (no bid/ask)",
-            "as_of": time.time()}
+            "as_of": None, "received": time.time()}
 
 
 def spot_gold():
-    """Spot XAUUSD per troy ounce (see spot_quote)."""
-    return spot_quote()["price"]
+    """Spot XAUUSD per troy ounce: the new path's quote when XAU_SPOT_MODE=on, else the legacy price."""
+    if xau_spot_mode() == "on":
+        return spot_quote()["price"]
+    return spot_gold_legacy()
 
 
 def xau_basis():
@@ -301,7 +352,7 @@ def _live_tail(pts, interval):
     by_t = {c["t"]: c for c in tail}
     same = by_t.get(last["t"])
     if same:                                            # the futures candle still forming: finish it live
-        last.update(h=max(last["h"], same["h"]), l=min(last["l"], same["l"]), c=same["c"], src="fut+paxg", final=False)
+        last.update(h=max(last["h"], same["h"]), l=min(last["l"], same["l"]), c=same["c"], src="fut+paxg", final=False, kept=False)
     for c in tail:
         if c["t"] <= last["t"] or c["t"] > time.time():
             continue
@@ -310,16 +361,57 @@ def _live_tail(pts, interval):
         while t < c["t"] and c["t"] - t <= 30 * sec:
             if history.in_session(t, sec, 18):
                 out.append({"t": t, "o": prev["c"], "h": prev["c"], "l": prev["c"], "c": prev["c"], "v": 0.0,
-                            "src": "fill", "final": False})   # no PAXG trade in this slot: a copy of the last price
+                            "src": "fill", "final": False, "kept": False})   # no PAXG trade in this slot: a copy of the last price
             t += sec
-        out.append(dict(c, src="paxg", final=False))
+        out.append(dict(c, src="paxg", final=False, kept=False))
     return out
 
 
 def get_xau_candles(interval, pages=1):
-    """Gold at the spot price: COMEX futures candles (liquid, smooth, like TradingView) moved by
-    spot - future of their own hour (xau_shift); if those are unavailable, PAXG candles scaled to
-    spot. Daily candles: PAXG at spot (a year of futures spans six contract rolls)."""
+    """Gold candles from the path XAU_SPOT_MODE selects: "on" the new spot path (xau_candles_spot),
+    otherwise the legacy production path (xau_candles_legacy). Every candle carries
+        src    "fut" futures moved to spot, "spot" recorded Swissquote spot, "paxg" PAXG at spot,
+               "fut+paxg" the newest futures candle finished with PAXG, "fill" a flat copy (no trade)
+        final  False while its source can still revise it (forming, the delayed futures' newest
+               candle, the PAXG tail)
+        kept   True only if its value is frozen in MongoDB and survives a restart (xaufreeze)."""
+    if xau_spot_mode() == "on":
+        return xau_candles_spot(interval, pages)
+    return xau_candles_legacy(interval, pages)
+
+
+def xau_candles_legacy(interval, pages=1):
+    """The production path before PR #14, prices unchanged: COMEX futures candles (liquid, smooth,
+    like TradingView) moved by spot - future of their own hour (xau_shift), with the PAXG live tail;
+    if those are unavailable, PAXG candles scaled to spot. Daily candles: PAXG at spot (a year of
+    futures spans six contract rolls). The shift is measured again every 10 minutes and applied to
+    every candle, so no candle here is kept (closed history can move)."""
+    if interval == "1d":
+        _note_source("PAXG→spot")
+        return get_paxg_spot_candles("1d", max(2, pages))
+    try:
+        pts = xaus_chart(interval)
+        b = xau_futures_basis()
+        if b is None:
+            raise ValueError("no spot/futures basis yet")
+        moved = []
+        newest = pts[-1]["t"] if pts else None
+        for p in pts:
+            s = xau_shift(p["t"], b)
+            moved.append({"t": p["t"], "o": p["o"] + s, "h": p["h"] + s, "l": p["l"] + s, "c": p["c"] + s, "v": p["v"],
+                          "src": "fut", "final": p["t"] != newest, "kept": False})
+        return _live_tail(moved, interval)
+    except Exception as exc:
+        print(f"xau {interval}: futures feed failed ({type(exc).__name__}: {exc}), using PAXG")
+        _note_source(f"PAXG→spot (XAUS futures failed: {type(exc).__name__})")
+        return get_paxg_spot_candles(interval, pages)
+
+
+def xau_candles_spot(interval, pages=1):
+    """The new path (XAU_SPOT_MODE=on; also computed by the shadow job): COMEX futures moved to spot by
+    the basis measured from recorded spot (else xau_futures_basis), the newest candles from the
+    Swissquote recorder once its coverage reaches the futures (_spot_join; the PAXG tail until then),
+    and every final candle frozen at its first value (_freeze_closed). Falls back to PAXG at spot."""
     if interval == "1d":
         _note_source("PAXG→spot")
         return get_paxg_spot_candles("1d", max(2, pages))
@@ -330,17 +422,21 @@ def get_xau_candles(interval, pages=1):
             b = xau_futures_basis()
         if b is None:
             raise ValueError("no spot/futures basis yet")
-        moved = []
+        now = time.time()
         newest = pts[-1]["t"] if pts else None          # the futures feed's newest candle: still forming there
+        fut, shifts, moved = {}, {}, []
         for p in pts:
-            s = _frozen_shift(interval, p["t"], b, closed=p["t"] + engine.TF_SEC[interval] <= time.time())
+            s = xau_shift(p["t"], b)
+            fut[p["t"]], shifts[p["t"]] = p, s
             moved.append({"t": p["t"], "o": p["o"] + s, "h": p["h"] + s, "l": p["l"] + s, "c": p["c"] + s, "v": p["v"],
                           "src": "fut", "final": p["t"] != newest})
-        joined = _spot_join(moved, interval)
+        joined = _spot_join(moved, interval, now)
         if joined is not None:
             _note_source("XAUS futures→spot + Swissquote spot (live)")
-            return joined
-        return _live_tail(moved, interval)
+            series = joined
+        else:
+            series = _live_tail(moved, interval)
+        return _freeze_closed(interval, series, fut, shifts)
     except Exception as exc:
         print(f"xau {interval}: futures feed failed ({type(exc).__name__}: {exc}), using PAXG")
         _note_source(f"PAXG→spot (XAUS futures failed: {type(exc).__name__})")
@@ -350,26 +446,44 @@ def get_xau_candles(interval, pages=1):
 # ---------------------------------------------------------------- no repainted history
 # Every 10 minutes xau_basis_curve() is measured again; applying the new curve to old candles moved the
 # whole chart by up to $12 (live audit: all 299 5m candles changed 3 times in 30 minutes) and flipped
-# signals computed on candles that had already closed. A closed futures candle keeps the shift it got
-# the first time it was served (until a restart).
-_shift_lock = threading.Lock()
-_shifts = {}                     # (interval, candle open time) -> shift in USD
+# signals computed on candles that had already closed. On the new path a final candle keeps the value it
+# was first served with, also across restarts (xaufreeze: MongoDB, else memory only and marked so).
+FROZEN = xaufreeze.Store(lambda: _log_coll("xau_frozen"), clock=lambda: time.time())
 
 
-def _frozen_shift(interval, t, live, closed=True):
-    key = (interval, int(t))
-    with _shift_lock:
-        if key in _shifts:
-            return _shifts[key]
-    s = xau_shift(t, live)
-    if closed:
-        with _shift_lock:
-            _shifts[key] = s
-            if len(_shifts) > 20000:                 # keep the newest ~6 days of every timeframe
-                cut = time.time() - 6 * 86400
-                for k in [k for k in _shifts if k[1] < cut]:
-                    del _shifts[k]
-    return s
+def _freeze_closed(interval, series, fut, shifts):
+    """Give every candle that was ever served as final its first value back: a futures candle its
+    first shift, a spot candle its first OHLC (a frozen spot candle stays spot when the recorder no
+    longer has it: after a restart the last closed spot candles would otherwise turn into the PAXG
+    tail). New final candles are frozen now. Sets `kept` (True: frozen in MongoDB)."""
+    offers = []
+    for c in series:
+        if c.get("final") is False:
+            continue
+        if c.get("src") == "spot":
+            offers.append((c["t"], {"kind": "spot", "o": c["o"], "h": c["h"], "l": c["l"], "c": c["c"]}))
+        elif c["t"] in shifts and shifts[c["t"]] is not None:
+            offers.append((c["t"], {"kind": "shift", "shift": shifts[c["t"]]}))
+    stored = FROZEN.freeze_many(interval, offers) if offers else {}
+    out = []
+    for c in series:
+        c = dict(c)
+        rec = stored.get(c["t"])
+        if rec is None:
+            rec = FROZEN.get(interval, c["t"])          # served as final before (e.g. before a restart, when
+        if rec is None:                                 # it was recorded spot and is the PAXG tail now)
+            c["kept"] = False
+        elif rec["kind"] == "spot":
+            c.update(o=rec["o"], h=rec["h"], l=rec["l"], c=rec["c"], v=0.0, src="spot", final=True,
+                     kept=rec["persisted"])
+        elif c["t"] in fut:
+            f, s = fut[c["t"]], rec["shift"]
+            c = {"t": c["t"], "o": f["o"] + s, "h": f["h"] + s, "l": f["l"] + s, "c": f["c"] + s, "v": f["v"],
+                 "src": "fut", "final": True, "kept": rec["persisted"]}
+        else:
+            c["kept"] = False
+        out.append(c)
+    return out
 
 
 _rec_basis = {"b": None, "t": 0.0, "n": 0}
@@ -397,8 +511,11 @@ def _recorded_basis(interval, fut):
 def _spot_join(moved, interval, now=None):
     """The newest candles from the recorded Swissquote spot minutes, when the recorder's unbroken
     coverage reaches back to the newest futures candle (no hole between the two). The futures part
-    keeps its candles; from the first whole recorded candle on, every candle is real spot, and a
-    closed spot candle is never replaced by futures later. None while the recorder is warming up."""
+    keeps its candles; from the first WHOLE recorded candle on, every candle is real spot. That first
+    candle starts at the first timeframe boundary inside the coverage, so after a start at an arbitrary
+    time the join comes per timeframe: once the delayed futures (~11 min) reach that boundary (a 1h
+    chart needs up to ~71 minutes, a 4h chart up to ~4 h 11 min). None until then: warming up.
+    A spot candle is final once no quote for it can still arrive (spotrec.Recorder.settled_until)."""
     if not moved:
         return None
     sec = engine.TF_SEC[interval]
@@ -409,7 +526,8 @@ def _spot_join(moved, interval, now=None):
     if start > moved[-1]["t"]:
         return None                                 # the recording does not reach the futures yet
     now = time.time() if now is None else now
-    spot = [dict(c, final=c["t"] + sec <= now) for c in spotrec.RECORDER.candles(sec, start) if c["t"] >= start]
+    settled = spotrec.RECORDER.settled_until(now)
+    spot = [dict(c, final=c["t"] + sec <= settled) for c in spotrec.RECORDER.candles(sec, start) if c["t"] >= start]
     if not spot:
         return None
     return [p for p in moved if p["t"] < start] + spot
@@ -425,8 +543,11 @@ def get_paxg_spot_candles(interval, pages=1):
     if sec != base_sec:
         base = aggregate(base, sec)
     k = xau_basis()
-    return [{"t": p["t"], "o": p["o"] * k, "h": p["h"] * k, "l": p["l"] * k, "c": p["c"] * k, "v": p["v"]}
-            for p in base]
+    now = time.time()
+    # a forming PAXG candle is not final; none is kept: the spot/PAXG ratio k is measured again every
+    # minute and rescales the whole history
+    return [{"t": p["t"], "o": p["o"] * k, "h": p["h"] * k, "l": p["l"] * k, "c": p["c"] * k, "v": p["v"],
+             "src": "paxg", "final": p["t"] + sec <= now, "kept": False} for p in base]
 
 
 def get_btc_candles(interval, pages=1):
@@ -573,7 +694,7 @@ def get_price(symbol="xau"):
     now = time.time()
     with _cache_lock:
         hit = _price_cache.get(symbol)
-        if hit and (now - hit[0] < PRICE_TTL[symbol] or now < _backoff.get(symbol, 0)):
+        if hit and (now - hit[0] < _price_ttl(symbol) or now < _backoff.get(symbol, 0)):
             return dict(hit[1])
     lock = _key_lock(("price", symbol))
     if not lock.acquire(blocking=hit is None, timeout=10 if hit is None else -1):
@@ -614,10 +735,14 @@ def _fetch_price(symbol):
         data = response.json()
         return {"price": float(data["price"]), "price_as_of": data.get("time")}
 
+    if xau_spot_mode() != "on":                     # the production price before PR #14, unchanged
+        return {"price": round(spot_gold_legacy(), 2), "price_as_of": datetime.now(timezone.utc).isoformat()}
     q = spot_quote()
+    t = q["as_of"] if q["as_of"] is not None else q["received"]
     return {"price": round(q["price"], 2), "bid": q["bid"], "ask": q["ask"],
             "spread": None if q["spread"] is None else round(q["spread"], 2), "feed": q["source"],
-            "price_as_of": datetime.fromtimestamp(q["as_of"], timezone.utc).isoformat()}
+            "price_as_of": datetime.fromtimestamp(t, timezone.utc).isoformat(),
+            "quote_time": q["as_of"], "received": q["received"]}
 
 
 def ema(values, period):
@@ -749,13 +874,29 @@ def _rule(closes):
     return sig, why, {"RSI": r, "EMA20": e20, "EMA50": e50, "MACD": m, "MACD_signal": sg}
 
 
+SETTLE_SEC = spotrec.QUOTE_MAX_AGE   # a candle closed this long ago is no longer "just closed"
+
+
 def analyze_timeframe(interval, points=None, symbol="xau", now=None):
     """The rule on two readings of the same candles:
     signal            on all candles, the forming one included (what the site has always shown; it can
-                      change until the candle closes: "provisional")
-    confirmed_signal  on closed candles that their source no longer revises (gold: not the delayed
-                      futures' newest candle, not the PAXG tail used while the spot recorder warms up)
-    signal_state      "confirmed" when the two agree, else "provisional"."""
+                      change until the candle closes)
+    closed_signal     on the closed candles that their source no longer revises (`final`); the prefix
+                      stops at the first candle that is not final (gold: the delayed futures' newest
+                      candle, the PAXG tail, a forming PAXG candle)
+    confirmed_signal  closed_signal, but only when it can be trusted as confirmed, else None:
+                      - history stable: every closed candle is `kept` (gold: frozen in MongoDB, so a
+                        restart or a re-measured basis cannot change it; candles without the flag, BTC
+                        and EUR from their exchanges, are stable);
+                      - source coverage complete: no candle that closed more than SETTLE_SEC ago is
+                        still waiting for its source (gold: the recorder has not reached the futures
+                        for this timeframe yet);
+                      - at least MIN_ANALYZE_CANDLES - 1 closed candles.
+    signal_state      "confirmed" / "provisional" (confirmed_signal equals / differs from signal),
+                      "warming_up" (only the source coverage is missing: comes by itself),
+                      "unconfirmed" (history not guaranteed stable, e.g. no MongoDB, the legacy feed
+                      or the PAXG fallback; or too few closed candles).
+    confirmation      {history_stable, coverage_complete, reasons} behind the state."""
     if points is None:
         points = get_candles(interval, symbol)
     points = _clean_points(points)                 # non-numbers / non-finite prices are dropped
@@ -767,16 +908,31 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
 
     signal, why, ind = _rule(closes)
     adx_now = engine.adx(points)[-1]               # trend strength: shown, not part of this rule
-    closed = []                                     # closed in time and final at the source (gold: not the
-    for p in points:                                # delayed futures' newest candle nor the PAXG tail)
+    closed = []
+    for p in points:
         if int(p["t"]) + sec > now or p.get("final") is False:
             break
-        closed.append(float(p["c"]))
+        closed.append(p)
+    late = [p for p in points[len(closed):] if int(p["t"]) + sec + SETTLE_SEC <= now]
+    stable = all(p.get("kept", True) for p in closed)
+    reasons = []
+    if len(closed) < MIN_ANALYZE_CANDLES - 1:
+        reasons.append("too_few_closed_candles")
+    if late:
+        reasons.append("source_coverage_incomplete")
+    if not stable:
+        reasons.append("history_not_persisted")
     if len(closed) >= MIN_ANALYZE_CANDLES - 1:
-        confirmed, why_c, _ = _rule(closed)
-        confirmed_at = int(points[len(closed) - 1]["t"]) + sec
+        closed_signal, _, _ = _rule([float(p["c"]) for p in closed])
+        closed_at = int(closed[-1]["t"]) + sec
     else:
-        confirmed, why_c, confirmed_at = None, [], None
+        closed_signal, closed_at = None, None
+    if not reasons:
+        confirmed = closed_signal
+        state = "confirmed" if confirmed == signal else "provisional"
+    else:
+        confirmed = None
+        state = "warming_up" if reasons == ["source_coverage_incomplete"] else "unconfirmed"
     sources = sorted({p.get("src") for p in points[-12:] if p.get("src")})
 
     return {
@@ -784,8 +940,11 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
         "price": round(closes[-1], dp),
         "signal": signal,
         "confirmed_signal": confirmed,
-        "signal_state": "confirmed" if confirmed == signal else "provisional",
-        "confirmed_at": confirmed_at,
+        "closed_signal": closed_signal,
+        "signal_state": state,
+        "confirmed_at": closed_at if confirmed is not None else None,
+        "closed_at": closed_at,
+        "confirmation": {"history_stable": stable, "coverage_complete": not late, "reasons": reasons},
         "wait_reason": why,
         "data": {"status": "ok", "last_candle": int(points[-1]["t"]), "age_sec": age,
                  "limit_sec": sec + FEED_SLACK.get(symbol, 300), "candles": len(points),
@@ -914,8 +1073,13 @@ def price(symbol: str = "xau"):
     symbol = check_symbol(symbol)
     try:
         data = get_price(symbol)
-        age = max(0, int(time.time() - data.get("fetched", time.time())))
-        return {
+        now = time.time()
+        fetched_age = max(0, int(now - data.get("fetched", now)))
+        # age: from the source's own quote time when there is one (gold, XAU_SPOT_MODE=on: Swissquote's
+        # timestamp), else from when this server fetched the price
+        src_t = data.get("quote_time")
+        age = max(0, int(now - src_t)) if src_t else fetched_age
+        out = {
             "symbol": SYMBOLS[symbol]["name"],
             "price": data["price"],
             "currency": "USD",
@@ -923,9 +1087,16 @@ def price(symbol: str = "xau"):
             "bid": data.get("bid"), "ask": data.get("ask"), "spread": data.get("spread"),
             "price_as_of": data["price_as_of"],
             "age_sec": age,                             # > a minute: the source is down, this is the last price
+            "age_basis": "source quote time" if src_t else "server fetch time",
             "stale": age > 60,
             "market_open": not market_closed(symbol),
         }
+        if symbol == "xau":
+            out["feed_mode"] = xau_spot_mode()
+            if "received" in data:
+                out["received_at"] = datetime.fromtimestamp(data["received"], timezone.utc).isoformat()
+                out["fetched_age_sec"] = fetched_age
+        return out
     except (requests.RequestException, ValueError, KeyError, TypeError):
         raise HTTPException(status_code=502, detail="Price unavailable")
 
@@ -1054,13 +1225,21 @@ def analyze_core(symbol):
     overall_confirmed = combine(confirmed) if overall in ("BUY", "SELL", "WAIT") and None not in confirmed else None
     if closed:
         overall_confirmed = "WAIT" if overall_confirmed else None
+    states = [results[tf].get("signal_state") for tf in ANALYZE_TFS]
+    if overall_confirmed is not None:
+        overall_state = "confirmed" if overall_confirmed == overall else "provisional"
+    elif "unconfirmed" in states:
+        overall_state = "unconfirmed"
+    elif "warming_up" in states:
+        overall_state = "warming_up"
+    else:
+        overall_state = None                       # a timeframe has no data
 
     return {
         "symbol": SYMBOLS[symbol]["name"],
         "overall_signal": overall,
         "overall_confirmed": overall_confirmed,
-        "overall_state": None if overall_confirmed is None else
-                         ("confirmed" if overall_confirmed == overall else "provisional"),
+        "overall_state": overall_state,
         "data_status": data_status,
         "timeframes": results,
         "reason": reason,
@@ -1772,7 +1951,7 @@ def _clean_points(points):
             except (TypeError, ValueError):
                 v = 0.0
             c["v"] = v if math.isfinite(v) and v > 0 else 0.0   # volume: for the volume profile
-            for k in ("src", "final"):                      # gold: source tag and "no longer revised"
+            for k in ("src", "final", "kept"):              # gold: source tag, "no longer revised", "frozen"
                 if hasattr(p, "get") and p.get(k) is not None:
                     c[k] = p[k]
             out.append(c)
@@ -1934,10 +2113,153 @@ def admin_missed_moves(request: Request, limit: int = 100):
             "definition": "5m moves >= 2 x ATR(14, 1H) within 8 h; early = overall signal the move's way before half of it"}
 
 
+# ---------------------------------------------------------------- XAU_SPOT_MODE=shadow: old vs new, recorded only
+SHADOW_DAYS = 30
+_shadow_mem = []                    # newest comparisons when MongoDB is not configured
+
+
+def _closes_compare(old_pts, new_pts, sec, now, n=12):
+    """Closes of the same closed candles in both series (the newest n): mean and max absolute gap."""
+    old = {int(p["t"]): float(p["c"]) for p in old_pts if int(p["t"]) + sec <= now}
+    new = {int(p["t"]): float(p["c"]) for p in new_pts if int(p["t"]) + sec <= now}
+    both = sorted(set(old) & set(new))[-n:]
+    if not both:
+        return None
+    gaps = [abs(new[t] - old[t]) for t in both]
+    return {"candles": len(both), "mean_abs": round(sum(gaps) / len(gaps), 3), "max_abs": round(max(gaps), 3)}
+
+
+def shadow_once(now=None):
+    """One old-vs-new comparison of the gold feed. "old" is exactly what production serves (the
+    cached /price and get_candles, the legacy path while XAU_SPOT_MODE is off/shadow); "new" is
+    computed here only (spot_quote, xau_candles_spot): it is never put in the request caches
+    (_price_cache, _candle_cache, _feed_meta) and never reaches /price, /candles, /analyze, alerts or
+    the decision log. Stored in MongoDB xau_feed_shadow (SHADOW_DAYS days), else in memory."""
+    now = time.time() if now is None else now
+    if market_closed("xau", now):
+        return None
+    doc = {"t": int(now), "mode": xau_spot_mode(), "tf": {}}
+    price = {}
+    try:
+        price["old"] = round(float(get_price("xau")["price"]), 2)
+    except Exception as exc:                          # noqa: BLE001
+        price["old_error"] = type(exc).__name__
+    try:
+        q = spot_quote()
+        price["new"] = round(q["price"], 2)
+        price["new_source"] = q["source"]
+        price["new_age_sec"] = round(now - (q["as_of"] if q["as_of"] is not None else q["received"]), 1)
+    except Exception as exc:                          # noqa: BLE001
+        price["new_error"] = type(exc).__name__
+    if "old" in price and "new" in price:
+        price["diff"] = round(price["new"] - price["old"], 2)
+    doc["price"] = price
+    old_sig, new_sig = [], []
+    for tf in ANALYZE_TFS:
+        sec = engine.TF_SEC[tf]
+        row, old_pts, new_pts = {}, None, None
+        try:
+            old_pts = get_candles(tf, "xau")           # production: the same call a request makes
+            r = analyze_timeframe(tf, old_pts, "xau", now=now)
+            row["old"] = {"close": r["price"], "signal": r["signal"], "last_t": r["data"]["last_candle"]}
+            old_sig.append(r["signal"])
+        except Exception as exc:                      # noqa: BLE001
+            row["old"] = {"error": type(exc).__name__}
+            old_sig.append("UNAVAILABLE")
+        try:
+            new_pts = xau_candles_spot(tf)             # computed here only, never cached or served
+            r = analyze_timeframe(tf, new_pts, "xau", now=now)
+            row["new"] = {"close": r["price"], "signal": r["signal"], "closed_signal": r["closed_signal"],
+                          "confirmed_signal": r["confirmed_signal"], "state": r["signal_state"],
+                          "reasons": r["confirmation"]["reasons"], "last_t": r["data"]["last_candle"],
+                          "sources": r["data"]["recent_candle_sources"]}
+            new_sig.append(r["signal"])
+        except Exception as exc:                      # noqa: BLE001
+            row["new"] = {"error": type(exc).__name__}
+            new_sig.append("UNAVAILABLE")
+        if old_pts and new_pts:
+            row["closed_closes"] = _closes_compare(_clean_points(old_pts), _clean_points(new_pts), sec, now)
+        row["same_signal"] = old_sig[-1] == new_sig[-1]
+        doc["tf"][tf] = row
+    doc["overall"] = {"old": "DATA UNAVAILABLE" if "UNAVAILABLE" in old_sig else combine(old_sig),
+                      "new": "DATA UNAVAILABLE" if "UNAVAILABLE" in new_sig else combine(new_sig)}
+    _shadow_store(doc)
+    return doc
+
+
+def _shadow_store(doc):
+    _shadow_mem.append(doc)
+    del _shadow_mem[:-500]
+    coll = _log_coll("xau_feed_shadow")
+    if coll is None:
+        return
+    opportunity._ensure_ttl(coll)                      # TTL index on expire_at
+    exp = doc["t"] + SHADOW_DAYS * 86400
+    try:
+        coll.insert_one(dict(doc, _id=f"xau_{doc['t']}", expire_at=datetime.fromtimestamp(exp, timezone.utc)))
+    except Exception as exc:                          # noqa: BLE001 - the comparison must never break anything
+        print("xau shadow write failed:", type(exc).__name__)
+
+
+def _start_xau_shadow():
+    def loop():
+        while True:
+            time.sleep(60)
+            try:
+                shadow_once()
+            except Exception as exc:                    # noqa: BLE001
+                print("xau shadow:", type(exc).__name__)
+
+    threading.Thread(target=loop, name="xau-shadow", daemon=True).start()
+
+
+@app.get("/admin/xau-shadow")
+def admin_xau_shadow(request: Request, limit: int = 200):
+    """The newest old-vs-new gold feed comparisons (XAU_SPOT_MODE=shadow) and a summary: price gap,
+    closed-candle close gap and how often the two paths give the same signal, per timeframe."""
+    require_admin(request)
+    limit = max(1, min(int(limit), 2000))
+    coll = _log_coll("xau_feed_shadow")
+    docs = None
+    if coll is not None:
+        try:
+            docs = list(coll.find({}).sort("t", -1).limit(limit))
+        except Exception as exc:                        # noqa: BLE001
+            print("xau shadow read failed:", type(exc).__name__)
+    if docs is None:
+        docs = sorted(_shadow_mem, key=lambda d: -d["t"])[:limit]
+    for d in docs:
+        d.pop("expire_at", None)
+    gaps = [abs(d["price"]["diff"]) for d in docs if "diff" in (d.get("price") or {})]
+    summary = {"comparisons": len(docs), "mode": xau_spot_mode(),
+               "price_gap_mean_abs": round(sum(gaps) / len(gaps), 3) if gaps else None,
+               "price_gap_max_abs": round(max(gaps), 3) if gaps else None,
+               "overall_same": sum(1 for d in docs if d.get("overall", {}).get("old") == d.get("overall", {}).get("new")),
+               "tf": {}}
+    for tf in ANALYZE_TFS:
+        rows = [d["tf"][tf] for d in docs if tf in d.get("tf", {})]
+        cc = [r["closed_closes"]["mean_abs"] for r in rows if r.get("closed_closes")]
+        summary["tf"][tf] = {"same_signal": sum(1 for r in rows if r.get("same_signal")), "rows": len(rows),
+                             "closed_close_gap_mean_abs": round(sum(cc) / len(cc), 3) if cc else None}
+    return {"summary": summary, "comparisons": docs}
+
+
+def _start_gold_feed():
+    """Background work for the gold feed by XAU_SPOT_MODE: off (default) nothing (the legacy path needs
+    no recorder); shadow the recorder and the comparison job; on the recorder."""
+    mode = xau_spot_mode()
+    print(f"gold feed: XAU_SPOT_MODE={mode}")
+    if mode in ("shadow", "on"):
+        spotrec.RECORDER.closed = lambda now: market_closed("xau", now)
+        spotrec.RECORDER.start()
+    if mode == "shadow":
+        _start_xau_shadow()
+    return mode
+
+
 @app.on_event("startup")
 def _start_push():
-    spotrec.RECORDER.closed = lambda now: market_closed("xau", now)
-    spotrec.RECORDER.start()
+    _start_gold_feed()
     _start_decision_log()
     push.start(signals_for_push)
     warroom.configure(market_signals=market_signals, get_price=get_price, get_news=get_news,

@@ -42,12 +42,13 @@ def log_entry(now, result):
         d = r.get("data") or {}
         ind = r.get("indicators") or {}
         tfs[tf] = {"signal": r.get("signal"), "confirmed": r.get("confirmed_signal"),
+                   "closed": r.get("closed_signal"), "state": r.get("signal_state"),
                    "rsi": ind.get("RSI"), "ema_up": None if "EMA20" not in ind else ind["EMA20"] > ind["EMA50"],
                    "macd_up": None if "MACD" not in ind else ind["MACD"] > ind["MACD_signal"],
                    "status": d.get("status"), "age": d.get("age_sec"), "source": d.get("source"),
                    "why": r.get("wait_reason")}
     return {"t": int(now), "overall": result.get("overall_signal"), "data_status": result.get("data_status"),
-            "tf": tfs}
+            "overall_state": result.get("overall_state"), "tf": tfs}
 
 
 _ttl_done = set()
