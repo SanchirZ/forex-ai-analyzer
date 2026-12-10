@@ -1,4 +1,5 @@
-// Volume Profile on the chart, in a real browser (1440px desktop and iPhone 13) against a fake backend.
+// Volume Profile on the chart, in a real browser (1440px desktop and iPhone 13: Нүүр, then the График tab)
+// against a fake backend.
 //  VP  histogram of the VISIBLE candles' volume (candle-volume estimate, never Level 2)
 //  PD  the server's previous-day POC / VAH / VAL, shown only when that previous session is complete
 //      and its volume usable; otherwise hidden and labelled "PD: UNAVAILABLE"
@@ -49,7 +50,19 @@ async function open(b, dev, o = {}) {
   await page.addInitScript(o => { if (!o.anon) localStorage.setItem('fxa_token', 'tok.sig'); if (o.prefs && !localStorage.getItem('fxa_prefs')) localStorage.setItem('fxa_prefs', JSON.stringify(o.prefs)); }, o);
   await page.goto('https://app.test/');
   await page.waitForTimeout(2200);
+  if (dev === 'iphone') await toChart(page);
   return { ctx, page, errs };
+}
+// the phone opens on Нүүр (design 6); the chart and its toolbar (VP, BUY/SELL) are on the График tab:
+// get there the way a person does, by tapping the tab, and fail if the page did not open on Нүүр
+// After a reload the URL keeps #chart, so the page correctly reopens on the chart (reload = true).
+async function toChart(page, reload = false) {
+  const [v, hash] = await page.evaluate(() => [document.body.dataset.view, location.hash]);
+  if (reload && v === 'chart' && hash === '#chart') return;
+  if (v !== 'home') throw new Error('phone did not open on Нүүр: ' + v + ' ' + hash);
+  await page.click('#tabs button[data-view="chart"]'); await page.waitForTimeout(400);
+  const now = await page.evaluate(() => document.body.dataset.view);
+  if (now !== 'chart') throw new Error('График tab did not open the chart: ' + now);
 }
 const ON = { prefs: { vp: true } };                         // a user who has turned VP on
 const state = page => page.evaluate(() => ({ pressed: $('vp-toggle').getAttribute('aria-pressed'), show: S.smcShow.vp, pref: PREFS.vp,
@@ -234,10 +247,10 @@ const CHECKS = {
     const f = [], errs = [];
     // off survives a reload: no histogram, no VP / PD text
     { const { ctx, page, errs: e } = await open(b, 'iphone', ON); errs.push(...e);
-      await tap(page, '#vp-toggle'); await page.reload(); await page.waitForTimeout(2200);
+      await tap(page, '#vp-toggle'); await page.reload(); await page.waitForTimeout(2200); await toChart(page, true);
       const s = await state(page), p = await probe(page);
       if (s.pressed !== 'false' || s.status !== 'off' || p.rects.length || vpText(p.texts).length) f.push('off after reload ' + JSON.stringify([s, p.rects.length, vpText(p.texts)]));
-      await tap(page, '#vp-toggle'); await page.reload(); await page.waitForTimeout(2200);
+      await tap(page, '#vp-toggle'); await page.reload(); await page.waitForTimeout(2200); await toChart(page, true);
       const s2 = await state(page), p2 = await probe(page);
       if (s2.pressed !== 'true' || s2.status !== 'ok' || !p2.rects.length) f.push('on after reload ' + JSON.stringify(s2));
       await ctx.close(); }
