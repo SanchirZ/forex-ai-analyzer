@@ -127,6 +127,30 @@ def test_closed_candles_keep_their_shift_when_the_curve_changes(gold):
     assert old and all(abs(p["c"] - old[p["t"]]) < 1e-9 for p in again if p["t"] in old)
 
 
+def test_warm_up_candles_are_not_final_and_stay_out_of_the_confirmed_reading(gold):
+    # live audit after the fix (2026-12-10): right after a restart the newest closed 15m/1h candle was
+    # still the delayed futures one (or the PAXG tail) and changed for ~11 minutes. Such candles are
+    # marked not final, and the confirmed reading stops before them.
+    record(gold.rec, 3)                                         # warming up: PAXG tail path
+    pts = main.get_xau_candles("5m")
+    fut = [p for p in pts if p.get("src") == "fut"]
+    assert all(p["final"] for p in fut[:-1])
+    newest_fut_t = max(p["t"] for p in pts if p.get("src") in ("fut", "fut+paxg"))
+    assert all(p.get("final") is False for p in pts if p["t"] >= newest_fut_t)
+    r = main.analyze_timeframe("5m", pts, "xau")
+    assert r["confirmed_at"] is not None and r["confirmed_at"] <= newest_fut_t
+    assert set(r["data"]["recent_candle_sources"]) & {"paxg", "fill", "fut+paxg"}
+
+
+def test_recorded_spot_candles_are_final_once_closed(gold):
+    record(gold.rec, 40)
+    pts = main.get_xau_candles("5m")
+    assert all(p["final"] for p in pts[:-1]) and pts[-1]["final"] is False   # only the forming candle is not
+    r = main.analyze_timeframe("5m", pts, "xau")
+    assert r["confirmed_at"] == pts[-1]["t"]                    # confirmed up to the last closed candle
+    assert "spot" in r["data"]["recent_candle_sources"]
+
+
 # ---------------------------------------------------------------- /price
 def test_price_is_swissquote_spot_with_bid_ask(api, monkeypatch):
     rec = spotrec.Recorder()

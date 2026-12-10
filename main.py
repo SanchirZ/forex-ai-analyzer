@@ -301,7 +301,7 @@ def _live_tail(pts, interval):
     by_t = {c["t"]: c for c in tail}
     same = by_t.get(last["t"])
     if same:                                            # the futures candle still forming: finish it live
-        last.update(h=max(last["h"], same["h"]), l=min(last["l"], same["l"]), c=same["c"], src="fut+paxg")
+        last.update(h=max(last["h"], same["h"]), l=min(last["l"], same["l"]), c=same["c"], src="fut+paxg", final=False)
     for c in tail:
         if c["t"] <= last["t"] or c["t"] > time.time():
             continue
@@ -310,9 +310,9 @@ def _live_tail(pts, interval):
         while t < c["t"] and c["t"] - t <= 30 * sec:
             if history.in_session(t, sec, 18):
                 out.append({"t": t, "o": prev["c"], "h": prev["c"], "l": prev["c"], "c": prev["c"], "v": 0.0,
-                            "src": "fill"})          # no PAXG trade in this slot: a copy of the last price
+                            "src": "fill", "final": False})   # no PAXG trade in this slot: a copy of the last price
             t += sec
-        out.append(dict(c, src="paxg"))
+        out.append(dict(c, src="paxg", final=False))
     return out
 
 
@@ -331,10 +331,11 @@ def get_xau_candles(interval, pages=1):
         if b is None:
             raise ValueError("no spot/futures basis yet")
         moved = []
+        newest = pts[-1]["t"] if pts else None          # the futures feed's newest candle: still forming there
         for p in pts:
             s = _frozen_shift(interval, p["t"], b, closed=p["t"] + engine.TF_SEC[interval] <= time.time())
             moved.append({"t": p["t"], "o": p["o"] + s, "h": p["h"] + s, "l": p["l"] + s, "c": p["c"] + s, "v": p["v"],
-                          "src": "fut"})
+                          "src": "fut", "final": p["t"] != newest})
         joined = _spot_join(moved, interval)
         if joined is not None:
             _note_source("XAUS futures→spot + Swissquote spot (live)")
@@ -407,7 +408,8 @@ def _spot_join(moved, interval, now=None):
     start = -(-since // sec) * sec                  # first whole candle inside the coverage
     if start > moved[-1]["t"]:
         return None                                 # the recording does not reach the futures yet
-    spot = [c for c in spotrec.RECORDER.candles(sec, start) if c["t"] >= start]
+    now = time.time() if now is None else now
+    spot = [dict(c, final=c["t"] + sec <= now) for c in spotrec.RECORDER.candles(sec, start) if c["t"] >= start]
     if not spot:
         return None
     return [p for p in moved if p["t"] < start] + spot
@@ -751,7 +753,8 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
     """The rule on two readings of the same candles:
     signal            on all candles, the forming one included (what the site has always shown; it can
                       change until the candle closes: "provisional")
-    confirmed_signal  on closed candles only (fixed once the candle closed)
+    confirmed_signal  on closed candles that their source no longer revises (gold: not the delayed
+                      futures' newest candle, not the PAXG tail used while the spot recorder warms up)
     signal_state      "confirmed" when the two agree, else "provisional"."""
     if points is None:
         points = get_candles(interval, symbol)
@@ -764,7 +767,11 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
 
     signal, why, ind = _rule(closes)
     adx_now = engine.adx(points)[-1]               # trend strength: shown, not part of this rule
-    closed = [float(p["c"]) for p in points if int(p["t"]) + sec <= now]
+    closed = []                                     # closed in time and final at the source (gold: not the
+    for p in points:                                # delayed futures' newest candle nor the PAXG tail)
+        if int(p["t"]) + sec > now or p.get("final") is False:
+            break
+        closed.append(float(p["c"]))
     if len(closed) >= MIN_ANALYZE_CANDLES - 1:
         confirmed, why_c, _ = _rule(closed)
         confirmed_at = int(points[len(closed) - 1]["t"]) + sec
@@ -1765,6 +1772,9 @@ def _clean_points(points):
             except (TypeError, ValueError):
                 v = 0.0
             c["v"] = v if math.isfinite(v) and v > 0 else 0.0   # volume: for the volume profile
+            for k in ("src", "final"):                      # gold: source tag and "no longer revised"
+                if hasattr(p, "get") and p.get(k) is not None:
+                    c[k] = p[k]
             out.append(c)
     return out
 
