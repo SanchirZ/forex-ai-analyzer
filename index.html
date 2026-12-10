@@ -91,7 +91,7 @@ h2{margin:0;font-size:12px;font-weight:600;color:var(--text2);text-transform:upp
 .seg button[aria-pressed="true"],.tog[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .vsep{width:1px;height:20px;background:var(--line)}
 .chart-wrap{position:relative;flex:1 1 auto;min-height:560px;background:#0B0B0D}
-#chart{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#chart{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}   /* fills .chart-wrap: its height is only a min-height, so height:100% alone did not resolve (phone: 180px of chart in a 400px box) */
 .chart-reset{position:absolute;left:10px;bottom:40px;z-index:3;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(23,24,28,.92);color:var(--gold-text);font:600 12px var(--sans);cursor:pointer}
 #chart.dragging{cursor:grabbing}
 #chart.axis{cursor:ns-resize}
@@ -450,7 +450,7 @@ details.lesson.done .l-num{background:var(--accent);border-color:var(--accent);c
   .ev{grid-template-columns:52px 1fr}
   .ev .nums{grid-column:2;text-align:left}
 }
-body:not([data-view="chart"]):not([data-view="analysis"]):not([data-view="planner"]) #sym-switch{visibility:hidden}
+body:not([data-view="home"]):not([data-view="chart"]):not([data-view="analysis"]):not([data-view="planner"]) #sym-switch{visibility:hidden}
 @media(max-width:1100px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
@@ -821,6 +821,111 @@ body{background:radial-gradient(560px 520px at 0% -80px,rgba(233,185,73,.14),rgb
   #signal-card,.view:not([hidden]) .card{animation:none}
   .price,.tabs button{transition:none}
 }
+/* ---------------------------------------------------------------- design 6 on the phone
+   Нүүр: one screen in the thumb zone (price, a gold 8-hour curve, the AI direction card, 5m/15m/1H,
+   "Яагаад?" and "График"); the chart gets its own tab. The desktop keeps its layout. */
+.tabs .tab-home,.lbl-m{display:none}
+.home{position:relative;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:10px 16px 0;
+  min-height:calc(100vh - 64px - 82px);min-height:calc(100svh - 64px - 82px - env(safe-area-inset-bottom))}   /* top bar 64, floating tab bar 76 + gap */
+.home[hidden]{display:none}
+.h-row{display:flex;align-items:center;gap:8px}
+.h-coin{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:800 11px/1 var(--sans);color:#2E1F05;
+  background:radial-gradient(circle at 35% 30%,#FBE3A6,#E2AE3F 55%,#9C6A1B);box-shadow:inset 0 0 0 2px rgba(122,82,18,.45)}
+.h-name{font:600 13px/1 var(--sans);color:var(--text2)}
+.h-live{margin-left:auto;display:flex;align-items:center;gap:6px;font:700 11px/1 var(--sans);color:var(--green);background:rgba(46,189,133,.1);border-radius:10px;padding:6px 9px}
+.h-live i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:hPing 1.8s ease-out infinite}
+.h-live.closed{color:var(--muted);background:rgba(255,255,255,.05)}
+.h-live.bad{color:var(--red);background:rgba(246,70,93,.1)}
+.h-live.closed i,.h-live.bad i{animation:none}
+@keyframes hPing{0%{box-shadow:0 0 0 0 rgba(46,189,133,.6)}80%,100%{box-shadow:0 0 0 9px rgba(46,189,133,0)}}
+.h-px{font:700 50px/1 var(--sans);letter-spacing:-.03em;margin-top:12px;color:var(--text);transition:color .45s}
+.h-px.up{color:#8BE7C0}.h-px.down{color:#FF9AA7}
+.h-sub{margin-top:10px;gap:10px;flex-wrap:wrap}
+.h-chg{font:700 12.5px/1 var(--sans);border-radius:9px;padding:7px 9px;background:rgba(255,255,255,.05)}
+.h-chg:empty{display:none}
+.h-chg.up{color:var(--green);background:rgba(46,189,133,.12)}.h-chg.down{color:var(--red);background:rgba(246,70,93,.12)}
+.h-age{font:500 11.5px/1.3 var(--sans);color:var(--muted)}
+.h-spark{position:relative;height:64px;margin-top:12px}
+.h-spark svg{display:block;width:100%;height:64px}
+.h-dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#F8DE9A;box-shadow:0 0 0 5px rgba(233,185,73,.25);animation:hBreathe 1.6s ease-in-out infinite}
+@keyframes hBreathe{0%,100%{box-shadow:0 0 0 5px rgba(233,185,73,.25)}50%{box-shadow:0 0 0 8px rgba(233,185,73,.08)}}
+.h-frame{margin-top:12px;padding:1px;border-radius:24px;background:linear-gradient(110deg,#3A2C12 0%,#E9B949 22%,#F8DE9A 30%,#3A2C12 45%,#3A2C12 60%,#E9B949 80%,#3A2C12 100%);
+  background-size:200% 100%;animation:hSheen 7s linear infinite}
+@keyframes hSheen{from{background-position:200% 0}to{background-position:-200% 0}}
+.h-sig{border-radius:23px;background:linear-gradient(180deg,#17140D 0%,#0E0E0F 55%);padding:16px 16px 14px;min-height:150px}
+.h-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.h-k{font:600 11.5px/1 var(--sans);color:var(--text2);letter-spacing:.04em}
+.h-big{font:800 54px/1 var(--sans);margin-top:10px;letter-spacing:.01em}
+.h-big.UNAVAILABLE{font-size:26px;line-height:1.15}
+.h-big.load{color:var(--muted)}
+.h-word{font:600 14px/1.4 var(--sans);margin-top:4px;color:var(--text)}
+.h-right{text-align:right;flex:none}
+.h-cd-l{font:500 11px/1.4 var(--sans);color:var(--text2)}
+.h-cd{font:700 22px/1.3 var(--mono);color:#F8DE9A}
+.h-chips{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
+.h-chips span{font:700 11.5px/1 var(--mono);background:#151517;border-radius:8px;padding:7px 8px;color:var(--text)}
+.h-bar{position:relative;height:10px;margin:16px 4px 0}
+.h-bar .tr{position:absolute;left:0;right:0;top:3px;height:4px;border-radius:2px;opacity:.85}
+.h-bar .m{position:absolute;top:-3px;width:2px;height:16px;margin-left:-1px}
+.h-bar .dot{position:absolute;top:-4px;margin-left:-9px;width:18px;height:18px;border-radius:9px;background:var(--text);
+  box-shadow:0 0 0 4px rgba(245,241,232,.18),0 0 16px rgba(245,241,232,.5);transition:left .6s}
+.h-lv{position:relative;height:30px;margin:9px 4px 0}
+.h-lv div{position:absolute;top:0;font:600 10.5px/1.35 var(--mono);white-space:nowrap}
+.h-lv b{display:block;color:var(--text);font-weight:600}
+.h-note{margin:12px 0 0;font:500 12px/1.5 var(--sans);color:var(--text2)}
+.h-note.bad{color:var(--red)}
+.h-lock{display:flex;flex-direction:column;gap:6px;margin-top:12px;font:500 13px/1.45 var(--sans);color:var(--text2)}
+.h-lock b{font:800 20px/1.2 var(--sans);color:var(--text)}
+.h-lock .btn{margin-top:6px;min-height:48px}
+.h-fill{flex:1;min-height:12px}
+.h-tfs{display:flex;gap:6px}
+.h-tfs button{flex:1;min-width:0;height:58px;border-radius:16px;border:1px solid #26262A;background:#0E0E0F;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.h-tfs b{font:700 14px/1 var(--mono)}
+.h-tfs em{display:flex;align-items:center;gap:4px;font:800 10.5px/1 var(--sans);font-style:normal}
+.h-tfs em::before{content:"";width:6px;height:6px;border-radius:3px;background:currentColor}
+.h-tfs em.none{color:var(--muted)}
+.h-acts{display:flex;gap:8px;margin:12px 0 10px}
+.h-acts button{flex:1;height:56px;border-radius:18px;font:700 15px var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.h-why{border:1px solid rgba(233,185,73,.45);background:#0E0E0F;color:var(--text)}
+.h-go{border:0;background:var(--gold-grad);color:var(--on-accent);font-weight:800!important;display:flex;align-items:center;justify-content:center;gap:6px}
+.home>*{animation:cardIn .7s var(--ease) both}
+.home>.h-spark{animation-delay:.05s}.home>.h-frame{animation:cardIn .7s var(--ease) .1s both,hSheen 7s linear infinite}
+.home>.h-tfs{animation-delay:.2s}.home>.h-acts{animation-delay:.28s}
+/* "Яагаад?" sheet */
+.why-box{max-height:88vh;overflow-y:auto;display:flex;flex-direction:column}
+.why-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.why-h h2{margin:0;font:800 22px/1.2 var(--sans);text-transform:none;letter-spacing:0;color:var(--text)}
+.why-x{width:44px;height:44px;flex:none;border-radius:22px;border:0;background:#151517;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.why-p{margin:6px 0 12px;font:500 13px/1.5 var(--sans);color:var(--text2)}
+.why-rows{display:flex;flex-direction:column;gap:6px}
+.why-row{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 12px;border-radius:16px;background:#151517;border:1px solid transparent}
+.why-row.on{border-color:rgba(233,185,73,.6)}
+.why-row .k{width:34px;flex:none;font:700 13.5px/1 var(--mono)}
+.why-row .s{width:44px;flex:none;font:800 12px/1 var(--sans)}
+.why-row .c{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.why-row .c span{font:600 11px/1.3 var(--sans);color:var(--text)}
+.why-row .c .side{color:var(--muted)}
+.why-row .c .ok{color:var(--green)}.why-row .c .no{color:var(--red)}.why-row .c .na{color:var(--muted)}
+.why-lv{display:flex;gap:6px;margin-top:12px}
+.why-lv div{flex:1;background:#151517;border-radius:12px;padding:8px 6px;text-align:center;font:600 10px/1.3 var(--sans)}
+.why-lv b{display:block;font:700 12.5px/1.4 var(--mono);color:var(--text)}
+.why-link{width:100%;margin-top:12px;min-height:50px;border-radius:16px;border:1px solid #26262A;background:#151517;color:var(--text);font:600 13.5px var(--sans);cursor:pointer}
+.why-ok{margin-top:14px;min-height:54px;border:0;border-radius:18px;background:var(--gold-grad);color:var(--on-accent);font:800 15px var(--sans);cursor:pointer}
+@media(max-width:760px){
+  .tabs .tab-home{display:flex}
+  .lbl-d{display:none}.lbl-m{display:inline}
+  #signal-card{display:none!important}                 /* the direction card lives on Нүүр */
+  /* График tab: a compact price row, the chart takes the rest of the screen */
+  .chart-card .ticker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 14px}
+  .chart-card .tk-price{grid-column:2;grid-row:1;flex-direction:column;align-items:flex-end;gap:4px}
+  .chart-card .price{font-size:26px}
+  .chart-card .tk-stats{grid-column:1/-1;gap:14px;margin:4px 0 0}
+  .chart-card .tk-stats dt{font-size:10.5px}.chart-card .tk-stats dd{font-size:12px}
+  .chart-wrap{min-height:420px;min-height:max(400px,calc(100svh - 420px))}
+}
+@media(max-width:760px){body[data-view="home"] footer{display:none}}   /* one screen; the note is in the "Яагаад?" sheet */
+@media(max-height:700px) and (max-width:760px){.h-px{font-size:42px}.h-big{font-size:44px}.h-spark{height:48px}.h-spark svg{height:48px}}
+@media (prefers-reduced-motion:reduce){.home>*,.h-frame,.h-live i,.h-dot{animation:none!important}}
 </style>
 </head>
 <body>
@@ -846,8 +951,32 @@ body{background:radial-gradient(560px 520px at 0% -80px,rgba(233,185,73,.14),rgb
     </div>
   </div>
 </header>
-<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><div class="nav-grp" aria-hidden="true">Терминал</div><button type="button" data-view="chart" data-main aria-current="page"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Самбар</span></button><button type="button" data-view="analysis" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>AI анализ</span></button><button type="button" data-view="planner" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Төлөвлөгч</span></button><div class="nav-grp" aria-hidden="true">Гүйцэтгэл</div><button type="button" data-view="lab" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span>Strategy Lab</span></button><button type="button" data-view="history" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg><span>Журнал</span></button><div class="nav-grp" aria-hidden="true">Зах зээл</div><button type="button" data-view="news" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg><span>Календарь</span></button><button type="button" data-view="learn" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><div class="nav-grp" aria-hidden="true">Бүртгэл</div><button type="button" data-view="profile" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Тохиргоо</span></button><button type="button" data-view="team" aria-current="false" id="tab-team" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg><span>Админ</span></button><button type="button" class="nav-more" id="nav-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span>Цааш</span></button><div class="nav-foot" aria-hidden="true"><span>Бодит өгөгдөл · сигнал нь санхүүгийн зөвлөгөө биш</span></div></div></nav>
+<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><div class="nav-grp" aria-hidden="true">Терминал</div><button type="button" data-view="home" data-main class="tab-home" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><span>Нүүр</span></button><button type="button" data-view="chart" data-main aria-current="page"><svg class="lbl-d" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><svg class="lbl-m" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M17 6v12"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="9" width="4" height="5" rx="1"/></svg><span class="lbl-d">Самбар</span><span class="lbl-m">График</span></button><button type="button" data-view="analysis" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>AI анализ</span></button><button type="button" data-view="planner" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Төлөвлөгч</span></button><div class="nav-grp" aria-hidden="true">Гүйцэтгэл</div><button type="button" data-view="lab" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span>Strategy Lab</span></button><button type="button" data-view="history" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg><span>Журнал</span></button><div class="nav-grp" aria-hidden="true">Зах зээл</div><button type="button" data-view="news" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg><span>Календарь</span></button><button type="button" data-view="learn" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><div class="nav-grp" aria-hidden="true">Бүртгэл</div><button type="button" data-view="profile" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Тохиргоо</span></button><button type="button" data-view="team" aria-current="false" id="tab-team" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg><span>Админ</span></button><button type="button" class="nav-more" id="nav-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span>Цааш</span></button><div class="nav-foot" aria-hidden="true"><span>Бодит өгөгдөл · сигнал нь санхүүгийн зөвлөгөө биш</span></div></div></nav>
 <div class="sheet" id="more-sheet" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-label="Бусад хэсэг"><div class="sheet-grip" aria-hidden="true"></div><div class="sheet-list" id="more-list"></div></div></div>
+
+<!-- ===== Нүүр (утас): 6-р дизайн, нэг дэлгэц. Бүх тоо бодит өгөгдлөөс (/price, /analyze, 5m лаа, сигнал) ===== -->
+<div class="view home" data-view="home" hidden>
+  <section class="h-price" aria-label="Үнэ">
+    <div class="h-row"><span class="h-coin" id="h-coin" aria-hidden="true">Au</span><span class="h-name" id="h-name">Алт · XAU/USD</span>
+      <span class="h-live" id="h-live"><i></i><span>LIVE</span></span></div>
+    <div class="h-px" id="h-price">—</div>
+    <div class="h-row h-sub"><span class="h-chg" id="h-chg"></span><span class="h-age" id="h-age"></span></div>
+  </section>
+  <div class="h-spark" id="h-spark"></div>
+  <div class="h-frame"><section class="h-sig" id="h-sig" aria-label="AI дохио" aria-live="polite"></section></div>
+  <div class="h-fill"></div>
+  <div class="h-tfs" id="h-tfs" role="group" aria-label="5m, 15m, 1H-ийн дохио"></div>
+  <div class="h-acts">
+    <button type="button" class="h-why" id="h-why">Яагаад?</button>
+    <button type="button" class="h-go" data-go="chart">График<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</div>
+<div class="sheet" id="why-sheet" hidden><div class="sheet-box why-box" role="dialog" aria-modal="true" aria-labelledby="why-title">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="why-h"><h2 id="why-title">Яагаад?</h2><button type="button" class="why-x" data-close aria-label="Хаах"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="why-body"></div>
+  <button type="button" class="why-ok" id="why-ok" data-close>Ойлголоо</button>
+</div></div>
 
 <div class="wrap view" data-view="chart">
 <main class="layout">
@@ -1187,6 +1316,7 @@ function renderOverview(state,data,msg){
   setSignal("tf1",sigs[0]);setSignal("tf5",sigs[1]);setSignal("tf15",sigs[2]);
   renderDataStatus(state==="ok"?data.timeframes||{}:null);
   renderMarket();if(document.body.dataset.view==="analysis")renderAnalysis();
+  renderHome();
 }
 /* Each timeframe's data, as the server reports it (timeframes[tf].data): fresh, stale (with the age
    of its newest candle against the limit), not received (with the source's reason), market closed.
@@ -1229,6 +1359,147 @@ function setOverall(sig,tfSignals){
   [...$("agree-bars").children].forEach((b,i)=>b.classList.toggle("on",i<n));
 }
 
+/* ===== Нүүр (утас, 6-р дизайн). Бүх зүйл бодит өгөгдлөөс: үнэ (/price, live tick), муруй (5m лааны
+   хаалт), AI чиглэл (/analyze: 5m·15m·1H-ийн 2), entry/SL/TP зөвхөн нээлттэй BUY/SELL сигналаас
+   (S.plan). Сигнал байхгүй бол түвшин зохиохгүй, итгэлийн хувь гаргахгүй. ===== */
+const PHONE=window.matchMedia?window.matchMedia("(max-width:760px)"):{matches:false};
+const HOME_NAME={xau:["Au","Алт · XAU/USD"],btc:["₿","Bitcoin · BTC/USD"],eur:["€","Евро · EUR/USD"]};
+const SIG_WORD={BUY:"Өсөх чиглэл",SELL:"Буурах чиглэл",WAIT:"Хүлээх: чиглэл нийлээгүй","DATA UNAVAILABLE":"Өгөгдөл дутуу: дохио гаргахгүй"};
+let homeFlashT=null,whyFocus="5m";
+const homeOn=()=>document.body.dataset.view==="home";
+function homePrice(v=S.lastShown??S.price,dir=0){
+  const el=$("h-price");if(!el)return;
+  el.textContent=Number.isFinite(v)?fmt(v):"—";
+  if(dir){el.className="h-px "+(dir>0?"up":"down");clearTimeout(homeFlashT);homeFlashT=setTimeout(()=>{el.className="h-px";},800);}
+  const d=S.day,ch=$("h-chg");
+  if(Number.isFinite(v)&&Number.isFinite(d.open)){
+    const c=v-d.open,pct=c/d.open*100;
+    ch.textContent=`${c>=0?"▲ +":"▼ "}${fmt(Math.abs(c))} (${c>=0?"+":"-"}${fmt(Math.abs(pct),2)}%)`;
+    ch.className="h-chg "+(c>=0?"up":"down");
+  }else{ch.textContent="";ch.className="h-chg";}
+  const mk=$("h-mk"),p=S.plan;
+  if(mk&&p&&Number.isFinite(v))mk.style.left=clamp((v-p.sl)/(p.tp-p.sl)*100,0,100).toFixed(1)+"%";
+  homeAge();
+}
+function homeAge(){
+  const el=$("h-age"),lv=$("h-live");if(!el)return;
+  const m=S.priceMeta||{},parts=[];
+  if(Number.isFinite(m.spread))parts.push("Spread "+fmt(m.spread));
+  if(WS.alive)parts.push("шууд урсгал");
+  else if(Number.isFinite(m.age_sec)&&S.priceAt){
+    const a=Math.round(m.age_sec+(Date.now()-S.priceAt)/1000);
+    parts.push(a<90?`${a} сек өмнө`:`${Math.round(a/60)} мин өмнө`);
+  }
+  el.textContent=parts.join(" · ");
+  const closed=S.symbol==="xau"&&!goldMarketOpen(),bad=!!m.error||(!!m.stale&&m.market_open!==false);
+  lv.className="h-live"+(closed?" closed":bad?" bad":"");
+  lv.querySelector("span").textContent=closed?"ЗАХ ХААЛТТАЙ":bad?"ХУУЧИРСАН":"LIVE";
+}
+function homeSpark(){
+  const el=$("h-spark");if(!el)return;
+  const src=(S.m5&&S.m5.length?S.m5:S.tf==="5m"?S.candles:[]).slice(-96);   // 5m: the last 8 hours
+  if(src.length<8){el.innerHTML="";return;}
+  const v=src.map(c=>c.c),W=358,H=64,lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||1;
+  const pts=v.map((x,i)=>[2+i/(v.length-1)*(W-4),H-4-(x-lo)/span*(H-10)]);
+  const line=pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" "),[ex,ey]=pts[pts.length-1];
+  const hrs=Math.round(src.length*5/60);
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Сүүлийн ${hrs} цагийн 5m хаалтын муруй"><defs>`+
+    `<linearGradient id="hsA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9B949" stop-opacity=".34"/><stop offset="1" stop-color="#E9B949" stop-opacity="0"/></linearGradient>`+
+    `<linearGradient id="hsL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8862B"/><stop offset=".6" stop-color="#E9B949"/><stop offset="1" stop-color="#F8DE9A"/></linearGradient></defs>`+
+    `<polygon points="2,${H} ${line} ${ex.toFixed(1)},${H}" fill="url(#hsA)"/><polyline points="${line}" fill="none" stroke="url(#hsL)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`+
+    `<span class="h-dot" style="left:${(ex/W*100).toFixed(2)}%;top:${(ey/H*100).toFixed(2)}%"></span>`;
+}
+function homeCountdown(){
+  const el=$("h-cd");if(!el)return;
+  const r=300-Math.floor(Date.now()/1000)%300;
+  el.textContent=String(Math.floor(r/60)).padStart(2,"0")+":"+String(r%60).padStart(2,"0");
+}
+function homeSig(){
+  const box=$("h-sig");if(!box)return;
+  const why=$("h-why");
+  if(!hasPlan()){
+    box.className="h-sig";
+    box.innerHTML=`<div class="h-k">AI ДОХИО</div><div class="h-lock"><b>BUY / SELL дохио</b><span>Premium, Pro, Elite багцтай хэрэглэгчид харагдана.</span><button class="btn btn-primary" type="button" data-open="plans">Багц сонгох</button></div>`;
+    why.textContent="Яагаад?";return;
+  }
+  if(!S.anState){box.className="h-sig";box.innerHTML=`<div class="h-k">AI ДОХИО · ЧИГЛЭЛИЙН ТОЙМ</div><div class="h-big load">…</div><div class="h-word">Ачаалж байна</div>`;why.textContent="Яагаад?";return;}
+  const ov=S.anState==="ok"?S.overall:"DATA UNAVAILABLE",cls=ov==="DATA UNAVAILABLE"?"UNAVAILABLE":ov;
+  const n=ov==="BUY"||ov==="SELL"?S.sigs.filter(x=>x===ov).length:0;
+  const p=S.plan;
+  let chips="",lv="";
+  if(p){
+    const risk=Math.abs(p.entry-p.sl),rr=risk?Math.abs(p.tp-p.entry)/risk:0,L=ACC.balance>0?lotFor(p):null;
+    chips=`<div class="h-chips"><span>1:${fmt(rr,1)}</span>${L&&L.usable?`<span>${fmt(L.lot,2)} лот</span>`:""}</div>`;
+    const pos=x=>clamp((x-p.sl)/(p.tp-p.sl)*100,0,100),e=pos(p.entry),t1=pos(p.tp1),now=S.lastShown??S.price;
+    const dp=Math.max(0,((SYM[S.symbol]||{}).dp??2)-1),f1=x=>fmt(x,dp);           // one decimal less: labels side by side
+    lv=`<div class="h-bar" aria-hidden="true"><div class="tr" style="background:linear-gradient(90deg,var(--red) 0%,var(--red) ${e}%,var(--green) ${e}%,var(--green) 100%)"></div>`+
+      `<div class="m" style="left:${e}%;background:var(--accent)"></div>${p.fixed?"":`<div class="m" style="left:${t1}%;background:var(--green)"></div>`}`+
+      `<div class="dot" id="h-mk" style="left:${Number.isFinite(now)?pos(now).toFixed(1):e}%"></div></div>`+
+      `<div class="h-lv"><div style="left:0;color:var(--red)">SL<b>${f1(p.tp1Hit?p.entry:p.sl)}</b></div>`+
+      `<div style="left:${e}%;transform:translateX(-50%);text-align:center;color:var(--accent)">Entry<b>${f1(p.entry)}</b></div>`+
+      (p.fixed?"":`<div style="left:${t1}%;transform:translateX(-50%);text-align:center;color:var(--green)">TP1<b>${f1(p.tp1)}</b></div>`)+
+      `<div style="right:0;text-align:right;color:var(--green)">${p.fixed?"TP":"TP2"}<b>${f1(p.tp)}</b></div></div>`+
+      `<p class="h-note">Нээлттэй сигнал: <b class="${p.side}">${p.side} ${esc(p.src)}</b>${p.tp1Hit?" · TP1 авсан, stop entry дээр":""}</p>`;
+  }
+  const note=S.anState!=="ok"?`<p class="h-note bad">${esc(S.anMsg||"Анализ ачаалсангүй.")}</p>`:
+    ov==="DATA UNAVAILABLE"?`<p class="h-note bad">${esc((S.an&&S.an.reason)||"")}</p>`:
+    p?"":`<p class="h-note">${S.planBlock?"Нээлттэй BUY/SELL сигнал алга. ":""}Entry, stop, TP зөвхөн графикийн BUY/SELL сигналаас гарна.</p>`;
+  box.className="h-sig";
+  box.innerHTML=`<div class="h-top"><div><div class="h-k">AI ДОХИО · ЧИГЛЭЛИЙН ТОЙМ</div><div class="h-big ${cls}">${ov==="DATA UNAVAILABLE"?"ӨГӨГДӨЛ ДУТУУ":ov}</div>`+
+    `<div class="h-word">${SIG_WORD[ov]||""}${n?` · ${n} / 3 timeframe`:""}</div></div>`+
+    `<div class="h-right"><div class="h-cd-l">Дараагийн 5m лаа</div><div class="h-cd" id="h-cd">--:--</div>${chips}</div></div>`+lv+note;
+  why.textContent=ov==="DATA UNAVAILABLE"?"Яагаад өгөгдөлгүй?":`Яагаад ${ov}?`;
+  homeCountdown();
+}
+function homeTfs(){
+  const el=$("h-tfs");if(!el)return;
+  const ok=hasPlan()&&S.anState==="ok";
+  el.innerHTML=[["5m","5m"],["15m","15m"],["1h","1H"]].map(([k,l],i)=>{
+    const s=ok?S.sigs[i]:null,t=!s?"--":s==="UNAVAILABLE"?"ӨГӨГДӨЛГҮЙ":s;
+    return `<button type="button" data-htf="${k}" aria-label="${l}: ${t}, дэлгэрэнгүй"><b>${l}</b><em class="${s||"none"}">${t}</em></button>`;
+  }).join("");
+}
+function renderHome(){
+  if(!$("h-sig"))return;
+  const [c,n]=HOME_NAME[S.symbol]||["",""];$("h-coin").textContent=c;$("h-name").textContent=n;
+  homeSig();homeTfs();homeSpark();homePrice();
+  if(!$("why-sheet").hidden)renderWhy(whyFocus);
+}
+function renderWhy(focus){
+  whyFocus=focus;
+  const box=$("why-body"),d=S.an,ov=S.anState==="ok"?S.overall:"DATA UNAVAILABLE",cls=ov==="DATA UNAVAILABLE"?"UNAVAILABLE":ov;
+  $("why-title").innerHTML=`Яагаад <span class="${cls}">${ov==="DATA UNAVAILABLE"?"өгөгдөлгүй":ov}</span>?`;
+  if(S.anState!=="ok"||!d){box.innerHTML=`<p class="why-p">${esc(S.anMsg||"Анализ ачаалсангүй.")}</p>`;return;}
+  const lines=overallWhy(d);
+  const rows=[["5m","5m"],["15m","15m"],["1h","1H"]].map(([k,l])=>{
+    const r=d.timeframes[k]||{},s=["BUY","SELL","WAIT"].includes(r.signal)?r.signal:"UNAVAILABLE",ind=r.indicators;
+    let c;
+    if(ind&&s!=="UNAVAILABLE"){
+      const side=s!=="WAIT"?s:(ov==="BUY"||ov==="SELL")?ov:(ind.EMA20>=ind.EMA50?"BUY":"SELL");
+      const lab=["EMA","MACD","RSI "+(Number.isFinite(ind.RSI)?fmt(ind.RSI,1):"—")];
+      c=`<span class="side">${side}:</span>`+tfChecks(ind)[side].map((x,i)=>`<span class="${x.na?"na":x.ok?"ok":"no"}" title="${esc(x.t)}">${x.na?"–":x.ok?"✓":"✗"} ${lab[i]}</span>`).join("");
+    }else{const dd=r.data||{};c=`<span class="no">${dd.market_closed?"зах хаалттай":dd.status==="stale"?"өгөгдөл хуучирсан":"өгөгдөл ирээгүй"}</span>`;}
+    return `<div class="why-row${k===focus?" on":""}"><span class="k">${l}</span><span class="s ${s}">${s==="UNAVAILABLE"?"—":s}</span><span class="c">${c}</span></div>`;
+  }).join("");
+  const p=S.plan,det=$("tf-detail")?$("tf-detail").textContent:"";
+  const lv=p?`<div class="why-lv"><div style="color:var(--accent)">Entry<b>${fmt(p.entry)}</b></div><div style="color:var(--red)">SL<b>${fmt(p.tp1Hit?p.entry:p.sl)}</b></div>`+
+    (p.fixed?"":`<div style="color:var(--green)">TP1<b>${fmt(p.tp1)}</b></div>`)+`<div style="color:var(--green)">${p.fixed?"TP":"TP2"}<b>${fmt(p.tp)}</b></div></div>`:"";
+  box.innerHTML=`<p class="why-p">${esc(lines[0])}</p><div class="why-rows">${rows}</div>`+
+    `<p class="why-p" style="margin:12px 0 0">${lines.slice(1).map(esc).join(" ")}</p>`+(det?`<p class="why-p" style="margin:6px 0 0;color:var(--red)">${esc(det)}</p>`:"")+lv+
+    `<button type="button" class="why-link" data-go="analysis">Дэлгэрэнгүй AI анализ →</button>`+
+    `<p class="why-p" style="margin:10px 0 0;font-size:11.5px">Сигнал нь санхүүгийн зөвлөгөө биш, ашиг баталгаажуулахгүй. Арилжаа алдагдал авчирч болно.</p>`;
+}
+function openWhy(focus="5m"){
+  if(!hasPlan()){openModal("plans");return;}
+  renderWhy(focus);$("why-sheet").hidden=false;document.body.style.overflow="hidden";
+  setTimeout(()=>{const b=$("why-ok");if(b)b.focus({preventScroll:true});},50);
+}
+function closeWhy(){if($("why-sheet").hidden)return;$("why-sheet").hidden=true;document.body.style.overflow="";}
+$("h-why").addEventListener("click",()=>openWhy("5m"));
+$("h-tfs").addEventListener("click",e=>{const b=e.target.closest("[data-htf]");if(b)openWhy(b.dataset.htf);});
+$("why-sheet").addEventListener("click",e=>{if(e.target===e.currentTarget||e.target.closest("[data-close],[data-go]"))closeWhy();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeWhy();});
+setInterval(()=>{if(homeOn()&&!document.hidden){homeCountdown();homeAge();}},1000);
 function candle(p){return {t:Number(p.t),o:Number(p.o),h:Number(p.h),l:Number(p.l),c:Number(p.c),v:Number(p.v)||0};}
 function clean(raw){return raw.map(candle).filter(x=>[x.o,x.h,x.l,x.c].every(Number.isFinite));}
 
@@ -2116,6 +2387,7 @@ function showPrice(v,dir){
   el.textContent=fmt(v);
   if(dir){el.className="price "+(dir>0?"up":"down");clearTimeout(flashT);flashT=setTimeout(()=>{el.className="price";},800);}
   renderDay(v);
+  homePrice(v,dir);
 }
 /* today's change, high and low (from the daily candle, extended by live ticks) */
 function renderDay(v=S.lastShown??S.price){
@@ -2215,7 +2487,7 @@ async function tick(){
       if(WS.alive)return;
       if(WS.got){WS.alive=true;p=WS.raw+S.basis;}   // live feed is ready: continue from its level
     }
-    S.price=p;S.priceAsOf=d.price_as_of;S.priceMeta=d;renderMarket();
+    S.price=p;S.priceAsOf=d.price_as_of;S.priceMeta=d;S.priceAt=Date.now();renderMarket();
     if(!WS.alive)$("price-time").textContent=priceTime(d);
     rollCandle(p);
     startAnim(p);
@@ -2288,7 +2560,7 @@ async function loadData(){
       throw new Error(`Backend ${SYM[sym].name}-г дэмжихгүй байна (хуучин хувилбар). Render дээр шинэ commit-оо deploy хийнэ үү`);
     if(cr&&cr.ok){const cd=await cr.json();S.m5=clean(cd.points||[]);}
 
-    S.price=Number(priceData.price);S.priceMeta=priceData;renderMarket();
+    S.price=Number(priceData.price);S.priceMeta=priceData;S.priceAt=Date.now();renderMarket();
     if(!WS.alive)$("price-time").textContent=priceTime(priceData);
 
 
@@ -2492,7 +2764,7 @@ setJrUI();
 function refreshPlan(){
   if(!ACCESS.info)S.planBlock=null;
   S.plan=ACCESS.info?buildPlan():null;
-  renderPlan();renderCalc();
+  renderPlan();renderCalc();renderHome();
   draw();
 }
 
@@ -2574,6 +2846,7 @@ function renderAccess(){
   ["signal-card","plan-card"].forEach(id=>{if(hasPlan())$(id).removeAttribute("data-locked");else $(id).setAttribute("data-locked","");});
   if(document.body.dataset.view==="profile")renderProfile();
   if(document.body.dataset.view==="history")loadHistory(true);
+  renderHome();
 }
 const NET_ERR="Сервертэй холбогдсонгүй. Render сервер сэрэхэд 30–60 секунд болж магадгүй, дахин оролдоно уу.";
 function setSession(token,user){
@@ -2947,11 +3220,14 @@ function openAdminFromHash(){
 window.addEventListener("hashchange",openAdminFromHash);
 
 /* ---------- Sections: chart, news, lessons, profile, settings ---------- */
-const VIEW_IDS=["chart","analysis","planner","lab","history","news","learn","profile","settings","team","warroom"];
+const VIEW_IDS=["home","chart","analysis","planner","lab","history","news","learn","profile","settings","team","warroom"];
+const homeView=()=>PHONE.matches?"home":"chart";            // where the page opens: Нүүр on a phone
 const VIEW_ALIAS={dashboard:"chart",journal:"history",calendar:"news"};
 function showView(v,push=true){
   v=VIEW_ALIAS[v]||v;
   if(!VIEW_IDS.includes(v)||((v==="team"||v==="warroom")&&!isAdmin()))v="chart";
+  if(v==="home"&&!PHONE.matches)v="chart";                  // Нүүр is the phone's screen; a desktop shows the dashboard
+  if(v!=="home")closeWhy();
   if(v!=="warroom")wrStop();
   document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
   document.querySelectorAll("#tabs button[data-view]").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));
@@ -2968,8 +3244,9 @@ function showView(v,push=true){
   else if(v==="history"){renderJx();loadHistory();}
   else if(v==="team")renderTeam();
   else if(v==="warroom")wrOpen();
+  else if(v==="home")renderHome();
   else requestDraw();
-  if(push){const want=v==="chart"?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
+  if(push){const want=v===homeView()?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
   window.scrollTo(0,0);
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)showView(b.dataset.view);});
@@ -4185,7 +4462,7 @@ $("sym-switch").addEventListener("click",e=>{
   Object.assign(S,{candles:[],m5:[],plan:null,anim:null,lastShown:null,price:null,sigEvents:[],sigRaw:null,sigStats:null,litMarks:[],ranges:[],dayVP:[],smc:null,overall:"WAIT",sigs:[],planBlock:null,day:{},hist:newHist(),an:null,anState:null,priceMeta:null});
   Object.assign(view,{count:defaultCount(),offset:defaultOffset(),yAuto:true,yZoom:1,yShift:0});
   $("price").textContent="—";$("price").className="price";
-  applySymbolUI();renderDay();renderPlan();renderCalc();renderMarket();if(document.body.dataset.view==="analysis")renderAnalysis();draw();loadData();
+  applySymbolUI();renderDay();renderPlan();renderCalc();renderMarket();renderHome();if(document.body.dataset.view==="analysis")renderAnalysis();draw();loadData();
   S.basis=NaN;WS.raw=NaN;
   if(S.symbol!=="xau"||goldMarketOpen())wsStart();else wsStop();
   S.mtf={};renderMTF();loadMTF();
@@ -4219,7 +4496,8 @@ renderMTF();renderPlan();
 S.priceMeta=null;renderMarket();renderCalc();renderLab();renderJx();
 draw();
 if(S.symbol!=="xau"||goldMarketOpen())wsStart();
-showView(location.hash.slice(1)||"chart",false);
+showView(location.hash.slice(1)||homeView(),false);
+if(PHONE.addEventListener)PHONE.addEventListener("change",()=>{if(document.body.dataset.view==="home"&&!PHONE.matches)showView("chart",false);});
 openAdminFromHash();
 pushInit();
 loadData();

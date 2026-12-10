@@ -62,18 +62,33 @@ const visible = (page, sel) => page.evaluate(s => { const e = document.querySele
 const CHECKS = {
   async iphone_navigation(b) {
     const { ctx, page, errs } = await open(b, 'iphone'), f = [];
-    const bar = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(x => x.textContent.trim()));
-    if (JSON.stringify(bar) !== JSON.stringify(['Самбар', 'AI анализ', 'Төлөвлөгч', 'Журнал', 'Цааш'])) f.push('bottom bar ' + bar.join(','));
+    const bar = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(x => x.innerText.trim()));
+    if (JSON.stringify(bar) !== JSON.stringify(['Нүүр', 'График', 'AI анализ', 'Журнал', 'Цааш'])) f.push('bottom bar ' + bar.join(','));
+    // design 6: the phone opens on Нүүр, one screen with the price, the direction card and its buttons
+    if (await page.evaluate(() => document.body.dataset.view) !== 'home' || !(await visible(page, '#h-sig'))) f.push('phone does not open on Нүүр');
+    const home = await page.evaluate(() => ({ px: $('h-price').textContent, tfs: [...document.querySelectorAll('#h-tfs button')].map(x => x.innerText.replace(/\s+/g, ' ').trim()),
+      big: (document.querySelector('#h-sig .h-big') || {}).textContent, why: $('h-why').textContent, sym: getComputedStyle($('sym-switch')).visibility }));
+    if (home.px !== '4,001.00' || home.big !== 'DATA UNAVAILABLE' && home.big !== 'ӨГӨГДӨЛ ДУТУУ' || home.why !== 'Яагаад өгөгдөлгүй?' || home.sym !== 'visible') f.push('home ' + JSON.stringify(home));
+    if (JSON.stringify(home.tfs) !== JSON.stringify(['5m ӨГӨГДӨЛГҮЙ', '15m SELL', '1H WAIT'])) f.push('home tfs ' + home.tfs.join('|'));
+    await page.click('#h-why'); await page.waitForTimeout(300);
+    const why = await page.evaluate(() => ({ open: !$('why-sheet').hidden, rows: document.querySelectorAll('#why-body .why-row').length, five: (document.querySelector('#why-body .why-row') || {}).innerText || '' }));
+    if (!why.open || why.rows !== 3 || !/хуучирсан/.test(why.five)) f.push('why sheet ' + JSON.stringify(why));
+    await page.click('#why-ok'); await page.waitForTimeout(200);
+    if (!(await page.evaluate(() => $('why-sheet').hidden))) f.push('why sheet does not close');
+    await page.click('#tabs button[data-view="chart"]'); await page.waitForTimeout(400);
     const box = await page.evaluate(() => window.innerHeight - $('tabs').getBoundingClientRect().bottom);
     if (Math.abs(box) > 2) f.push('bar not at bottom ' + box);
     if (!(await visible(page, '.chart-card')) || (await page.evaluate(() => document.querySelector('.chart-card').getBoundingClientRect().width)) < 300) f.push('chart not full width');
+    const fill = await page.evaluate(() => [$('chart').getBoundingClientRect().height, document.querySelector('.chart-wrap').getBoundingClientRect().height].map(Math.round));
+    if (fill[0] < 380 || Math.abs(fill[0] - fill[1]) > 1) f.push('chart does not fill its box ' + fill);   // was 180px of chart in a 400px box
+    if (await visible(page, '#signal-card')) f.push('direction card repeated under the chart');
     await page.click('#nav-more'); await page.waitForTimeout(300);
     const more = await page.evaluate(() => [...document.querySelectorAll('#more-list button')].map(x => x.dataset.view));
-    if (JSON.stringify(more) !== JSON.stringify(['lab', 'news', 'learn', 'profile', 'settings', 'team'])) f.push('more ' + more.join(','));
+    if (JSON.stringify(more) !== JSON.stringify(['planner', 'lab', 'news', 'learn', 'profile', 'settings', 'team'])) f.push('more ' + more.join(','));
     await page.click('#more-list button[data-view="lab"]'); await page.waitForTimeout(300);
     if (await page.evaluate(() => document.body.dataset.view) !== 'lab' || !(await page.evaluate(() => $('more-sheet').hidden))) f.push('more → lab');
     if (await page.evaluate(() => $('nav-more').getAttribute('aria-current')) !== 'page') f.push('more not marked current');
-    for (const v of ['chart', 'analysis', 'planner', 'lab', 'history', 'news', 'learn', 'profile', 'settings', 'team']) {
+    for (const v of ['home', 'chart', 'analysis', 'planner', 'lab', 'history', 'news', 'learn', 'profile', 'settings', 'team']) {
       await go(page, v);
       const shown = await page.evaluate(v => document.body.dataset.view === v && !document.querySelector(`.view[data-view="${v}"]`).hidden, v);
       if (!shown) f.push('view ' + v);
@@ -88,6 +103,9 @@ const CHECKS = {
     const side = await page.evaluate(() => { const r = $('tabs').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; });
     if (side[0] !== 0 || side[1] !== 224 || side[2] < 600) f.push('sidebar ' + side);
     if (await visible(page, '#nav-more')) f.push('More shown on desktop');
+    if (await visible(page, '.tab-home')) f.push('Нүүр tab shown on desktop');
+    await go(page, 'home');
+    if (await page.evaluate(() => document.body.dataset.view) !== 'chart') f.push('desktop #home is not the dashboard');
     await page.click('#tabs button[data-view="analysis"]'); await page.waitForTimeout(300);
     if (await page.evaluate(() => location.hash) !== '#analysis') f.push('hash');
     await page.evaluate(() => { location.hash = '#calendar'; }); await page.waitForTimeout(300);
