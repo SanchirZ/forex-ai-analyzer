@@ -23,6 +23,7 @@ Two parts, both read-only for users and signals (nothing here changes a BUY/SELL
 """
 import threading
 import time
+from datetime import datetime, timezone
 
 LOG_DAYS = 30
 MOVE_ATR = 2.0
@@ -49,6 +50,23 @@ def log_entry(now, result):
             "tf": tfs}
 
 
+_ttl_done = set()
+
+
+def _ensure_ttl(coll):
+    """MongoDB deletes a log entry LOG_DAYS days after it was written (TTL index on the date field
+    `expire_at`; a TTL index only works on dates, not on the unix-seconds `expires`). Once per
+    collection and process; a database without TTL support just keeps the entries."""
+    key = getattr(coll, "name", id(coll))
+    if key in _ttl_done:
+        return
+    _ttl_done.add(key)
+    try:
+        coll.create_index("expire_at", expireAfterSeconds=0)
+    except Exception as exc:                        # noqa: BLE001 - the log works without the index
+        print("analyze_log ttl index:", type(exc).__name__)
+
+
 def remember(entry, coll=None):
     with _lock:
         _mem.append(entry)
@@ -56,8 +74,10 @@ def remember(entry, coll=None):
         while _mem and _mem[0]["t"] < cut:
             _mem.pop(0)
     if coll is not None:
+        _ensure_ttl(coll)
         try:
-            coll.insert_one(dict(entry, expires=entry["t"] + LOG_DAYS * 86400))
+            exp = entry["t"] + LOG_DAYS * 86400
+            coll.insert_one(dict(entry, expires=exp, expire_at=datetime.fromtimestamp(exp, timezone.utc)))
         except Exception as exc:                    # noqa: BLE001 - the log must never break /analyze
             print("analyze_log write failed:", type(exc).__name__)
 

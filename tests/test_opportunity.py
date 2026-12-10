@@ -71,3 +71,39 @@ def test_log_keeps_one_day_in_memory():
         opportunity.remember({"t": T0 + k * 50000})
     assert [e["t"] for e in opportunity.entries(0, 10 ** 12)] == [T0 + 50000, T0 + 100000]
     opportunity._mem.clear()
+
+
+def test_log_entries_expire_through_a_ttl_index():
+    # a TTL index only works on a date field: the entry carries expire_at (a datetime) and the
+    # collection gets the index once
+    from datetime import datetime, timezone
+    import opportunity as O
+
+    class Coll:
+        name = "analyze_log_ttl_test"
+        def __init__(self): self.idx, self.docs = [], []
+        def create_index(self, key, **kw): self.idx.append((key, kw))
+        def insert_one(self, d): self.docs.append(d)
+
+    c = Coll()
+    O._ttl_done.discard(c.name)
+    for t in (1_800_000_000, 1_800_000_060):
+        O.remember({"t": t, "overall": "WAIT", "tf": {}}, c)
+    assert c.idx == [("expire_at", {"expireAfterSeconds": 0})]
+    d = c.docs[0]
+    assert d["expires"] == 1_800_000_000 + O.LOG_DAYS * 86400
+    assert d["expire_at"] == datetime.fromtimestamp(d["expires"], timezone.utc)
+
+
+def test_log_write_survives_a_database_without_ttl():
+    import opportunity as O
+
+    class Coll:
+        name = "analyze_log_no_ttl"
+        def create_index(self, *a, **k): raise RuntimeError("no ttl here")
+        def insert_one(self, d): self.last = d
+
+    c = Coll()
+    O._ttl_done.discard(c.name)
+    O.remember({"t": 1_800_000_000, "overall": "BUY", "tf": {}}, c)
+    assert c.last["overall"] == "BUY"
