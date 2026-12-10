@@ -75,6 +75,15 @@ Security notes:
 - ⚡ fast signals are off live (`engine.LIVE_FAST = False`): after spread, slippage and commission
   they lost money in `research/backtest_costs.py`. Their code and research are kept.
 
+Terminal (index.html, GitHub Pages, no build step): sidebar on desktop, bottom bar + «Цааш» sheet
+on phones. Sections: Самбар (chart, price source and time, signal, EMA20/50 trend as a separate card,
+sessions, data freshness), AI анализ (why BUY/SELL/WAIT from /analyze's own RSI, EMA, MACD and ADX;
+ADX is shown only, the rule is unchanged; no confidence %), Төлөвлөгч (levels only from an open
+signal; the lot calculator works on levels the trader enters), Strategy Lab (forward-test journal per
+rules version and per market, preliminary under 100 closed trades), Журнал (all trades, filters,
+equity curve), Календарь (time zone, source, fresh/stale/unavailable), Тохиргоо. Old links still work
+(#history, #news) and so do #journal, #calendar, #dashboard. Browser checks: tests/ui/*.js.
+
 Tests: `pip install -r requirements.txt -r requirements-dev.txt && python -m pytest` (no network,
 no MongoDB; runs on GitHub for every push to a `claude/` branch and every pull request).
 
@@ -97,3 +106,13 @@ Render environment:
 - `WARROOM_TIMES` (default `15:30,21:30`, Ulaanbaatar time, weekdays the gold market is open),
   `WARROOM_AI_MAX_CALLS` (default 30 a day), `WARROOM_MAX_COMMANDS` (default 20 a day),
   `GEMINI_MODEL` (default `gemini-flash-latest`).
+
+Elite Trading Council (admin-only shadow mode)
+----------------------------------------------
+Five independent, deterministic agents (inspired by the published methods of George Soros, Paul
+Tudor Jones, Stanley Druckenmiller, Al Brooks and Linda Raschke) analyse one frozen XAUUSD
+snapshot, and a Council compares them (no majority vote, default WAIT). **Shadow mode only:**
+admin endpoints `/council/*`, separate collections `council_runs`, `council_snapshots`,
+`council_meta`; no Premium access, no push, no orders, no change to `/analyze` or the signal
+engine. Off unless `COUNCIL_SHADOW_ENABLED=1`; any admin can switch it off at once
+(`POST /council/switch {"enabled": false}`). Details, rules and evidence: council/README.md.

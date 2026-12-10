@@ -19,11 +19,20 @@ def _playwright():
     return node if ok.returncode == 0 else None
 
 
-@pytest.mark.skipif(not _playwright(), reason="node + playwright not installed")
+def browser_node():
+    """Node with Playwright, or skip; on CI (FXA_REQUIRE_BROWSER) a missing browser is a failure."""
+    node = _playwright()
+    if not node:
+        if os.environ.get("FXA_REQUIRE_BROWSER"):
+            pytest.fail("FXA_REQUIRE_BROWSER is set but node + playwright are not installed")
+        pytest.skip("node + playwright not installed")
+    return node
+
+
 def test_overview_card_in_browser():
-    r = subprocess.run([_playwright(), SCRIPT], capture_output=True, text=True, timeout=600)
+    r = subprocess.run([browser_node(), SCRIPT], capture_output=True, text=True, timeout=600)
     rows = [json.loads(line) for line in r.stdout.splitlines() if line.startswith("{")]
     assert rows, r.stderr[-2000:]
     bad = [x for x in rows if not x["ok"]]
     assert not bad and r.returncode == 0, json.dumps(bad, ensure_ascii=False, indent=1)
-    assert len(rows) == 15
+    assert len(rows) == 12

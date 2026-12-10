@@ -52,11 +52,6 @@ os.environ.update(
     AUTH_SECRET="test-auth-secret-0123456789abcdef",
     LICENSE_SECRET="test-license-secret-0123456789",
     ADMIN_KEY=OWNER_KEY,
-    # the older tests cover the open site (sign-up, user log-in, plans); tests/test_lockdown.py
-    # switches these off itself to cover the public demo
-    PUBLIC_SIGNUP="on",
-    PUBLIC_LOGIN="on",
-    BILLING="on",
 )
 for name in ("RENDER_EXTERNAL_URL", "TELEGRAM_BOT_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
              "SMTP_USER", "SMTP_PASS", "VAPID_PRIVATE_KEY"):
@@ -124,3 +119,17 @@ def api(monkeypatch):
     yield Api(main, db, TestClient(main.app), mailbox)
     ratelimit.reset()
     assert not NET_ATTEMPTS, f"test tried to use the network: {NET_ATTEMPTS}"
+
+
+# ---------------------------------------------------------------- CI: a skip is not a pass
+def pytest_sessionfinish(session, exitstatus):
+    """With FXA_NO_SKIPS set (the GitHub workflow), any skipped test fails the run, so a browser
+    check that could not start is never counted as passed."""
+    if not os.environ.get("FXA_NO_SKIPS"):
+        return
+    rep = session.config.pluginmanager.get_plugin("terminalreporter")
+    skipped = rep.stats.get("skipped", []) if rep else []
+    if skipped:
+        names = ", ".join(r.nodeid for r in skipped[:10])
+        print(f"\nFXA_NO_SKIPS: {len(skipped)} skipped test(s) count as failures: {names}")
+        session.exitstatus = 1

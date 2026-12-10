@@ -21,8 +21,8 @@ import accounts
 import push
 import warroom
 import audit
+from council import runner as council_runner
 import ratelimit
-import lockdown
 import spotrec
 import opportunity
 app = FastAPI(title="Forex AI Analyzer")
@@ -763,6 +763,7 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
     sec = engine.TF_SEC[interval]
 
     signal, why, ind = _rule(closes)
+    adx_now = engine.adx(points)[-1]               # trend strength: shown, not part of this rule
     closed = [float(p["c"]) for p in points if int(p["t"]) + sec <= now]
     if len(closed) >= MIN_ANALYZE_CANDLES - 1:
         confirmed, why_c, _ = _rule(closed)
@@ -787,7 +788,8 @@ def analyze_timeframe(interval, points=None, symbol="xau", now=None):
             "EMA20": round(ind["EMA20"], dp),
             "EMA50": round(ind["EMA50"], dp),
             "MACD": round(ind["MACD"], dp + 2),
-            "MACD_signal": round(ind["MACD_signal"], dp + 2)
+            "MACD_signal": round(ind["MACD_signal"], dp + 2),
+            "ADX": round(adx_now, 2) if adx_now is not None else None
         }
     }
 
@@ -846,8 +848,10 @@ def get_news():
                 "title": ev.get("title", ""),
                 "country": "USD",
                 "time": ts,
+                "impact": "High",
                 "forecast": ev.get("forecast", ""),
                 "previous": ev.get("previous", ""),
+                "actual": ev.get("actual", ""),
             })
         items.sort(key=lambda x: x["time"])
     except (requests.RequestException, ValueError) as exc:
@@ -870,9 +874,27 @@ def news_near(ts, window_min=30):
     return None
 
 
+NEWS_STALE_SEC = 6 * 3600          # the calendar is refreshed every 3 hours; twice that is old
+
+
+def news_status(now=None):
+    """When the calendar was last fetched and whether that copy is still current: "ok",
+    "stale" or "unavailable" (never fetched). Stale: older than NEWS_STALE_SEC, or a refresh
+    failed after the last successful fetch, whether or not that fetch left events in the cache
+    (forecasts and times may have changed since)."""
+    now = time.time() if now is None else now
+    with _cache_lock:
+        t, fail_t = _news_cache["t"], _news_cache["fail_t"]
+    if not t:
+        return {"status": "unavailable", "updated": None, "stale": True}
+    stale = now - t > NEWS_STALE_SEC or fail_t > t
+    return {"status": "stale" if stale else "ok", "updated": int(t), "stale": stale}
+
+
 @app.get("/news")
 def news():
-    return {"events": get_news(), "source": "Forex Factory (High impact, USD)"}
+    events = get_news()
+    return {"events": events, "source": "Forex Factory (High impact, USD)", **news_status()}
 
 
 @app.get("/health")
@@ -1367,24 +1389,20 @@ def current_user(request):
     if not token:
         return None
     try:
-        doc = accounts.user_from_token(token)
+        return accounts.user_from_token(token)
     except accounts.AuthError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc))
     except Exception as exc:
         print("auth: database error:", exc)
         raise HTTPException(status_code=503, detail="Бүртгэлийн сервер түр ажиллахгүй байна. Дахин оролдоно уу.")
-    if doc and not doc.get("admin") and not lockdown.login():
-        # public log-in paused: an earlier user session is not honoured (the account is kept)
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_LOGIN)
-    return doc
 
 
 def access(request):
     """Plan of the caller: the logged-in account's plan, else an old X-Access-Code, else None."""
     if bearer(request):
-        return accounts.live_plan(current_user(request))
+        return accounts.plan_info(current_user(request))
     code = request.headers.get("x-access-code", "").strip()
-    if not code or not lockdown.billing():               # old access codes are paused with billing
+    if not code:
         return None
     ticket = _reserve(LICENSE_FAILS, client_ip(request), "Хэт олон буруу код. 10 минутын дараа дахин оролдоно уу.")
     info = licensing.verify(code)
@@ -1396,25 +1414,19 @@ def access(request):
 def require_plan(request):
     info = access(request)
     if not info:
-        detail = ("BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана." if lockdown.users_open()
-                  else lockdown.ADMIN_ONLY)
-        raise HTTPException(status_code=401, detail=detail)
+        raise HTTPException(status_code=401, detail="BUY/SELL сигнал зөвхөн идэвхтэй багцтай хэрэглэгчид харагдана.")
     return info
 
 
 @app.get("/plans")
 def plans():
-    if not lockdown.billing():                         # prices are not offered while billing is paused
-        return {"configured": licensing.configured(), "accounts": accounts.configured(), **lockdown.state(), "plans": []}
-    return {"configured": licensing.configured(), "accounts": accounts.configured(), **lockdown.state(),
+    return {"configured": licensing.configured(), "accounts": accounts.configured(),
             "plans": [{"plan": k, "name": v["name"], "price": v["price"], "share_pct": round(v["share"] * 100)}
                       for k, v in licensing.PLANS.items()]}
 
 
 @app.get("/license")
 def license_check(request: Request):
-    if not lockdown.billing():
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_BILLING)
     if not licensing.configured():
         raise HTTPException(status_code=503, detail="Багцын систем хараахан тохируулагдаагүй байна.")
     info = access(request)
@@ -1445,8 +1457,6 @@ def _auth_call(fn, *args):
 
 @app.post("/auth/register")
 async def auth_register(request: Request):
-    if not lockdown.signup():                          # nothing is read or written
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_SIGNUP)
     ticket = _reserve(SIGNUPS, client_ip(request), "Хэт олон бүртгэл. Түр хүлээгээд дахин оролдоно уу.")
     try:
         body = await _body(request)
@@ -1475,8 +1485,6 @@ async def auth_login(request: Request):
                        status="failed" if exc.status_code == 401 else "error")
         raise
     ticket.refund()
-    if not doc.get("admin") and not lockdown.login():  # right password, but only admins may log in now
-        raise HTTPException(status_code=403, detail=lockdown.CLOSED_LOGIN)
     if owner:
         audit.note({"actor": "owner", "via": "login"}, "owner_login", ip, uid="owner")
     elif doc.get("admin"):
@@ -1487,26 +1495,10 @@ async def auth_login(request: Request):
 RESETS = ratelimit.Limiter("reset", 6, 3600)            # reset codes asked per IP per hour
 
 
-def _admin_account(login_name):
-    """Is this login an admin account? (read only; the owner's password is ADMIN_KEY, never reset by mail)"""
-    if accounts.is_admin_login(login_name):
-        return False
-    try:
-        doc = accounts.find(login_name)
-    except accounts.AuthError:
-        return False
-    except Exception as exc:
-        print("auth: database error:", exc)
-        raise HTTPException(status_code=503, detail="Бүртгэлийн сервер түр ажиллахгүй байна. Дахин оролдоно уу.")
-    return bool(doc and doc.get("admin"))
-
-
 @app.post("/auth/forgot")
 async def auth_forgot(request: Request):
     _reserve(RESETS, client_ip(request), "Хэт олон оролдлого. 1 цагийн дараа дахин оролдоно уу.")  # every ask counts
     body = await _body(request)
-    if not lockdown.login() and not _admin_account(body.get("login")):
-        return {"sent": "email"}                       # same answer as an unknown address; nothing sent or stored
     try:
         kind = accounts.reset_request(body.get("login"))
     except accounts.AuthError as exc:
@@ -1522,8 +1514,6 @@ async def auth_reset(request: Request):
     ticket = _reserve(AUTH_FAILS, client_ip(request), MSG_10MIN)
     try:
         body = await _body(request)
-        if not lockdown.login() and not _admin_account(body.get("login")):
-            raise HTTPException(status_code=400, detail="Код буруу эсвэл хугацаа нь дууссан байна.")
         doc = _auth_call(accounts.reset_confirm, body.get("login"), body.get("code"), body.get("password"))
     except HTTPException as exc:
         if exc.status_code != 400:
@@ -1977,7 +1967,7 @@ async def push_subscribe(request: Request):
     doc = current_user(request)
     if not doc:
         raise HTTPException(status_code=401, detail="Дахин нэвтэрнэ үү.")
-    if not accounts.live_plan(doc):
+    if not accounts.plan_info(doc):
         raise HTTPException(status_code=403, detail="Сигналын мэдэгдэл авахын тулд багц хэрэгтэй.")
     body = await _body(request)
     return {"ok": True, **_auth_call(push.subscribe, doc, body.get("subscription"), body.get("syms"), body.get("tfs"))}
@@ -2103,6 +2093,85 @@ def wr_latest(request: Request):
     if plan["share"] < 1.0:
         raise HTTPException(status_code=403, detail="AI War Room-ын шийдвэр Premium багцад.")
     return {"latest": _auth_call(warroom.latest_public)}
+
+
+# ---------------------------------------------------------------- Elite Trading Council (admin-only shadow mode)
+# Five independent deterministic agents and a Council (council/). Shadow mode only: results are
+# stored in council_* collections and shown to admins; nothing is published, pushed or traded, and
+# the existing signal engine, /analyze and Premium are untouched. Off unless COUNCIL_SHADOW_ENABLED=1
+# on the server; any admin can switch it off at once (POST /council/switch), only the owner on.
+council_runner.configure(market_signals=market_signals, get_price=get_price, get_news=get_news,
+                         news_status=news_status, market_closed=market_closed)
+
+
+@app.on_event("startup")
+def _start_council():
+    council_runner.start()                          # no-op unless COUNCIL_SHADOW_ENABLED=1 and COUNCIL_SHADOW_AUTO=1
+
+
+@app.get("/council/state")
+def council_state(request: Request):
+    require_admin(request)
+    return _auth_call(council_runner.state)
+
+
+@app.get("/council/runs")
+def council_runs(request: Request, limit: int = 50):
+    require_admin(request)
+    return {"runs": _auth_call(council_runner.store.runs, limit)}
+
+
+@app.get("/council/run")
+def council_run(request: Request, id: str = ""):
+    require_admin(request)
+    r = _auth_call(council_runner.store.run, id)
+    if not r:
+        raise HTTPException(status_code=404, detail="Council run not found.")
+    return r
+
+
+@app.get("/council/candidates")
+def council_candidates(request: Request, limit: int = 200):
+    # Shadow Mode: old engine signal vs evidence-based candidate, with forward metrics. Read only.
+    require_admin(request)
+    return _auth_call(council_runner.candidate_report, limit)
+
+
+@app.get("/council/snapshot")
+def council_snapshot(request: Request, key: str = ""):
+    require_admin(request)
+    r = _auth_call(council_runner.store.snapshot_doc, key)
+    if not r:
+        raise HTTPException(status_code=404, detail="Council snapshot not found.")
+    return r
+
+
+@app.post("/council/run")
+def council_run_now(request: Request):
+    actor = require_admin(request)
+    if not _auth_call(council_runner.enabled):
+        raise HTTPException(status_code=409, detail="Council shadow mode is off (COUNCIL_SHADOW_ENABLED / switch).")
+    with _audited(actor, "council_run", request) as rec:
+        res = _auth_call(council_runner.run_once, "admin")
+        rec.add(kind=res["status"], id=_short(res["id"]))
+    if res["status"] == "disabled":
+        raise HTTPException(status_code=409, detail="Council shadow mode is off (COUNCIL_SHADOW_ENABLED / switch).")
+    return res
+
+
+@app.post("/council/switch")
+async def council_switch(request: Request):
+    actor = require_admin(request)                  # switching OFF: any admin; switching ON: the owner only
+    body = await _body(request)
+    on = body.get("enabled")
+    if not isinstance(on, bool):
+        raise HTTPException(status_code=400, detail="enabled: true or false")
+    if on and actor["actor"] != "owner":
+        raise HTTPException(status_code=403, detail="Энэ үйлдлийг зөвхөн сайтын эзэмшигч хийнэ.")
+    with _audited(actor, "council_switch", request, params={"kind": "on" if on else "off"}):
+        sw = _auth_call(council_runner.store.set_switch, on, actor["actor"])
+    return {"switch": {"enabled": bool(sw.get("enabled")), "by": sw.get("by"), "at": sw.get("at")},
+            "enabled": _auth_call(council_runner.enabled)}
 
 
 @app.get("/signals")
