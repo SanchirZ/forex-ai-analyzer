@@ -1,0 +1,1626 @@
+{
+ "candidate_version": "candidate-1.0.0+2b3e3374e6",
+ "data": {
+  "15m": {
+   "bars": 103284,
+   "from": 1663595100,
+   "to": 1796045400
+  },
+  "1d": {
+   "bars": 1956,
+   "from": 1598572800,
+   "to": 1795910400
+  },
+  "1h": {
+   "bars": 38664,
+   "from": 1598616000,
+   "to": 1796043600
+  },
+  "4h": {
+   "bars": 10094,
+   "from": 1598616000,
+   "to": 1796040000
+  },
+  "5m": {
+   "bars": 150085,
+   "from": 1726666800,
+   "to": 1796045100
+  }
+ },
+ "dq_price_grades": {
+  "BAD": 1496,
+  "OK": 2152
+ },
+ "dq_volume_grades": {
+  "OK": 3588,
+  "UNAVAILABLE": 39,
+  "UNRELIABLE": 21
+ },
+ "generated_utc": "2026-12-09T21:23:18Z",
+ "is_oos_cut": {
+  "lit 1h": 1717467120.0,
+  "pb 15m": 1742948640.0,
+  "pb 5m": 1768155840.0
+ },
+ "orderflow": {
+  "status": "DATA_UNAVAILABLE",
+  "trades_evaluated_with_l2": 0,
+  "why": "no Level 2 / aggressor-side history exists in bt-data or any source the site has"
+ },
+ "results": {
+  "ALL": {
+   "IS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.055,
+      "false_signal_rate": 0.3811,
+      "max_drawdown_r": -47.847,
+      "n": 1968,
+      "profit_factor": 1.127,
+      "total_r": 108.214,
+      "win_rate": 0.5645
+     },
+     "before_costs": {
+      "expectancy_r": 0.1479,
+      "false_signal_rate": 0.3811,
+      "max_drawdown_r": -27.256,
+      "n": 1968,
+      "profit_factor": 1.378,
+      "total_r": 291.025,
+      "win_rate": 0.5645
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": 0.1763,
+       "false_signal_rate": 0.3276,
+       "max_drawdown_r": -18.12,
+       "n": 467,
+       "profit_factor": 1.484,
+       "total_r": 82.327,
+       "win_rate": 0.6531
+      },
+      "before_costs": {
+       "expectancy_r": 0.2716,
+       "false_signal_rate": 0.3276,
+       "max_drawdown_r": -15.9,
+       "n": 467,
+       "profit_factor": 1.817,
+       "total_r": 126.831,
+       "win_rate": 0.6531
+      },
+      "blocked": {
+       "expectancy_r": 0.0172,
+       "false_signal_rate": 0.3977,
+       "max_drawdown_r": -47.847,
+       "n": 1501,
+       "profit_factor": 1.038,
+       "total_r": 25.887,
+       "win_rate": 0.537
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.1213,
+       "hi95": 0.2435,
+       "lo95": 0.0107
+      }
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": 0.0967,
+       "false_signal_rate": 0.3468,
+       "max_drawdown_r": -37.933,
+       "n": 888,
+       "profit_factor": 1.251,
+       "total_r": 85.838,
+       "win_rate": 0.634
+      },
+      "before_costs": {
+       "expectancy_r": 0.1892,
+       "false_signal_rate": 0.3468,
+       "max_drawdown_r": -27.506,
+       "n": 888,
+       "profit_factor": 1.538,
+       "total_r": 168.051,
+       "win_rate": 0.634
+      },
+      "blocked": {
+       "expectancy_r": 0.0207,
+       "false_signal_rate": 0.4093,
+       "max_drawdown_r": -47.847,
+       "n": 1080,
+       "profit_factor": 1.044,
+       "total_r": 22.377,
+       "win_rate": 0.5074
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0417,
+       "hi95": 0.1243,
+       "lo95": -0.0422
+      }
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.1271,
+       "false_signal_rate": 0.3626,
+       "max_drawdown_r": -23.113,
+       "n": 1194,
+       "profit_factor": 1.31,
+       "total_r": 151.787,
+       "win_rate": 0.5879
+      },
+      "before_costs": {
+       "expectancy_r": 0.2195,
+       "false_signal_rate": 0.3626,
+       "max_drawdown_r": -19.65,
+       "n": 1194,
+       "profit_factor": 1.59,
+       "total_r": 262.047,
+       "win_rate": 0.5879
+      },
+      "blocked": {
+       "expectancy_r": -0.0563,
+       "false_signal_rate": 0.4096,
+       "max_drawdown_r": -46.21,
+       "n": 774,
+       "profit_factor": 0.879,
+       "total_r": -43.573,
+       "win_rate": 0.5284
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0721,
+       "hi95": 0.1539,
+       "lo95": -0.0096
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.1506,
+       "false_signal_rate": 0.3504,
+       "max_drawdown_r": -18.12,
+       "n": 1033,
+       "profit_factor": 1.38,
+       "total_r": 155.525,
+       "win_rate": 0.6002
+      },
+      "before_costs": {
+       "expectancy_r": 0.2437,
+       "false_signal_rate": 0.3504,
+       "max_drawdown_r": -15.9,
+       "n": 1033,
+       "profit_factor": 1.679,
+       "total_r": 251.78,
+       "win_rate": 0.6002
+      },
+      "blocked": {
+       "expectancy_r": -0.0506,
+       "false_signal_rate": 0.415,
+       "max_drawdown_r": -57.905,
+       "n": 935,
+       "profit_factor": 0.893,
+       "total_r": -47.311,
+       "win_rate": 0.5251
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0956,
+       "hi95": 0.1846,
+       "lo95": 0.0133
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.0891,
+       "false_signal_rate": 0.3701,
+       "max_drawdown_r": -29.849,
+       "n": 1513,
+       "profit_factor": 1.213,
+       "total_r": 134.772,
+       "win_rate": 0.5816
+      },
+      "before_costs": {
+       "expectancy_r": 0.1835,
+       "false_signal_rate": 0.3701,
+       "max_drawdown_r": -22.158,
+       "n": 1513,
+       "profit_factor": 1.484,
+       "total_r": 277.581,
+       "win_rate": 0.5816
+      },
+      "blocked": {
+       "expectancy_r": -0.0584,
+       "false_signal_rate": 0.4176,
+       "max_drawdown_r": -32.824,
+       "n": 455,
+       "profit_factor": 0.878,
+       "total_r": -26.557,
+       "win_rate": 0.5077
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0341,
+       "hi95": 0.1097,
+       "lo95": -0.0405
+      }
+     }
+    }
+   },
+   "OOS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.0991,
+      "false_signal_rate": 0.422,
+      "max_drawdown_r": -54.217,
+      "n": 1680,
+      "profit_factor": 1.215,
+      "total_r": 166.409,
+      "win_rate": 0.5417
+     },
+     "before_costs": {
+      "expectancy_r": 0.1617,
+      "false_signal_rate": 0.422,
+      "max_drawdown_r": -29.407,
+      "n": 1680,
+      "profit_factor": 1.373,
+      "total_r": 271.7,
+      "win_rate": 0.5435
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": 0.1558,
+       "false_signal_rate": 0.4006,
+       "max_drawdown_r": -13.799,
+       "n": 704,
+       "profit_factor": 1.358,
+       "total_r": 109.707,
+       "win_rate": 0.5696
+      },
+      "before_costs": {
+       "expectancy_r": 0.2164,
+       "false_signal_rate": 0.4006,
+       "max_drawdown_r": -10.86,
+       "n": 704,
+       "profit_factor": 1.528,
+       "total_r": 152.367,
+       "win_rate": 0.5724
+      },
+      "blocked": {
+       "expectancy_r": 0.0581,
+       "false_signal_rate": 0.4375,
+       "max_drawdown_r": -48.359,
+       "n": 976,
+       "profit_factor": 1.121,
+       "total_r": 56.701,
+       "win_rate": 0.5215
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0568,
+       "hi95": 0.1564,
+       "lo95": -0.0426
+      }
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": 0.0946,
+       "false_signal_rate": 0.4272,
+       "max_drawdown_r": -43.959,
+       "n": 1264,
+       "profit_factor": 1.204,
+       "total_r": 119.634,
+       "win_rate": 0.5483
+      },
+      "before_costs": {
+       "expectancy_r": 0.1563,
+       "false_signal_rate": 0.4272,
+       "max_drawdown_r": -27.075,
+       "n": 1264,
+       "profit_factor": 1.358,
+       "total_r": 197.507,
+       "win_rate": 0.5498
+      },
+      "blocked": {
+       "expectancy_r": 0.1124,
+       "false_signal_rate": 0.4062,
+       "max_drawdown_r": -20.131,
+       "n": 416,
+       "profit_factor": 1.246,
+       "total_r": 46.775,
+       "win_rate": 0.5216
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.0044,
+       "hi95": 0.0819,
+       "lo95": -0.0919
+      }
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.1559,
+       "false_signal_rate": 0.4023,
+       "max_drawdown_r": -24.403,
+       "n": 957,
+       "profit_factor": 1.353,
+       "total_r": 149.18,
+       "win_rate": 0.5549
+      },
+      "before_costs": {
+       "expectancy_r": 0.2163,
+       "false_signal_rate": 0.4023,
+       "max_drawdown_r": -17.96,
+       "n": 957,
+       "profit_factor": 1.521,
+       "total_r": 206.995,
+       "win_rate": 0.5569
+      },
+      "blocked": {
+       "expectancy_r": 0.0238,
+       "false_signal_rate": 0.4481,
+       "max_drawdown_r": -50.416,
+       "n": 723,
+       "profit_factor": 1.049,
+       "total_r": 17.228,
+       "win_rate": 0.5242
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0568,
+       "hi95": 0.1515,
+       "lo95": -0.0401
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.1546,
+       "false_signal_rate": 0.3966,
+       "max_drawdown_r": -14.289,
+       "n": 880,
+       "profit_factor": 1.355,
+       "total_r": 136.086,
+       "win_rate": 0.5591
+      },
+      "before_costs": {
+       "expectancy_r": 0.2159,
+       "false_signal_rate": 0.3966,
+       "max_drawdown_r": -12.61,
+       "n": 880,
+       "profit_factor": 1.527,
+       "total_r": 189.978,
+       "win_rate": 0.5614
+      },
+      "blocked": {
+       "expectancy_r": 0.0379,
+       "false_signal_rate": 0.45,
+       "max_drawdown_r": -56.895,
+       "n": 800,
+       "profit_factor": 1.077,
+       "total_r": 30.323,
+       "win_rate": 0.5225
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0556,
+       "hi95": 0.1573,
+       "lo95": -0.0402
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.0982,
+       "false_signal_rate": 0.4232,
+       "max_drawdown_r": -40.611,
+       "n": 1425,
+       "profit_factor": 1.212,
+       "total_r": 139.928,
+       "win_rate": 0.5404
+      },
+      "before_costs": {
+       "expectancy_r": 0.1624,
+       "false_signal_rate": 0.4232,
+       "max_drawdown_r": -20.33,
+       "n": 1425,
+       "profit_factor": 1.374,
+       "total_r": 231.469,
+       "win_rate": 0.5425
+      },
+      "blocked": {
+       "expectancy_r": 0.1038,
+       "false_signal_rate": 0.4157,
+       "max_drawdown_r": -20.985,
+       "n": 255,
+       "profit_factor": 1.231,
+       "total_r": 26.48,
+       "win_rate": 0.549
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.0009,
+       "hi95": 0.0847,
+       "lo95": -0.0834
+      }
+     }
+    }
+   }
+  },
+  "lit 1h": {
+   "IS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.1517,
+      "false_signal_rate": 0.3438,
+      "max_drawdown_r": -7.388,
+      "n": 64,
+      "profit_factor": 1.423,
+      "total_r": 9.709,
+      "win_rate": 0.6562
+     },
+     "before_costs": {
+      "expectancy_r": 0.1953,
+      "false_signal_rate": 0.3438,
+      "max_drawdown_r": -6.75,
+      "n": 64,
+      "profit_factor": 1.568,
+      "total_r": 12.5,
+      "win_rate": 0.6562
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": null,
+       "false_signal_rate": null,
+       "max_drawdown_r": 0.0,
+       "n": 0,
+       "profit_factor": null,
+       "total_r": 0.0,
+       "win_rate": null
+      },
+      "before_costs": {
+       "expectancy_r": null,
+       "false_signal_rate": null,
+       "max_drawdown_r": 0.0,
+       "n": 0,
+       "profit_factor": null,
+       "total_r": 0.0,
+       "win_rate": null
+      },
+      "blocked": {
+       "expectancy_r": 0.1517,
+       "false_signal_rate": 0.3438,
+       "max_drawdown_r": -7.388,
+       "n": 64,
+       "profit_factor": 1.423,
+       "total_r": 9.709,
+       "win_rate": 0.6562
+      },
+      "expectancy_diff_vs_old": null
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": null,
+       "false_signal_rate": null,
+       "max_drawdown_r": 0.0,
+       "n": 0,
+       "profit_factor": null,
+       "total_r": 0.0,
+       "win_rate": null
+      },
+      "before_costs": {
+       "expectancy_r": null,
+       "false_signal_rate": null,
+       "max_drawdown_r": 0.0,
+       "n": 0,
+       "profit_factor": null,
+       "total_r": 0.0,
+       "win_rate": null
+      },
+      "blocked": {
+       "expectancy_r": 0.1517,
+       "false_signal_rate": 0.3438,
+       "max_drawdown_r": -7.388,
+       "n": 64,
+       "profit_factor": 1.423,
+       "total_r": 9.709,
+       "win_rate": 0.6562
+      },
+      "expectancy_diff_vs_old": null
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.2579,
+       "false_signal_rate": 0.3036,
+       "max_drawdown_r": -4.603,
+       "n": 56,
+       "profit_factor": 1.817,
+       "total_r": 14.442,
+       "win_rate": 0.6964
+      },
+      "before_costs": {
+       "expectancy_r": 0.2991,
+       "false_signal_rate": 0.3036,
+       "max_drawdown_r": -4.25,
+       "n": 56,
+       "profit_factor": 1.985,
+       "total_r": 16.75,
+       "win_rate": 0.6964
+      },
+      "blocked": {
+       "expectancy_r": -0.5916,
+       "false_signal_rate": 0.625,
+       "max_drawdown_r": -5.121,
+       "n": 8,
+       "profit_factor": 0.105,
+       "total_r": -4.733,
+       "win_rate": 0.375
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.1062,
+       "hi95": 0.5283,
+       "lo95": -0.3058
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.3853,
+       "false_signal_rate": 0.234,
+       "max_drawdown_r": -4.566,
+       "n": 47,
+       "profit_factor": 2.589,
+       "total_r": 18.109,
+       "win_rate": 0.766
+      },
+      "before_costs": {
+       "expectancy_r": 0.4255,
+       "false_signal_rate": 0.234,
+       "max_drawdown_r": -4.25,
+       "n": 47,
+       "profit_factor": 2.818,
+       "total_r": 20.0,
+       "win_rate": 0.766
+      },
+      "blocked": {
+       "expectancy_r": -0.4941,
+       "false_signal_rate": 0.6471,
+       "max_drawdown_r": -9.066,
+       "n": 17,
+       "profit_factor": 0.274,
+       "total_r": -8.4,
+       "win_rate": 0.3529
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.2336,
+       "hi95": 0.6675,
+       "lo95": -0.1814
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.3808,
+       "false_signal_rate": 0.2292,
+       "max_drawdown_r": -4.566,
+       "n": 48,
+       "profit_factor": 2.603,
+       "total_r": 18.277,
+       "win_rate": 0.7708
+      },
+      "before_costs": {
+       "expectancy_r": 0.4219,
+       "false_signal_rate": 0.2292,
+       "max_drawdown_r": -4.25,
+       "n": 48,
+       "profit_factor": 2.841,
+       "total_r": 20.25,
+       "win_rate": 0.7708
+      },
+      "blocked": {
+       "expectancy_r": -0.5355,
+       "false_signal_rate": 0.6875,
+       "max_drawdown_r": -9.066,
+       "n": 16,
+       "profit_factor": 0.259,
+       "total_r": -8.568,
+       "win_rate": 0.3125
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.2291,
+       "hi95": 0.6461,
+       "lo95": -0.161
+      }
+     }
+    }
+   },
+   "OOS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.159,
+      "false_signal_rate": 0.4576,
+      "max_drawdown_r": -7.922,
+      "n": 59,
+      "profit_factor": 1.338,
+      "total_r": 9.383,
+      "win_rate": 0.5424
+     },
+     "before_costs": {
+      "expectancy_r": 0.1864,
+      "false_signal_rate": 0.4576,
+      "max_drawdown_r": -7.75,
+      "n": 59,
+      "profit_factor": 1.407,
+      "total_r": 11.0,
+      "win_rate": 0.5424
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": -0.1086,
+       "false_signal_rate": 0.6667,
+       "max_drawdown_r": -5.888,
+       "n": 12,
+       "profit_factor": 0.841,
+       "total_r": -1.303,
+       "win_rate": 0.3333
+      },
+      "before_costs": {
+       "expectancy_r": -0.0833,
+       "false_signal_rate": 0.6667,
+       "max_drawdown_r": -5.75,
+       "n": 12,
+       "profit_factor": 0.875,
+       "total_r": -1.0,
+       "win_rate": 0.3333
+      },
+      "blocked": {
+       "expectancy_r": 0.2274,
+       "false_signal_rate": 0.4043,
+       "max_drawdown_r": -5.821,
+       "n": 47,
+       "profit_factor": 1.546,
+       "total_r": 10.687,
+       "win_rate": 0.5957
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.2677,
+       "hi95": 0.6276,
+       "lo95": -1.0953
+      }
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": -0.0546,
+       "false_signal_rate": 0.5429,
+       "max_drawdown_r": -8.043,
+       "n": 35,
+       "profit_factor": 0.902,
+       "total_r": -1.91,
+       "win_rate": 0.4571
+      },
+      "before_costs": {
+       "expectancy_r": -0.0286,
+       "false_signal_rate": 0.5429,
+       "max_drawdown_r": -7.25,
+       "n": 35,
+       "profit_factor": 0.947,
+       "total_r": -1.0,
+       "win_rate": 0.4571
+      },
+      "blocked": {
+       "expectancy_r": 0.4706,
+       "false_signal_rate": 0.3333,
+       "max_drawdown_r": -3.661,
+       "n": 24,
+       "profit_factor": 2.369,
+       "total_r": 11.293,
+       "win_rate": 0.6667
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.2136,
+       "hi95": 0.3127,
+       "lo95": -0.7453
+      }
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.0264,
+       "false_signal_rate": 0.5455,
+       "max_drawdown_r": -6.065,
+       "n": 33,
+       "profit_factor": 1.047,
+       "total_r": 0.87,
+       "win_rate": 0.4545
+      },
+      "before_costs": {
+       "expectancy_r": 0.053,
+       "false_signal_rate": 0.5455,
+       "max_drawdown_r": -5.75,
+       "n": 33,
+       "profit_factor": 1.097,
+       "total_r": 1.75,
+       "win_rate": 0.4545
+      },
+      "blocked": {
+       "expectancy_r": 0.3274,
+       "false_signal_rate": 0.3462,
+       "max_drawdown_r": -4.3,
+       "n": 26,
+       "profit_factor": 1.918,
+       "total_r": 8.513,
+       "win_rate": 0.6538
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.1327,
+       "hi95": 0.4447,
+       "lo95": -0.7109
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.0853,
+       "false_signal_rate": 0.5556,
+       "max_drawdown_r": -7.165,
+       "n": 18,
+       "profit_factor": 1.149,
+       "total_r": 1.536,
+       "win_rate": 0.4444
+      },
+      "before_costs": {
+       "expectancy_r": 0.1111,
+       "false_signal_rate": 0.5556,
+       "max_drawdown_r": -7.0,
+       "n": 18,
+       "profit_factor": 1.2,
+       "total_r": 2.0,
+       "win_rate": 0.4444
+      },
+      "blocked": {
+       "expectancy_r": 0.1914,
+       "false_signal_rate": 0.4146,
+       "max_drawdown_r": -7.417,
+       "n": 41,
+       "profit_factor": 1.448,
+       "total_r": 7.847,
+       "win_rate": 0.5854
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.0737,
+       "hi95": 0.6905,
+       "lo95": -0.7672
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.2952,
+       "false_signal_rate": 0.4762,
+       "max_drawdown_r": -7.165,
+       "n": 21,
+       "profit_factor": 1.603,
+       "total_r": 6.199,
+       "win_rate": 0.5238
+      },
+      "before_costs": {
+       "expectancy_r": 0.3214,
+       "false_signal_rate": 0.4762,
+       "max_drawdown_r": -7.0,
+       "n": 21,
+       "profit_factor": 1.675,
+       "total_r": 6.75,
+       "win_rate": 0.5238
+      },
+      "blocked": {
+       "expectancy_r": 0.0838,
+       "false_signal_rate": 0.4474,
+       "max_drawdown_r": -7.625,
+       "n": 38,
+       "profit_factor": 1.182,
+       "total_r": 3.185,
+       "win_rate": 0.5526
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.1361,
+       "hi95": 0.8392,
+       "lo95": -0.5331
+      }
+     }
+    }
+   }
+  },
+  "pb 15m": {
+   "IS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.0455,
+      "false_signal_rate": 0.4113,
+      "max_drawdown_r": -46.169,
+      "n": 1060,
+      "profit_factor": 1.095,
+      "total_r": 48.242,
+      "win_rate": 0.4877
+     },
+     "before_costs": {
+      "expectancy_r": 0.1382,
+      "false_signal_rate": 0.4113,
+      "max_drawdown_r": -23.63,
+      "n": 1060,
+      "profit_factor": 1.321,
+      "total_r": 146.525,
+      "win_rate": 0.4877
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": 0.2617,
+       "false_signal_rate": 0.3363,
+       "max_drawdown_r": -8.556,
+       "n": 113,
+       "profit_factor": 1.679,
+       "total_r": 29.577,
+       "win_rate": 0.5841
+      },
+      "before_costs": {
+       "expectancy_r": 0.337,
+       "false_signal_rate": 0.3363,
+       "max_drawdown_r": -7.9,
+       "n": 113,
+       "profit_factor": 1.948,
+       "total_r": 38.081,
+       "win_rate": 0.5841
+      },
+      "blocked": {
+       "expectancy_r": 0.0197,
+       "false_signal_rate": 0.4203,
+       "max_drawdown_r": -46.169,
+       "n": 947,
+       "profit_factor": 1.04,
+       "total_r": 18.665,
+       "win_rate": 0.4762
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.2162,
+       "hi95": 0.4299,
+       "lo95": 0.0045
+      }
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": 0.1928,
+       "false_signal_rate": 0.3811,
+       "max_drawdown_r": -17.876,
+       "n": 265,
+       "profit_factor": 1.448,
+       "total_r": 51.08,
+       "win_rate": 0.5547
+      },
+      "before_costs": {
+       "expectancy_r": 0.2681,
+       "false_signal_rate": 0.3811,
+       "max_drawdown_r": -14.756,
+       "n": 265,
+       "profit_factor": 1.674,
+       "total_r": 71.051,
+       "win_rate": 0.5547
+      },
+      "blocked": {
+       "expectancy_r": -0.0036,
+       "false_signal_rate": 0.4214,
+       "max_drawdown_r": -46.169,
+       "n": 795,
+       "profit_factor": 0.993,
+       "total_r": -2.838,
+       "win_rate": 0.4654
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.1472,
+       "hi95": 0.2902,
+       "lo95": 0.0004
+      }
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.0865,
+       "false_signal_rate": 0.3966,
+       "max_drawdown_r": -19.88,
+       "n": 638,
+       "profit_factor": 1.188,
+       "total_r": 55.185,
+       "win_rate": 0.511
+      },
+      "before_costs": {
+       "expectancy_r": 0.1788,
+       "false_signal_rate": 0.3966,
+       "max_drawdown_r": -12.768,
+       "n": 638,
+       "profit_factor": 1.432,
+       "total_r": 114.047,
+       "win_rate": 0.511
+      },
+      "blocked": {
+       "expectancy_r": -0.0165,
+       "false_signal_rate": 0.4336,
+       "max_drawdown_r": -38.081,
+       "n": 422,
+       "profit_factor": 0.967,
+       "total_r": -6.943,
+       "win_rate": 0.4526
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.041,
+       "hi95": 0.1489,
+       "lo95": -0.0665
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.1119,
+       "false_signal_rate": 0.3791,
+       "max_drawdown_r": -18.218,
+       "n": 517,
+       "profit_factor": 1.253,
+       "total_r": 57.839,
+       "win_rate": 0.5222
+      },
+      "before_costs": {
+       "expectancy_r": 0.2056,
+       "false_signal_rate": 0.3791,
+       "max_drawdown_r": -11.13,
+       "n": 517,
+       "profit_factor": 1.518,
+       "total_r": 106.28,
+       "win_rate": 0.5222
+      },
+      "blocked": {
+       "expectancy_r": -0.0177,
+       "false_signal_rate": 0.442,
+       "max_drawdown_r": -40.463,
+       "n": 543,
+       "profit_factor": 0.966,
+       "total_r": -9.598,
+       "win_rate": 0.4549
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0664,
+       "hi95": 0.1844,
+       "lo95": -0.0471
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.0758,
+       "false_signal_rate": 0.3989,
+       "max_drawdown_r": -30.829,
+       "n": 742,
+       "profit_factor": 1.163,
+       "total_r": 56.266,
+       "win_rate": 0.5027
+      },
+      "before_costs": {
+       "expectancy_r": 0.1709,
+       "false_signal_rate": 0.3989,
+       "max_drawdown_r": -16.492,
+       "n": 742,
+       "profit_factor": 1.411,
+       "total_r": 126.831,
+       "win_rate": 0.5027
+      },
+      "blocked": {
+       "expectancy_r": -0.0252,
+       "false_signal_rate": 0.4403,
+       "max_drawdown_r": -23.499,
+       "n": 318,
+       "profit_factor": 0.951,
+       "total_r": -8.024,
+       "win_rate": 0.4528
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0303,
+       "hi95": 0.1345,
+       "lo95": -0.069
+      }
+     }
+    }
+   },
+   "OOS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.0902,
+      "false_signal_rate": 0.4405,
+      "max_drawdown_r": -33.138,
+      "n": 874,
+      "profit_factor": 1.185,
+      "total_r": 78.803,
+      "win_rate": 0.4897
+     },
+     "before_costs": {
+      "expectancy_r": 0.1387,
+      "false_signal_rate": 0.4405,
+      "max_drawdown_r": -25.058,
+      "n": 874,
+      "profit_factor": 1.3,
+      "total_r": 121.2,
+      "win_rate": 0.4931
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": 0.1587,
+       "false_signal_rate": 0.4164,
+       "max_drawdown_r": -9.194,
+       "n": 329,
+       "profit_factor": 1.348,
+       "total_r": 52.227,
+       "win_rate": 0.5198
+      },
+      "before_costs": {
+       "expectancy_r": 0.2002,
+       "false_signal_rate": 0.4164,
+       "max_drawdown_r": -8.279,
+       "n": 329,
+       "profit_factor": 1.459,
+       "total_r": 65.867,
+       "win_rate": 0.5258
+      },
+      "blocked": {
+       "expectancy_r": 0.0488,
+       "false_signal_rate": 0.455,
+       "max_drawdown_r": -32.676,
+       "n": 545,
+       "profit_factor": 1.096,
+       "total_r": 26.576,
+       "win_rate": 0.4716
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0686,
+       "hi95": 0.2132,
+       "lo95": -0.0698
+      }
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": 0.0711,
+       "false_signal_rate": 0.4623,
+       "max_drawdown_r": -30.925,
+       "n": 597,
+       "profit_factor": 1.141,
+       "total_r": 42.464,
+       "win_rate": 0.4858
+      },
+      "before_costs": {
+       "expectancy_r": 0.1152,
+       "false_signal_rate": 0.4623,
+       "max_drawdown_r": -21.749,
+       "n": 597,
+       "profit_factor": 1.239,
+       "total_r": 68.757,
+       "win_rate": 0.4891
+      },
+      "blocked": {
+       "expectancy_r": 0.1312,
+       "false_signal_rate": 0.3935,
+       "max_drawdown_r": -11.478,
+       "n": 277,
+       "profit_factor": 1.291,
+       "total_r": 36.34,
+       "win_rate": 0.4982
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.019,
+       "hi95": 0.1005,
+       "lo95": -0.1368
+      }
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.1792,
+       "false_signal_rate": 0.3968,
+       "max_drawdown_r": -9.503,
+       "n": 499,
+       "profit_factor": 1.404,
+       "total_r": 89.403,
+       "win_rate": 0.521
+      },
+      "before_costs": {
+       "expectancy_r": 0.2249,
+       "false_signal_rate": 0.3968,
+       "max_drawdown_r": -9.172,
+       "n": 499,
+       "profit_factor": 1.533,
+       "total_r": 112.245,
+       "win_rate": 0.5251
+      },
+      "blocked": {
+       "expectancy_r": -0.0283,
+       "false_signal_rate": 0.4987,
+       "max_drawdown_r": -42.036,
+       "n": 375,
+       "profit_factor": 0.948,
+       "total_r": -10.599,
+       "win_rate": 0.448
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.089,
+       "hi95": 0.2099,
+       "lo95": -0.0386
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.1658,
+       "false_signal_rate": 0.396,
+       "max_drawdown_r": -9.194,
+       "n": 452,
+       "profit_factor": 1.374,
+       "total_r": 74.946,
+       "win_rate": 0.5177
+      },
+      "before_costs": {
+       "expectancy_r": 0.2112,
+       "false_signal_rate": 0.396,
+       "max_drawdown_r": -8.279,
+       "n": 452,
+       "profit_factor": 1.501,
+       "total_r": 95.478,
+       "win_rate": 0.5221
+      },
+      "blocked": {
+       "expectancy_r": 0.0091,
+       "false_signal_rate": 0.4882,
+       "max_drawdown_r": -41.245,
+       "n": 422,
+       "profit_factor": 1.017,
+       "total_r": 3.857,
+       "win_rate": 0.4597
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0756,
+       "hi95": 0.2028,
+       "lo95": -0.0543
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.0823,
+       "false_signal_rate": 0.4443,
+       "max_drawdown_r": -29.706,
+       "n": 718,
+       "profit_factor": 1.167,
+       "total_r": 59.057,
+       "win_rate": 0.4833
+      },
+      "before_costs": {
+       "expectancy_r": 0.1305,
+       "false_signal_rate": 0.4443,
+       "max_drawdown_r": -19.261,
+       "n": 718,
+       "profit_factor": 1.279,
+       "total_r": 93.719,
+       "win_rate": 0.4875
+      },
+      "blocked": {
+       "expectancy_r": 0.1266,
+       "false_signal_rate": 0.4231,
+       "max_drawdown_r": -10.108,
+       "n": 156,
+       "profit_factor": 1.273,
+       "total_r": 19.747,
+       "win_rate": 0.5192
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.0079,
+       "hi95": 0.1002,
+       "lo95": -0.1226
+      }
+     }
+    }
+   }
+  },
+  "pb 5m": {
+   "IS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.0596,
+      "false_signal_rate": 0.346,
+      "max_drawdown_r": -20.859,
+      "n": 844,
+      "profit_factor": 1.157,
+      "total_r": 50.263,
+      "win_rate": 0.654
+     },
+     "before_costs": {
+      "expectancy_r": 0.1564,
+      "false_signal_rate": 0.346,
+      "max_drawdown_r": -13.0,
+      "n": 844,
+      "profit_factor": 1.452,
+      "total_r": 132.0,
+      "win_rate": 0.654
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": 0.149,
+       "false_signal_rate": 0.3249,
+       "max_drawdown_r": -12.641,
+       "n": 354,
+       "profit_factor": 1.417,
+       "total_r": 52.75,
+       "win_rate": 0.6751
+      },
+      "before_costs": {
+       "expectancy_r": 0.2507,
+       "false_signal_rate": 0.3249,
+       "max_drawdown_r": -11.5,
+       "n": 354,
+       "profit_factor": 1.772,
+       "total_r": 88.75,
+       "win_rate": 0.6751
+      },
+      "blocked": {
+       "expectancy_r": -0.0051,
+       "false_signal_rate": 0.3612,
+       "max_drawdown_r": -22.845,
+       "n": 490,
+       "profit_factor": 0.987,
+       "total_r": -2.487,
+       "win_rate": 0.6388
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0895,
+       "hi95": 0.2301,
+       "lo95": -0.0467
+      }
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": 0.0558,
+       "false_signal_rate": 0.3323,
+       "max_drawdown_r": -20.998,
+       "n": 623,
+       "profit_factor": 1.153,
+       "total_r": 34.758,
+       "win_rate": 0.6677
+      },
+      "before_costs": {
+       "expectancy_r": 0.1557,
+       "false_signal_rate": 0.3323,
+       "max_drawdown_r": -13.25,
+       "n": 623,
+       "profit_factor": 1.469,
+       "total_r": 97.0,
+       "win_rate": 0.6677
+      },
+      "blocked": {
+       "expectancy_r": 0.0702,
+       "false_signal_rate": 0.3846,
+       "max_drawdown_r": -11.141,
+       "n": 221,
+       "profit_factor": 1.168,
+       "total_r": 15.505,
+       "win_rate": 0.6154
+      },
+      "expectancy_diff_vs_old": {
+       "diff": -0.0038,
+       "hi95": 0.1116,
+       "lo95": -0.116
+      }
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.1643,
+       "false_signal_rate": 0.326,
+       "max_drawdown_r": -17.52,
+       "n": 500,
+       "profit_factor": 1.461,
+       "total_r": 82.16,
+       "win_rate": 0.674
+      },
+      "before_costs": {
+       "expectancy_r": 0.2625,
+       "false_signal_rate": 0.326,
+       "max_drawdown_r": -14.0,
+       "n": 500,
+       "profit_factor": 1.805,
+       "total_r": 131.25,
+       "win_rate": 0.674
+      },
+      "blocked": {
+       "expectancy_r": -0.0927,
+       "false_signal_rate": 0.375,
+       "max_drawdown_r": -33.793,
+       "n": 344,
+       "profit_factor": 0.775,
+       "total_r": -31.897,
+       "win_rate": 0.625
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.1048,
+       "hi95": 0.2255,
+       "lo95": -0.0222
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.1697,
+       "false_signal_rate": 0.3305,
+       "max_drawdown_r": -16.583,
+       "n": 469,
+       "profit_factor": 1.469,
+       "total_r": 79.576,
+       "win_rate": 0.6695
+      },
+      "before_costs": {
+       "expectancy_r": 0.2676,
+       "false_signal_rate": 0.3305,
+       "max_drawdown_r": -13.25,
+       "n": 469,
+       "profit_factor": 1.81,
+       "total_r": 125.5,
+       "win_rate": 0.6695
+      },
+      "blocked": {
+       "expectancy_r": -0.0782,
+       "false_signal_rate": 0.3653,
+       "max_drawdown_r": -31.044,
+       "n": 375,
+       "profit_factor": 0.805,
+       "total_r": -29.313,
+       "win_rate": 0.6347
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.1101,
+       "hi95": 0.2387,
+       "lo95": -0.0198
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.0833,
+       "false_signal_rate": 0.3499,
+       "max_drawdown_r": -17.686,
+       "n": 723,
+       "profit_factor": 1.217,
+       "total_r": 60.229,
+       "win_rate": 0.6501
+      },
+      "before_costs": {
+       "expectancy_r": 0.1805,
+       "false_signal_rate": 0.3499,
+       "max_drawdown_r": -11.75,
+       "n": 723,
+       "profit_factor": 1.516,
+       "total_r": 130.5,
+       "win_rate": 0.6501
+      },
+      "blocked": {
+       "expectancy_r": -0.0824,
+       "false_signal_rate": 0.3223,
+       "max_drawdown_r": -12.276,
+       "n": 121,
+       "profit_factor": 0.768,
+       "total_r": -9.966,
+       "win_rate": 0.6777
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0238,
+       "hi95": 0.1329,
+       "lo95": -0.0899
+      }
+     }
+    }
+   },
+   "OOS": {
+    "old": {
+     "after_costs": {
+      "expectancy_r": 0.1047,
+      "false_signal_rate": 0.3976,
+      "max_drawdown_r": -18.598,
+      "n": 747,
+      "profit_factor": 1.243,
+      "total_r": 78.222,
+      "win_rate": 0.6024
+     },
+     "before_costs": {
+      "expectancy_r": 0.1867,
+      "false_signal_rate": 0.3976,
+      "max_drawdown_r": -13.25,
+      "n": 747,
+      "profit_factor": 1.47,
+      "total_r": 139.5,
+      "win_rate": 0.6024
+     }
+    },
+    "variants": {
+     "ALL": {
+      "after_costs": {
+       "expectancy_r": 0.1619,
+       "false_signal_rate": 0.3774,
+       "max_drawdown_r": -9.478,
+       "n": 363,
+       "profit_factor": 1.397,
+       "total_r": 58.784,
+       "win_rate": 0.6226
+      },
+      "before_costs": {
+       "expectancy_r": 0.241,
+       "false_signal_rate": 0.3774,
+       "max_drawdown_r": -6.75,
+       "n": 363,
+       "profit_factor": 1.639,
+       "total_r": 87.5,
+       "win_rate": 0.6226
+      },
+      "blocked": {
+       "expectancy_r": 0.0506,
+       "false_signal_rate": 0.4167,
+       "max_drawdown_r": -18.051,
+       "n": 384,
+       "profit_factor": 1.112,
+       "total_r": 19.438,
+       "win_rate": 0.5833
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0572,
+       "hi95": 0.2145,
+       "lo95": -0.0915
+      }
+     },
+     "DQ": {
+      "after_costs": {
+       "expectancy_r": 0.1251,
+       "false_signal_rate": 0.3877,
+       "max_drawdown_r": -18.196,
+       "n": 632,
+       "profit_factor": 1.298,
+       "total_r": 79.08,
+       "win_rate": 0.6123
+      },
+      "before_costs": {
+       "expectancy_r": 0.2053,
+       "false_signal_rate": 0.3877,
+       "max_drawdown_r": -12.5,
+       "n": 632,
+       "profit_factor": 1.53,
+       "total_r": 129.75,
+       "win_rate": 0.6123
+      },
+      "blocked": {
+       "expectancy_r": -0.0075,
+       "false_signal_rate": 0.4522,
+       "max_drawdown_r": -11.096,
+       "n": 115,
+       "profit_factor": 0.985,
+       "total_r": -0.858,
+       "win_rate": 0.5478
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0204,
+       "hi95": 0.1528,
+       "lo95": -0.1092
+      }
+     },
+     "VP1": {
+      "after_costs": {
+       "expectancy_r": 0.1386,
+       "false_signal_rate": 0.3976,
+       "max_drawdown_r": -13.588,
+       "n": 425,
+       "profit_factor": 1.322,
+       "total_r": 58.908,
+       "win_rate": 0.6024
+      },
+      "before_costs": {
+       "expectancy_r": 0.2188,
+       "false_signal_rate": 0.3976,
+       "max_drawdown_r": -11.0,
+       "n": 425,
+       "profit_factor": 1.55,
+       "total_r": 93.0,
+       "win_rate": 0.6024
+      },
+      "blocked": {
+       "expectancy_r": 0.06,
+       "false_signal_rate": 0.3975,
+       "max_drawdown_r": -15.777,
+       "n": 322,
+       "profit_factor": 1.139,
+       "total_r": 19.314,
+       "win_rate": 0.6025
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0339,
+       "hi95": 0.1909,
+       "lo95": -0.1173
+      }
+     },
+     "VP1+VP2": {
+      "after_costs": {
+       "expectancy_r": 0.1454,
+       "false_signal_rate": 0.3902,
+       "max_drawdown_r": -10.48,
+       "n": 410,
+       "profit_factor": 1.344,
+       "total_r": 59.604,
+       "win_rate": 0.6098
+      },
+      "before_costs": {
+       "expectancy_r": 0.2256,
+       "false_signal_rate": 0.3902,
+       "max_drawdown_r": -7.75,
+       "n": 410,
+       "profit_factor": 1.578,
+       "total_r": 92.5,
+       "win_rate": 0.6098
+      },
+      "blocked": {
+       "expectancy_r": 0.0552,
+       "false_signal_rate": 0.4065,
+       "max_drawdown_r": -18.731,
+       "n": 337,
+       "profit_factor": 1.125,
+       "total_r": 18.618,
+       "win_rate": 0.5935
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0407,
+       "hi95": 0.1829,
+       "lo95": -0.1083
+      }
+     },
+     "VP2": {
+      "after_costs": {
+       "expectancy_r": 0.1089,
+       "false_signal_rate": 0.3994,
+       "max_drawdown_r": -14.508,
+       "n": 686,
+       "profit_factor": 1.251,
+       "total_r": 74.673,
+       "win_rate": 0.6006
+      },
+      "before_costs": {
+       "expectancy_r": 0.191,
+       "false_signal_rate": 0.3994,
+       "max_drawdown_r": -11.25,
+       "n": 686,
+       "profit_factor": 1.478,
+       "total_r": 131.0,
+       "win_rate": 0.6006
+      },
+      "blocked": {
+       "expectancy_r": 0.0582,
+       "false_signal_rate": 0.377,
+       "max_drawdown_r": -8.092,
+       "n": 61,
+       "profit_factor": 1.142,
+       "total_r": 3.549,
+       "win_rate": 0.623
+      },
+      "expectancy_diff_vs_old": {
+       "diff": 0.0041,
+       "hi95": 0.1307,
+       "lo95": -0.1207
+      }
+     }
+    }
+   }
+  }
+ },
+ "round_trip_cost_usd_oz": 0.62,
+ "rule_outcomes": {
+  "DQ-1": {
+   "block": 1496,
+   "pass": 2152
+  },
+  "OF-1": {
+   "unavailable": 3648
+  },
+  "VP-1": {
+   "block": 1497,
+   "pass": 2085,
+   "unavailable": 66
+  },
+  "VP-2": {
+   "block": 710,
+   "pass": 2872,
+   "unavailable": 66
+  }
+ },
+ "seconds": 61.0,
+ "signals_closed": 3648
+}

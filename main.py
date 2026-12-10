@@ -1887,6 +1887,13 @@ def council_run(request: Request, id: str = ""):
     return r
 
 
+@app.get("/council/candidates")
+def council_candidates(request: Request, limit: int = 200):
+    # Shadow Mode: old engine signal vs evidence-based candidate, with forward metrics. Read only.
+    require_admin(request)
+    return _auth_call(council_runner.candidate_report, limit)
+
+
 @app.get("/council/snapshot")
 def council_snapshot(request: Request, key: str = ""):
     require_admin(request)

@@ -16,6 +16,7 @@
 """
 import hashlib
 import json
+import math
 import time
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -50,6 +51,12 @@ def _candle(p):
         return None
     if not (c["l"] <= min(c["o"], c["c"]) and c["h"] >= max(c["o"], c["c"]) and c["l"] > 0):
         return None
+    try:                                             # volume: None when the feed gave none (never invented)
+        v = p.get("v") if hasattr(p, "get") else None
+        v = None if v is None else float(v)
+        c["v"] = v if v is not None and math.isfinite(v) and v >= 0 else None
+    except (TypeError, ValueError):
+        c["v"] = None
     return c
 
 
@@ -66,6 +73,8 @@ class Snapshot:
     news_status: str = "unavailable"     # "ok" / "stale" / "unavailable" (main.news_status)
     macro: MappingProxyType = field(default_factory=lambda: MappingProxyType({}))
     journal_r: object = None             # tuple of closed-trade R values, or None = unavailable
+    orderflow: object = None             # real Level 2 / trade data (see council/evidence/order_flow.py),
+                                         # or None = DATA UNAVAILABLE; never derived from candles
     problems: tuple = ()                 # what went wrong while building it
     version: str = C.SNAPSHOT_VERSION
     content_key: str = ""
@@ -86,7 +95,8 @@ class Snapshot:
                 "data_status": thaw(self.data_status), "price": self.price, "price_as_of": self.price_as_of,
                 "news_status": self.news_status, "news_count": len(self.news),
                 "macro_available": sorted(k for k, v in self.macro.items() if v is not None),
-                "journal_available": self.journal_r is not None, "problems": list(self.problems)}
+                "journal_available": self.journal_r is not None,
+                "orderflow_available": self.orderflow is not None, "problems": list(self.problems)}
 
     def to_doc(self):
         d = self.meta()
@@ -94,22 +104,23 @@ class Snapshot:
         d["news"] = thaw(self.news)
         d["macro"] = thaw(self.macro)
         d["journal_r"] = None if self.journal_r is None else list(self.journal_r)
+        d["orderflow"] = thaw(self.orderflow)
         return d
 
 
-def _content_key(symbol, candles, status, mopen, news_window, news_status, macro, journal_r):
+def _content_key(symbol, candles, status, mopen, news_window, news_status, macro, journal_r, orderflow=None):
     h = hashlib.sha256()
     h.update(json.dumps({"symbol": symbol, "version": C.SNAPSHOT_VERSION, "status": status, "open": mopen,
                          "news_window": news_window, "news_status": news_status, "macro": macro,
-                         "journal": journal_r}, sort_keys=True, default=str).encode())
+                         "journal": journal_r, "orderflow": orderflow}, sort_keys=True, default=str).encode())
     for tf in sorted(candles):
         for c in candles[tf]:
-            h.update(f"{tf}|{c['t']}|{c['o']}|{c['h']}|{c['l']}|{c['c']};".encode())
+            h.update(f"{tf}|{c['t']}|{c['o']}|{c['h']}|{c['l']}|{c['c']}|{c.get('v')};".encode())
     return h.hexdigest()
 
 
 def build(candles, taken_at, *, market_open, price=None, price_as_of=None, news=None, news_status="unavailable",
-          macro=None, journal_r=None, problems=()):
+          macro=None, journal_r=None, orderflow=None, problems=()):
     """A Snapshot from raw candles {tf: [{t,o,h,l,c}, ...]} as main.market_data returns them.
     market_open: True / False from the trusted market-hours function at taken_at; anything else
     (None, unknown) is treated as closed and recorded as a problem."""
@@ -154,11 +165,13 @@ def build(candles, taken_at, *, market_open, price=None, price_as_of=None, news=
     news_window = sorted((e["title"], e["time"]) for e in news_list if abs(e["time"] - taken_at) <= win)
     macro_in = {k: (macro or {}).get(k) for k in C.MACRO_INPUTS}
     jr = None if journal_r is None else tuple(float(x) for x in journal_r)
+    of = None if orderflow is None else thaw(orderflow)
     key = _content_key(C.SYMBOL, out, {tf: st["status"] for tf, st in status.items()}, mopen, news_window,
-                       news_status, macro_in, jr)
+                       news_status, macro_in, jr, of)
     return Snapshot(symbol=C.SYMBOL, taken_at=taken_at, candles=_freeze(out), data_status=_freeze(status),
                     market_open=mopen, price=price, price_as_of=price_as_of, news=_freeze(news_list),
                     news_status=news_status, macro=_freeze(macro_in), journal_r=jr,
+                    orderflow=None if of is None else _freeze(of),
                     problems=tuple(problems), content_key=key)
 
 
