@@ -1,5 +1,5 @@
 {
- "updated": 1796828669,
+ "updated": 1796881783,
  "employees": [
   {
    "id": "monitor",
@@ -16,37 +16,37 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 602 лаа, 0.9 с"
+     "text": "XAUUSD 1m: 1000 лаа, 6.1 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 946 лаа, 1.0 с"
+     "text": "XAUUSD 5m: 889 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 15m: 316 лаа, 0.5 с"
+     "text": "XAUUSD 15m: 298 лаа, 0.7 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1h: 1000 лаа, 0.4 с"
+     "text": "XAUUSD 1h: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 4h: 396 лаа, 0.4 с"
+     "text": "XAUUSD 4h: 396 лаа, 1.0 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1d: 415 лаа, 2.1 с"
+     "text": "XAUUSD 1d: 416 лаа, 3.0 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 2.7 с"
+     "text": "BTCUSD 1m: 1000 лаа, 2.9 с"
     },
     {
      "ok": true,
@@ -56,27 +56,27 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 2.4 с"
+     "text": "BTCUSD 15m: 1000 лаа, 3.2 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1h: 1000 лаа, 0.5 с"
+     "text": "BTCUSD 1h: 1000 лаа, 0.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 4h: 450 лаа, 0.3 с"
+     "text": "BTCUSD 4h: 451 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 2.1 с"
+     "text": "BTCUSD 1d: 1000 лаа, 3.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "Алтны үнэ 3,792.10, spot (Swissquote) 3,794.59: зөрүү -0.07%"
+     "text": "Алтны үнэ 3,780.13, spot (Swissquote) 3,778.55: зөрүү +0.04%"
     }
    ]
   },
@@ -90,7 +90,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 50 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 48 сигнал харагдаж байна"
     },
     {
      "ok": false,
@@ -101,7 +101,7 @@
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 5.4,
+     "days": 3.3,
      "signals": 0,
      "closed": 0,
      "wins": 0,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 5.4,
+     "days": 3.3,
      "signals": 0,
      "closed": 0,
      "wins": 0,
@@ -126,18 +126,18 @@
     {
      "market": "XAUUSD 4h",
      "days": 91.0,
-     "signals": 8,
-     "closed": 8,
-     "wins": 5,
-     "total_r": 2.2
+     "signals": 7,
+     "closed": 7,
+     "wins": 4,
+     "total_r": 2.0
     },
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 1,
-     "closed": 1,
+     "signals": 0,
+     "closed": 0,
      "wins": 0,
-     "total_r": -1.0
+     "total_r": 0.0
     },
     {
      "market": "BTCUSD 15m",
@@ -157,7 +157,7 @@
     },
     {
      "market": "BTCUSD 4h",
-     "days": 74.8,
+     "days": 75.0,
      "signals": 5,
      "closed": 5,
      "wins": 4,
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 10 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 2 удаа"
+     "text": "Сүүлд 11 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
     },
     {
      "ok": false,
