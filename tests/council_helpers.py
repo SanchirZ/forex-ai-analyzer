@@ -25,7 +25,7 @@ ALL = (HG_LONG, BROOKS_LONG, FADE_VETOED, SOUP_VETOED)
 
 def load(name):
     d = json.load(gzip.open(os.path.join(FIX, name + ".json.gz"), "rt"))
-    candles = {tf: [dict(zip("tohlc", r)) for r in rows] for tf, rows in d["candles"].items()}
+    candles = {tf: [dict(zip("tohlcv", r)) for r in rows] for tf, rows in d["candles"].items()}
     return candles, d["now"]
 
 

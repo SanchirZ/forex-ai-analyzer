@@ -270,3 +270,23 @@ rise) are marked SYNTHETIC in the tests. They are never presented as market hist
 - No outcome, cost-adjusted or out-of-sample performance has been measured.
   `research/council_replay.py` records decisions only; Phase 3 adds outcomes, walk-forward and
   out-of-sample tests.
+
+## 8. Evidence analysts and candidate signal (Shadow Mode)
+
+Full design, data audit, results and promotion criteria: `research/orderflow_volume_profile.md`.
+
+- `council/evidence/`:
+  - `data_quality.py`: price usability (veto), volume grade, order-flow availability;
+  - `volume_profile.py`: prior complete UTC day POC/VAH/VAL;
+  - `order_flow.py`: validated Level 2 only, otherwise DATA_UNAVAILABLE. Order flow is never inferred from candles or the PAXG BBO.
+- Every analyst is pure and always decides WAIT. They run inside the shadow runner and are stored as the run's `evidence`. `council.decide` never sees them.
+- `council/candidate.py`: pre-registered rules DQ-1, VP-1, VP-2 and OF-1 (disabled). For each fresh engine signal it records the OLD decision and each variant's candidate decision in the new collection `council_candidates`, once per signal. The outcome is added when the engine closes the signal. The engine signal is never changed.
+- `council/metrics.py`: computes after costs:
+  - win rate;
+  - profit factor;
+  - expectancy;
+  - max drawdown;
+  - false signal rate;
+  - a bootstrap 95% interval of the expectancy difference.
+- `GET /council/candidates?limit=` is admin only and read only. It returns the candidates and forward metrics.
+- `research/backtest_orderflow_vp.py`: historical replay and in-sample / out-of-sample test on bt-data. Results are in `research/orderflow_vp_results.json`. No variant met the promotion criteria, so production is unchanged.
