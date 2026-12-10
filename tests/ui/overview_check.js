@@ -1,5 +1,6 @@
 // The "Чиглэлийн тойм" card in a real browser against a fake backend (no network).
-// Run: node tests/ui/overview_check.js   (needs Playwright + Chromium; tests/test_overview_ui.py runs it)
+// Run: node tests/ui/overview_check.js        (needs Playwright + Chromium; tests/test_overview_ui.py runs it)
+//      node tests/ui/overview_check.js gold   the gold feed states and live-feed switch (tests/test_gold_feed_ui.py)
 // Prints one JSON line per scenario; exits 1 if any check fails.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -48,6 +49,9 @@ const S = {
   five_missing: { me: [200, { user: OWNER }], an: [[200, A.five_missing]], want: { overall: 'DATA UNAVAILABLE', tf: ['UNAVAILABLE', 'SELL', 'WAIT'], locked: false,
     st: ['өгөгдөл ирээгүй', 'шинэ', 'шинэ'], detail: /5m: өгөгдөл ирээгүй \(source timeout \(ReadTimeout\)\)/ } },
   no_login: { me: null, an: [], want: { overall: '--', tf: ['--', '--', '--'], locked: true } },
+};
+// XAU_SPOT_MODE (PR #14): the warming-up / unconfirmed states and the gold live feed per mode
+const G = {
   warming_up: { me: [200, { user: OWNER }], an: [[200, A.warming]], want: { overall: 'WAIT', tf: ['WAIT', 'WAIT', 'WAIT'], locked: false,
     st: ['шинэ', 'шинэ', 'шинэ · бэлтгэж байна'], reason: /Баталгаажуулалт хүлээгдэж байна/, title15: /баталгаажаагүй/ } },
   // the gold live price: PAXG token ticks only on the legacy path (default); none when /price says feed_mode "on"
@@ -59,7 +63,7 @@ const S = {
 (async () => {
   const b = await chromium.launch();
   let bad = 0;
-  for (const [name, sc] of Object.entries(S)) {
+  for (const [name, sc] of Object.entries(process.argv.slice(2).includes('gold') ? G : S)) {
     const ctx = await b.newContext({ ...devices['iPhone 13'] });
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', e => errs.push(e.message));
