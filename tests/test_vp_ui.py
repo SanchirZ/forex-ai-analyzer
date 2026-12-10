@@ -17,4 +17,4 @@ def test_volume_profile_in_browser():
     assert rows, r.stderr[-2000:]
     bad = [x for x in rows if not x["ok"]]
     assert not bad and r.returncode == 0, json.dumps(bad, ensure_ascii=False, indent=1)
-    assert len(rows) == 7
+    assert len(rows) == 16
