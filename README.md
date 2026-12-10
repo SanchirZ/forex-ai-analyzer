@@ -106,3 +106,13 @@ Render environment:
 - `WARROOM_TIMES` (default `15:30,21:30`, Ulaanbaatar time, weekdays the gold market is open),
   `WARROOM_AI_MAX_CALLS` (default 30 a day), `WARROOM_MAX_COMMANDS` (default 20 a day),
   `GEMINI_MODEL` (default `gemini-flash-latest`).
+
+Elite Trading Council (admin-only shadow mode)
+----------------------------------------------
+Five independent, deterministic agents (inspired by the published methods of George Soros, Paul
+Tudor Jones, Stanley Druckenmiller, Al Brooks and Linda Raschke) analyse one frozen XAUUSD
+snapshot, and a Council compares them (no majority vote, default WAIT). **Shadow mode only:**
+admin endpoints `/council/*`, separate collections `council_runs`, `council_snapshots`,
+`council_meta`; no Premium access, no push, no orders, no change to `/analyze` or the signal
+engine. Off unless `COUNCIL_SHADOW_ENABLED=1`; any admin can switch it off at once
+(`POST /council/switch {"enabled": false}`). Details, rules and evidence: council/README.md.

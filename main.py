@@ -21,6 +21,7 @@ import accounts
 import push
 import warroom
 import audit
+from council import runner as council_runner
 import ratelimit
 app = FastAPI(title="Forex AI Analyzer")
 app.add_middleware(
@@ -1849,6 +1850,78 @@ def wr_latest(request: Request):
     if plan["share"] < 1.0:
         raise HTTPException(status_code=403, detail="AI War Room-ын шийдвэр Premium багцад.")
     return {"latest": _auth_call(warroom.latest_public)}
+
+
+# ---------------------------------------------------------------- Elite Trading Council (admin-only shadow mode)
+# Five independent deterministic agents and a Council (council/). Shadow mode only: results are
+# stored in council_* collections and shown to admins; nothing is published, pushed or traded, and
+# the existing signal engine, /analyze and Premium are untouched. Off unless COUNCIL_SHADOW_ENABLED=1
+# on the server; any admin can switch it off at once (POST /council/switch), only the owner on.
+council_runner.configure(market_signals=market_signals, get_price=get_price, get_news=get_news,
+                         news_status=news_status, market_closed=market_closed)
+
+
+@app.on_event("startup")
+def _start_council():
+    council_runner.start()                          # no-op unless COUNCIL_SHADOW_ENABLED=1 and COUNCIL_SHADOW_AUTO=1
+
+
+@app.get("/council/state")
+def council_state(request: Request):
+    require_admin(request)
+    return _auth_call(council_runner.state)
+
+
+@app.get("/council/runs")
+def council_runs(request: Request, limit: int = 50):
+    require_admin(request)
+    return {"runs": _auth_call(council_runner.store.runs, limit)}
+
+
+@app.get("/council/run")
+def council_run(request: Request, id: str = ""):
+    require_admin(request)
+    r = _auth_call(council_runner.store.run, id)
+    if not r:
+        raise HTTPException(status_code=404, detail="Council run not found.")
+    return r
+
+
+@app.get("/council/snapshot")
+def council_snapshot(request: Request, key: str = ""):
+    require_admin(request)
+    r = _auth_call(council_runner.store.snapshot_doc, key)
+    if not r:
+        raise HTTPException(status_code=404, detail="Council snapshot not found.")
+    return r
+
+
+@app.post("/council/run")
+def council_run_now(request: Request):
+    actor = require_admin(request)
+    if not _auth_call(council_runner.enabled):
+        raise HTTPException(status_code=409, detail="Council shadow mode is off (COUNCIL_SHADOW_ENABLED / switch).")
+    with _audited(actor, "council_run", request) as rec:
+        res = _auth_call(council_runner.run_once, "admin")
+        rec.add(kind=res["status"], id=_short(res["id"]))
+    if res["status"] == "disabled":
+        raise HTTPException(status_code=409, detail="Council shadow mode is off (COUNCIL_SHADOW_ENABLED / switch).")
+    return res
+
+
+@app.post("/council/switch")
+async def council_switch(request: Request):
+    actor = require_admin(request)                  # switching OFF: any admin; switching ON: the owner only
+    body = await _body(request)
+    on = body.get("enabled")
+    if not isinstance(on, bool):
+        raise HTTPException(status_code=400, detail="enabled: true or false")
+    if on and actor["actor"] != "owner":
+        raise HTTPException(status_code=403, detail="Энэ үйлдлийг зөвхөн сайтын эзэмшигч хийнэ.")
+    with _audited(actor, "council_switch", request, params={"kind": "on" if on else "off"}):
+        sw = _auth_call(council_runner.store.set_switch, on, actor["actor"])
+    return {"switch": {"enabled": bool(sw.get("enabled")), "by": sw.get("by"), "at": sw.get("at")},
+            "enabled": _auth_call(council_runner.enabled)}
 
 
 @app.get("/signals")
