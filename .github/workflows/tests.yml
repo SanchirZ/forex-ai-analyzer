@@ -43,7 +43,7 @@ jobs:
           npx playwright install --with-deps chromium
           node -e "require('playwright'); console.log('playwright', require('playwright/package.json').version)"
 
-      - name: Browser checks (overview 12, terminal 16)
+      - name: Browser checks (overview 12, terminal 16, volume profile 7)
         run: |
           set -o pipefail
           check() {  # script, expected number of passing checks
@@ -55,5 +55,6 @@ jobs:
           }
           check tests/ui/overview_check.js 12
           check tests/ui/terminal_check.js 16
+          check tests/ui/vp_check.js 7
 
       - run: python -m pytest -q -rs

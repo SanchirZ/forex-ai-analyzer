@@ -879,6 +879,7 @@ body{background:radial-gradient(560px 520px at 0% -80px,rgba(233,185,73,.14),rgb
       </div>
       <div class="toolbar-right">
         <button type="button" class="tog" id="smc-toggle" hidden aria-pressed="true" title="Order block, BOS / CHoCH, liquidity">SMC</button>
+        <button type="button" class="tog" id="vp-toggle" aria-pressed="true" title="Volume Profile: лааны volume-аас тооцсон үнэлгээ (Level 2 биш)">VP</button>
         <button type="button" class="tog" id="sig-toggle" aria-pressed="true" title="BUY/SELL сигналыг график дээр харуулах">BUY/SELL</button>
       </div>
     </div>
@@ -1669,7 +1670,8 @@ function draw(){
   }
 
   // previous day's volume profile levels for each day: POC (gold), value area high / low (blue)
-  if(!CLEAN&&S.smcShow.vp&&S.dayVP&&S.dayVP.length){
+  // Volume Profile is the one overlay allowed under CLEAN (its own VP toggle; off = nothing drawn)
+  if(S.smcShow.vp&&S.dayVP&&S.dayVP.length){
     ctx.font="10px system-ui";
     S.dayVP.forEach(r=>{
       if(r.to<i0||r.from>=i1)return;
@@ -1683,11 +1685,21 @@ function draw(){
     });
   }
 
-  // Volume Profile of the visible candles: volume traded at each price, POC and 70% value area
-  if(!CLEAN&&S.smcShow.vp&&vmax>0&&!narrow){
-    const vp=volumeProfile(vis,min,max,40);
+  // Volume Profile of the visible candles: CANDLE volume spread over each candle's range, POC and
+  // 70% value area. An estimate from this feed's candle volume (XAU: PAXG / COMEX candles), not
+  // exchange-wide volume-at-price and not Level 2 order flow. Missing or zero volume -> said so.
+  S.vpStatus="off";S.vp=null;
+  if(S.smcShow.vp){
+    const withVol=vis.filter(c=>Number.isFinite(c.v)&&c.v>0).length;
+    const vp=vmax>0&&withVol>=vis.length*.5?volumeProfile(vis,min,max,40):null;
+    ctx.font="600 10px Inter, Arial";ctx.textAlign="right";
+    if(!vp){
+      S.vpStatus="unavailable";
+      ctx.fillStyle="rgba(242,180,80,.95)";ctx.fillText("VP: VOLUME DATA UNAVAILABLE",left+plotW-4,top+plotH-6);   // bottom right: clear of the OHLC header
+    }
     if(vp){
-      const maxW=plotW*.18,x0=left+plotW,rowH=plotH/vp.rows.length;
+      S.vpStatus="ok";
+      const maxW=Math.min(70,Math.max(36,plotW*.18)),x0=left+plotW,rowH=plotH/vp.rows.length;
       vp.rows.forEach((r,k)=>{
         if(!r.v)return;
         const ww=r.v/vp.maxV*maxW,inVA=k>=vp.vaLo&&k<=vp.vaHi;
@@ -1701,10 +1713,13 @@ function draw(){
       line(vp.pocPrice,"rgba(224,168,74,.75)","POC",[]);
       line(vp.vah,"rgba(91,141,239,.35)","",[4,3]);
       line(vp.val,"rgba(91,141,239,.35)","",[4,3]);
-      ctx.textAlign="left";
+      ctx.fillStyle="rgba(178,181,190,.75)";ctx.font="600 9px Inter, Arial";ctx.textAlign="right";
+      ctx.fillText(narrow?"VP · лааны volume (тооцоо)":"VP · лааны volume-аас тооцсон (Level 2 биш)",left+plotW-4,top+plotH-6);
       S.vp=vp;
     }
+    ctx.textAlign="left";
   }
+  cv.dataset.vp=S.vpStatus;
 
   // LIT: swept liquidity levels (swing point -> sweep candle)
   if(!CLEAN&&S.showSig&&S.litMarks&&S.litMarks.length){
@@ -3659,7 +3674,7 @@ $("settings-out").addEventListener("click",e=>{
   if(t.id==="st-smc"){S.smcOn=on;try{localStorage.setItem("fxa_smc",on?"1":"0");}catch(_){}$("smc-toggle").setAttribute("aria-pressed",String(on));}
   if(t.id==="st-news"){S.smcShow.news=PREFS.news=on;savePrefs();}
   if(t.id==="st-sess"){S.smcShow.sess=PREFS.sess=on;savePrefs();}
-  if(t.id==="st-vp"){S.smcShow.vp=PREFS.vp=on;savePrefs();}
+  if(t.id==="st-vp"){S.smcShow.vp=PREFS.vp=on;savePrefs();syncVPToggle();}
   if(t.id==="st-vol"){S.smcShow.vol=PREFS.vol=on;savePrefs();}
   if(t.id==="st-fast"){PREFS.fast=on;savePrefs();remapSignals();S.plan=buildPlan();renderPlan();renderSigStats();}
   requestDraw();
@@ -4197,6 +4212,12 @@ $("smc-toggle").addEventListener("click",e=>{
   try{localStorage.setItem("fxa_smc",S.smcOn?"1":"0");}catch(_){}
   draw();
 });
+function syncVPToggle(){const b=$("vp-toggle");if(b)b.setAttribute("aria-pressed",String(!!S.smcShow.vp));}
+$("vp-toggle").addEventListener("click",()=>{       // visual overlay only: no plan needed, signals untouched
+  S.smcShow.vp=PREFS.vp=!S.smcShow.vp;savePrefs();syncVPToggle();
+  const st=$("st-vp");if(st)st.checked=S.smcShow.vp;
+  draw();
+});
 $("sig-toggle").addEventListener("click",e=>{
   if(!ACCESS.info){openModal("plans");return;}
   S.showSig=!S.showSig;e.currentTarget.setAttribute("aria-pressed",String(S.showSig));draw();
@@ -4210,7 +4231,7 @@ S.smcShow.news=PREFS.news;S.smcShow.sess=PREFS.sess;
 {const q=new URLSearchParams(location.search);                // opened from a notification
   if(q.get("sym")&&SYM[q.get("sym")]){S.symbol=q.get("sym");try{localStorage.setItem("fxa_symbol",S.symbol);}catch(_){}}
   if(q.get("tf")&&TF_SEC[q.get("tf")])PREFS.tf=q.get("tf");
-  if(q.has("sym")||q.has("tf"))history.replaceState(null,"",location.pathname+location.hash);}S.smcShow.vp=PREFS.vp;S.smcShow.vol=PREFS.vol;
+  if(q.has("sym")||q.has("tf"))history.replaceState(null,"",location.pathname+location.hash);}S.smcShow.vp=PREFS.vp;S.smcShow.vol=PREFS.vol;syncVPToggle();
 if(PREFS.tf!==S.tf&&TF_SEC[PREFS.tf]){S.tf=PREFS.tf;[...$("tf-pills").children].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.tf===S.tf)));}
 view.count=defaultCount();view.offset=defaultOffset();
 applySymbolUI();
