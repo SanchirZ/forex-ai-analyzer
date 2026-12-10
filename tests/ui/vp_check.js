@@ -96,17 +96,32 @@ const inject = (page, spec) => page.evaluate(spec => {
   S.dayVP = [{ day: D, from, to: out.length - 1, poc: 4001, vah: 4010, val: 3992 }];
 }, spec);
 
+// a real click that must find the element visible; when it is not, fail WITH the evidence:
+// the element's box and every ancestor's display / visibility / size / hidden, the view and viewport
+async function tap(page, sel) {
+  try { await page.locator(sel).waitFor({ state: 'visible', timeout: 10000 }); }
+  catch (e) {
+    const why = await page.evaluate(sel => { const el = document.querySelector(sel); if (!el) return 'missing';
+      const box = n => { const r = n.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; };
+      const chain = []; for (let n = el; n && n !== document.documentElement; n = n.parentElement) { const cs = getComputedStyle(n);
+        chain.push(`${n.tagName.toLowerCase()}${n.id ? '#' + n.id : ''}${n.className && typeof n.className === 'string' ? '.' + n.className.trim().replace(/\s+/g, '.') : ''} d=${cs.display} v=${cs.visibility} o=${cs.opacity} box=${box(n)} hidden=${n.hidden}`); }
+      return { chain, view: document.body.dataset.view, vw: [innerWidth, innerHeight], scrollY, ready: document.readyState, text: el.textContent }; }, sel);
+    throw new Error(`${sel} not visible: ` + JSON.stringify(why));
+  }
+  await page.click(sel);
+}
+
 async function toggleCheck(b, dev) {
   const { ctx, page, errs } = await open(b, dev), f = [];
   if (!(await toggleVisible(page))) f.push('VP toggle not visible / too small / covered');
   if (await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) > 1) f.push('horizontal overflow');
   let s = await state(page), p = await probe(page);
   if (s.pressed !== 'false' || s.show || s.status !== 'off' || p.rects.length || vpText(p.texts).length) f.push('new user: VP should be off ' + JSON.stringify(s));
-  await page.click('#vp-toggle'); await page.waitForTimeout(150);
+  await tap(page, '#vp-toggle'); await page.waitForTimeout(150);
   s = await state(page); p = await probe(page);
   if (s.pressed !== 'true' || !s.show || s.saved !== true || s.status !== 'ok' || p.rects.length < 10) f.push('after on ' + JSON.stringify(s) + ' rects ' + p.rects.length);
   if (p.maxW > (dev === 'iphone' ? 44 : 70) + 0.01) f.push('histogram too wide ' + p.maxW);
-  await page.click('#vp-toggle'); await page.waitForTimeout(150);
+  await tap(page, '#vp-toggle'); await page.waitForTimeout(150);
   s = await state(page); p = await probe(page);
   if (s.pressed !== 'false' || s.show || s.saved !== false || s.status !== 'off' || p.rects.length) f.push('after off ' + JSON.stringify(s));
   await ctx.close(); return [f, errs];
@@ -122,7 +137,7 @@ const CHECKS = {
     const h = await page.evaluate(() => layout.h);
     const keep = on.rects.map((r, k) => k).filter(k => on.rects[k][1] + on.rects[k][3] / 2 < h - 60);   // clear of the legend
     const rects = keep.map(k => on.rects[k]);
-    await page.click('#vp-toggle'); await page.waitForTimeout(150);
+    await tap(page, '#vp-toggle'); await page.waitForTimeout(150);
     const off = await pixelsAt(page, rects);
     const changed = keep.filter((k, j) => on.px[k] !== off[j]).length;
     if (!rects.length || changed < rects.length * 0.5) f.push(`histogram pixels: ${changed}/${rects.length} changed when VP turned off`);
@@ -219,10 +234,10 @@ const CHECKS = {
     const f = [], errs = [];
     // off survives a reload: no histogram, no VP / PD text
     { const { ctx, page, errs: e } = await open(b, 'iphone', ON); errs.push(...e);
-      await page.click('#vp-toggle'); await page.reload(); await page.waitForTimeout(2200);
+      await tap(page, '#vp-toggle'); await page.reload(); await page.waitForTimeout(2200);
       const s = await state(page), p = await probe(page);
       if (s.pressed !== 'false' || s.status !== 'off' || p.rects.length || vpText(p.texts).length) f.push('off after reload ' + JSON.stringify([s, p.rects.length, vpText(p.texts)]));
-      await page.click('#vp-toggle'); await page.reload(); await page.waitForTimeout(2200);
+      await tap(page, '#vp-toggle'); await page.reload(); await page.waitForTimeout(2200);
       const s2 = await state(page), p2 = await probe(page);
       if (s2.pressed !== 'true' || s2.status !== 'ok' || !p2.rects.length) f.push('on after reload ' + JSON.stringify(s2));
       await ctx.close(); }
@@ -240,7 +255,7 @@ const CHECKS = {
     const snap = () => page.evaluate(() => JSON.stringify({ c: S.candles, e: S.sigEvents, sig: S.showSig, sp: $('sig-toggle').getAttribute('aria-pressed'), plan: S.plan, o: S.overall, acc: ACCESS.info && ACCESS.info.plan }));
     const before = await snap();
     if (!(await page.evaluate(() => S.sigEvents.length))) f.push('fake signal not loaded');
-    await page.click('#vp-toggle'); await page.waitForTimeout(150);
+    await tap(page, '#vp-toggle'); await page.waitForTimeout(150);
     if (await snap() !== before) f.push('candles / signals / plan changed when VP was turned off');
     const p = await probe(page);
     if (vpText(p.texts).length || p.texts.some(s => /POC|VAH|VAL/.test(s)) || p.rects.length) f.push('VP still drawn when off: ' + vpText(p.texts).join('|'));
@@ -249,7 +264,7 @@ const CHECKS = {
   },
   async works_without_a_plan(b) {
     const { ctx, page, errs } = await open(b, 'iphone', { anon: true }), f = [];
-    await page.click('#vp-toggle'); await page.waitForTimeout(200);
+    await tap(page, '#vp-toggle'); await page.waitForTimeout(200);
     const s = await state(page), p = await probe(page);
     if (s.pressed !== 'true' || s.status !== 'ok' || !p.rects.length) f.push('anon: histogram not drawn ' + JSON.stringify(s));
     if (s.pd !== 'none') f.push('anon: no server profile expected, pd ' + s.pd);
