@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1796953069,
+ "updated": 1797008963,
  "rules": 3,
  "rules_since": 1796685844,
  "signals": [
@@ -1349,6 +1349,56 @@
    "news": null,
    "closed_t": 1796760000,
    "tp1_hit": false
+  },
+  {
+   "id": "btc-15m-1796958000-vlb",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1796958000,
+   "close_t": 1796958900,
+   "entry": 46457.12,
+   "sl": 47452.5,
+   "tps": [
+    45710.59,
+    44590.79,
+    43470.99
+   ],
+   "part": 0.3333,
+   "kind": "vlb",
+   "exit": "site",
+   "v": 3,
+   "status": "BE",
+   "r": 0.24,
+   "news": null,
+   "closed_t": 1797003900,
+   "tp1_hit": true
+  },
+  {
+   "id": "btc-15m-1796966100",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1796966100,
+   "close_t": 1796967000,
+   "entry": 46659.35,
+   "sl": 47049.3,
+   "tps": [
+    46366.89,
+    45928.2,
+    45489.51
+   ],
+   "part": 0.3333,
+   "kind": "trend",
+   "exit": "site",
+   "v": 3,
+   "status": "BE",
+   "r": 0.21,
+   "news": null,
+   "closed_t": 1796978700,
+   "tp1_hit": true
   }
  ]
 }
