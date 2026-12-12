@@ -1,5 +1,5 @@
 {
- "updated": 1796990918,
+ "updated": 1797055123,
  "employees": [
   {
    "id": "monitor",
@@ -16,17 +16,17 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 428 лаа, 1.1 с"
+     "text": "XAUUSD 1m: 1000 лаа, 1.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 1000 лаа, 0.3 с"
+     "text": "XAUUSD 5m: 1000 лаа, 0.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 15m: 397 лаа, 0.3 с"
+     "text": "XAUUSD 15m: 436 лаа, 0.3 с"
     },
     {
      "ok": true,
@@ -36,32 +36,32 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 4h: 397 лаа, 0.8 с"
+     "text": "XAUUSD 4h: 395 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1d: 417 лаа, 2.2 с"
+     "text": "XAUUSD 1d: 417 лаа, 1.6 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 2.3 с"
+     "text": "BTCUSD 1m: 1000 лаа, 3.2 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 5m: 1000 лаа, 0.2 с"
+     "text": "BTCUSD 5m: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 1.8 с"
+     "text": "BTCUSD 15m: 1000 лаа, 2.1 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1h: 1000 лаа, 0.3 с"
+     "text": "BTCUSD 1h: 1000 лаа, 0.4 с"
     },
     {
      "ok": true,
@@ -71,12 +71,12 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 2.3 с"
+     "text": "BTCUSD 1d: 1000 лаа, 2.2 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "Алтны үнэ 3,733.57, spot (Swissquote) 3,733.11: зөрүү +0.01%"
+     "text": "Алтны үнэ 3,731.42, spot (Swissquote) 3,729.28: зөрүү +0.06%"
     }
    ]
   },
@@ -90,18 +90,18 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 54 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 55 сигнал харагдаж байна"
     },
     {
      "ok": false,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 10 хаагдсан, 6 ашигтай, нийт -0.84R"
+     "text": "Журнал (шинэ дүрэм): 12 хаагдсан, 8 ашигтай, нийт -0.39R"
     }
    ],
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 3.6,
+     "days": 3.5,
      "signals": 0,
      "closed": 0,
      "wins": 0,
@@ -109,59 +109,59 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 4.3,
-     "signals": 0,
-     "closed": 0,
+     "days": 11.9,
+     "signals": 1,
+     "closed": 1,
      "wins": 0,
-     "total_r": 0.0
+     "total_r": -1.0
     },
     {
      "market": "XAUUSD 1h",
-     "days": 62.9,
+     "days": 49.6,
      "signals": 13,
      "closed": 13,
-     "wins": 10,
-     "total_r": 11.4
+     "wins": 8,
+     "total_r": 8.9
     },
     {
      "market": "XAUUSD 4h",
-     "days": 91.2,
-     "signals": 7,
-     "closed": 7,
-     "wins": 4,
-     "total_r": 2.0
+     "days": 74.7,
+     "signals": 5,
+     "closed": 5,
+     "wins": 2,
+     "total_r": -0.5
     },
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 4,
-     "closed": 4,
-     "wins": 3,
-     "total_r": -0.4
+     "signals": 5,
+     "closed": 5,
+     "wins": 4,
+     "total_r": 1.7
     },
     {
      "market": "BTCUSD 15m",
      "days": 10.4,
-     "signals": 6,
-     "closed": 6,
+     "signals": 7,
+     "closed": 7,
      "wins": 4,
-     "total_r": 2.9
+     "total_r": 1.9
     },
     {
      "market": "BTCUSD 1h",
      "days": 41.6,
-     "signals": 18,
-     "closed": 18,
-     "wins": 15,
-     "total_r": 12.5
+     "signals": 19,
+     "closed": 19,
+     "wins": 16,
+     "total_r": 14.8
     },
     {
      "market": "BTCUSD 4h",
      "days": 75.0,
-     "signals": 6,
-     "closed": 5,
-     "wins": 4,
-     "total_r": 4.0
+     "signals": 5,
+     "closed": 4,
+     "wins": 3,
+     "total_r": 3.7
     }
    ]
   },
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 11 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
+     "text": "Сүүлд 13 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
     },
     {
      "ok": false,
