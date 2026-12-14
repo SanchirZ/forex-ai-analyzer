@@ -1,5 +1,5 @@
 {
- "updated": 1797223914,
+ "updated": 1797285272,
  "source": "Forex Factory (High, USD)",
  "events": [
   {
@@ -16,7 +16,7 @@
    "country": "USD",
    "time": 1797341400,
    "impact": "High",
-   "forecast": "-0.2%",
+   "forecast": "-0.1%",
    "previous": "0.3%",
    "actual": ""
   },
