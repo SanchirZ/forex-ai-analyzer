@@ -1,5 +1,5 @@
 {
- "updated": 1797270081,
+ "updated": 1797343774,
  "employees": [
   {
    "id": "monitor",
@@ -90,38 +90,38 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 55 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 60 сигнал харагдаж байна"
     },
     {
      "ok": false,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 12 хаагдсан, 8 ашигтай, нийт -0.39R"
+     "text": "Журнал (шинэ дүрэм): 16 хаагдсан, 10 ашигтай, нийт -0.79R"
     }
    ],
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 5.5,
+     "days": 5.4,
      "signals": 1,
-     "closed": 0,
-     "wins": 0,
-     "total_r": 0.0
+     "closed": 1,
+     "wins": 1,
+     "total_r": 0.2
     },
     {
      "market": "XAUUSD 15m",
-     "days": 5.5,
+     "days": 5.4,
      "signals": 1,
-     "closed": 0,
-     "wins": 0,
-     "total_r": 0.0
+     "closed": 1,
+     "wins": 1,
+     "total_r": 0.2
     },
     {
      "market": "XAUUSD 1h",
      "days": 62.9,
      "signals": 11,
-     "closed": 10,
-     "wins": 8,
-     "total_r": 11.9
+     "closed": 11,
+     "wins": 9,
+     "total_r": 12.1
     },
     {
      "market": "XAUUSD 4h",
@@ -134,26 +134,26 @@
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 3,
-     "closed": 1,
-     "wins": 1,
-     "total_r": 2.2
+     "signals": 7,
+     "closed": 7,
+     "wins": 5,
+     "total_r": 7.0
     },
     {
      "market": "BTCUSD 15m",
      "days": 10.4,
-     "signals": 5,
-     "closed": 4,
-     "wins": 3,
-     "total_r": -0.3
+     "signals": 6,
+     "closed": 6,
+     "wins": 5,
+     "total_r": 2.1
     },
     {
      "market": "BTCUSD 1h",
      "days": 41.6,
      "signals": 19,
-     "closed": 18,
-     "wins": 15,
-     "total_r": 14.5
+     "closed": 19,
+     "wins": 16,
+     "total_r": 16.8
     },
     {
      "market": "BTCUSD 4h",
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 13 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
+     "text": "Сүүлд 16 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
     },
     {
      "ok": false,
