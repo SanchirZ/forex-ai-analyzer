@@ -1,5 +1,5 @@
 {
- "updated": 1797404536,
+ "updated": 1797444370,
  "employees": [
   {
    "id": "monitor",
@@ -90,18 +90,18 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 67 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 71 сигнал харагдаж байна"
     },
     {
      "ok": true,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 27 хаагдсан, 18 ашигтай, нийт +1.50R"
+     "text": "Журнал (шинэ дүрэм): 33 хаагдсан, 22 ашигтай, нийт +3.56R"
     }
    ],
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 5.1,
+     "days": 5.5,
      "signals": 3,
      "closed": 1,
      "wins": 1,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 5.1,
+     "days": 5.5,
      "signals": 3,
      "closed": 1,
      "wins": 1,
@@ -118,26 +118,26 @@
     {
      "market": "XAUUSD 1h",
      "days": 62.9,
-     "signals": 13,
-     "closed": 11,
-     "wins": 9,
-     "total_r": 12.1
+     "signals": 14,
+     "closed": 12,
+     "wins": 10,
+     "total_r": 12.4
     },
     {
      "market": "XAUUSD 4h",
      "days": 91.0,
-     "signals": 7,
-     "closed": 6,
-     "wins": 3,
-     "total_r": -0.3
+     "signals": 8,
+     "closed": 7,
+     "wins": 4,
+     "total_r": 2.0
     },
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 9,
-     "closed": 8,
-     "wins": 7,
-     "total_r": 8.5
+     "signals": 11,
+     "closed": 9,
+     "wins": 8,
+     "total_r": 8.7
     },
     {
      "market": "BTCUSD 15m",
@@ -153,11 +153,11 @@
      "signals": 19,
      "closed": 18,
      "wins": 15,
-     "total_r": 14.5
+     "total_r": 14.6
     },
     {
      "market": "BTCUSD 4h",
-     "days": 74.8,
+     "days": 75.0,
      "signals": 6,
      "closed": 4,
      "wins": 3,
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 15 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
+     "text": "Сүүлд 10 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
     },
     {
      "ok": false,
