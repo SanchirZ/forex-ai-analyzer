@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1797467413,
+ "updated": 1797489005,
  "rules": 3,
  "rules_since": 1796685844,
  "signals": [
@@ -1792,6 +1792,31 @@
    "r": -1.02,
    "news": null,
    "closed_t": 1797355800
+  },
+  {
+   "id": "btc-15m-1797347700",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1797347700,
+   "close_t": 1797348600,
+   "entry": 44830.15,
+   "sl": 46051.02,
+   "tps": [
+    43914.49,
+    42541.01,
+    41167.53
+   ],
+   "part": 0.3333,
+   "kind": "trend",
+   "exit": "site",
+   "v": 3,
+   "status": "BE",
+   "r": 0.24,
+   "news": null,
+   "tp1_hit": true,
+   "closed_t": 1797471900
   },
   {
    "id": "xau-5m-1797357000-pb",
