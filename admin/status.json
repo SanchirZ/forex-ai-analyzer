@@ -1,5 +1,5 @@
 {
- "updated": 1797444370,
+ "updated": 1797466791,
  "employees": [
   {
    "id": "monitor",
@@ -90,18 +90,18 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 71 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 70 сигнал харагдаж байна"
     },
     {
      "ok": true,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 33 хаагдсан, 22 ашигтай, нийт +3.56R"
+     "text": "Журнал (шинэ дүрэм): 36 хаагдсан, 24 ашигтай, нийт +5.47R"
     }
    ],
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 5.5,
+     "days": 5.6,
      "signals": 3,
      "closed": 1,
      "wins": 1,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 5.5,
+     "days": 5.8,
      "signals": 3,
      "closed": 1,
      "wins": 1,
@@ -118,14 +118,14 @@
     {
      "market": "XAUUSD 1h",
      "days": 62.9,
-     "signals": 14,
-     "closed": 12,
-     "wins": 10,
-     "total_r": 12.4
+     "signals": 13,
+     "closed": 11,
+     "wins": 9,
+     "total_r": 12.1
     },
     {
      "market": "XAUUSD 4h",
-     "days": 91.0,
+     "days": 91.2,
      "signals": 8,
      "closed": 7,
      "wins": 4,
@@ -135,9 +135,9 @@
      "market": "BTCUSD 5m",
      "days": 3.5,
      "signals": 11,
-     "closed": 9,
-     "wins": 8,
-     "total_r": 8.7
+     "closed": 10,
+     "wins": 9,
+     "total_r": 8.9
     },
     {
      "market": "BTCUSD 15m",
@@ -153,7 +153,7 @@
      "signals": 19,
      "closed": 18,
      "wins": 15,
-     "total_r": 14.6
+     "total_r": 14.5
     },
     {
      "market": "BTCUSD 4h",
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 10 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 1 удаа"
+     "text": "Сүүлд 6 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 2 удаа"
     },
     {
      "ok": false,
