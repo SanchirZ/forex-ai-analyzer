@@ -1,5 +1,5 @@
 {
- "updated": 1797560989,
+ "updated": 1797587440,
  "employees": [
   {
    "id": "monitor",
@@ -102,15 +102,15 @@
     {
      "market": "XAUUSD 5m",
      "days": 3.6,
-     "signals": 3,
+     "signals": 4,
      "closed": 3,
-     "wins": 3,
-     "total_r": 0.7
+     "wins": 2,
+     "total_r": -0.6
     },
     {
      "market": "XAUUSD 15m",
-     "days": 4.1,
-     "signals": 3,
+     "days": 4.2,
+     "signals": 4,
      "closed": 3,
      "wins": 3,
      "total_r": 0.7
@@ -118,7 +118,7 @@
     {
      "market": "XAUUSD 1h",
      "days": 62.9,
-     "signals": 13,
+     "signals": 14,
      "closed": 13,
      "wins": 11,
      "total_r": 12.6
@@ -129,20 +129,20 @@
      "signals": 8,
      "closed": 8,
      "wins": 5,
-     "total_r": 2.2
+     "total_r": 0.2
     },
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 11,
-     "closed": 11,
-     "wins": 9,
-     "total_r": 5.9
+     "signals": 8,
+     "closed": 7,
+     "wins": 5,
+     "total_r": -1.0
     },
     {
      "market": "BTCUSD 15m",
      "days": 10.4,
-     "signals": 6,
+     "signals": 7,
      "closed": 6,
      "wins": 6,
      "total_r": 3.4
@@ -150,10 +150,10 @@
     {
      "market": "BTCUSD 1h",
      "days": 41.6,
-     "signals": 20,
-     "closed": 20,
-     "wins": 17,
-     "total_r": 17.0
+     "signals": 19,
+     "closed": 18,
+     "wins": 15,
+     "total_r": 12.6
     },
     {
      "market": "BTCUSD 4h",
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 47 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 5 удаа"
+     "text": "Сүүлд 3 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 5 удаа"
     },
     {
      "ok": false,
