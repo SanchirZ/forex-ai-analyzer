@@ -1,5 +1,5 @@
 {
- "updated": 1797640871,
+ "updated": 1797661688,
  "employees": [
   {
    "id": "monitor",
@@ -90,7 +90,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 62 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 61 сигнал харагдаж байна"
     },
     {
      "ok": false,
@@ -117,15 +117,15 @@
     },
     {
      "market": "XAUUSD 1h",
-     "days": 49.8,
-     "signals": 11,
-     "closed": 11,
+     "days": 49.6,
+     "signals": 12,
+     "closed": 12,
      "wins": 8,
-     "total_r": 8.9
+     "total_r": 7.9
     },
     {
      "market": "XAUUSD 4h",
-     "days": 74.8,
+     "days": 74.7,
      "signals": 8,
      "closed": 7,
      "wins": 4,
@@ -134,10 +134,10 @@
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 6,
-     "closed": 6,
-     "wins": 5,
-     "total_r": 2.1
+     "signals": 5,
+     "closed": 5,
+     "wins": 4,
+     "total_r": -0.1
     },
     {
      "market": "BTCUSD 15m",
@@ -150,18 +150,18 @@
     {
      "market": "BTCUSD 1h",
      "days": 41.6,
-     "signals": 20,
-     "closed": 20,
-     "wins": 17,
-     "total_r": 13.0
+     "signals": 19,
+     "closed": 19,
+     "wins": 16,
+     "total_r": 12.8
     },
     {
      "market": "BTCUSD 4h",
      "days": 75.0,
      "signals": 6,
-     "closed": 4,
-     "wins": 3,
-     "total_r": 3.7
+     "closed": 6,
+     "wins": 5,
+     "total_r": 4.2
     }
    ]
   },
@@ -170,17 +170,22 @@
    "name": "Telegram мэдэгдэгч",
    "role": "Шинэ сигнал гармагц Telegram-д мэдэгдэнэ",
    "every": "5 минут тутам (таймертай бол)",
-   "status": "warn",
+   "status": "error",
    "items": [
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 2 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 5 удаа"
+     "text": "Сүүлд 5 цаг-ийн өмнө ажилласан (failure); сүүлийн 24 цагт 5 удаа"
     },
     {
      "ok": false,
      "level": "warn",
      "text": "5 минут тутмын таймер (cron-job.org) тохируулаагүй тул Telegram мэдэгдэл хоцорно"
+    },
+    {
+     "ok": false,
+     "level": "error",
+     "text": "Сүүлийн 10 ажиллалтаас 1 нь алдаатай дууссан"
     }
    ]
   }
