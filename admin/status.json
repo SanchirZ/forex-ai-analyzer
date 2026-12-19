@@ -1,5 +1,5 @@
 {
- "updated": 1797661688,
+ "updated": 1797686602,
  "employees": [
   {
    "id": "monitor",
@@ -90,7 +90,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 61 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 58 сигнал харагдаж байна"
     },
     {
      "ok": false,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 11.9,
+     "days": 11.8,
      "signals": 2,
      "closed": 2,
      "wins": 2,
@@ -117,27 +117,27 @@
     },
     {
      "market": "XAUUSD 1h",
-     "days": 49.6,
-     "signals": 12,
-     "closed": 12,
+     "days": 49.3,
+     "signals": 11,
+     "closed": 11,
      "wins": 8,
-     "total_r": 7.9
+     "total_r": 8.9
     },
     {
      "market": "XAUUSD 4h",
-     "days": 74.7,
-     "signals": 8,
-     "closed": 7,
+     "days": 74.3,
+     "signals": 7,
+     "closed": 6,
      "wins": 4,
-     "total_r": -0.1
+     "total_r": 1.0
     },
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 5,
-     "closed": 5,
-     "wins": 4,
-     "total_r": -0.1
+     "signals": 4,
+     "closed": 4,
+     "wins": 3,
+     "total_r": -0.4
     },
     {
      "market": "BTCUSD 15m",
@@ -173,14 +173,9 @@
    "status": "error",
    "items": [
     {
-     "ok": false,
-     "level": "warn",
-     "text": "Сүүлд 5 цаг-ийн өмнө ажилласан (failure); сүүлийн 24 цагт 5 удаа"
-    },
-    {
-     "ok": false,
-     "level": "warn",
-     "text": "5 минут тутмын таймер (cron-job.org) тохируулаагүй тул Telegram мэдэгдэл хоцорно"
+     "ok": true,
+     "level": "ok",
+     "text": "Сүүлд 18 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 6 удаа"
     },
     {
      "ok": false,
