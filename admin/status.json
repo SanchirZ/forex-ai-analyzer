@@ -1,5 +1,5 @@
 {
- "updated": 1797791735,
+ "updated": 1797805997,
  "employees": [
   {
    "id": "monitor",
@@ -101,7 +101,7 @@
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 2.3,
+     "days": 2.1,
      "signals": 0,
      "closed": 0,
      "wins": 0,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 10.6,
+     "days": 10.5,
      "signals": 2,
      "closed": 2,
      "wins": 2,
@@ -125,7 +125,7 @@
     },
     {
      "market": "XAUUSD 4h",
-     "days": 73.2,
+     "days": 73.0,
      "signals": 6,
      "closed": 5,
      "wins": 3,
@@ -170,22 +170,17 @@
    "name": "Telegram мэдэгдэгч",
    "role": "Шинэ сигнал гармагц Telegram-д мэдэгдэнэ",
    "every": "5 минут тутам (таймертай бол)",
-   "status": "error",
+   "status": "warn",
    "items": [
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 4 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 5 удаа"
+     "text": "Сүүлд 24 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 6 удаа"
     },
     {
      "ok": false,
      "level": "warn",
      "text": "5 минут тутмын таймер (cron-job.org) тохируулаагүй тул Telegram мэдэгдэл хоцорно"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "Сүүлийн 10 ажиллалтаас 1 нь алдаатай дууссан"
     }
    ]
   }
