@@ -1,5 +1,5 @@
 {
- "updated": 1797715727,
+ "updated": 1797728813,
  "employees": [
   {
    "id": "monitor",
@@ -90,7 +90,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 57 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 56 сигнал харагдаж байна"
     },
     {
      "ok": false,
@@ -101,7 +101,7 @@
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 3.2,
+     "days": 3.0,
      "signals": 2,
      "closed": 2,
      "wins": 1,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 11.5,
+     "days": 11.4,
      "signals": 2,
      "closed": 2,
      "wins": 2,
@@ -125,7 +125,7 @@
     },
     {
      "market": "XAUUSD 4h",
-     "days": 74.0,
+     "days": 73.8,
      "signals": 7,
      "closed": 6,
      "wins": 4,
@@ -134,10 +134,10 @@
     {
      "market": "BTCUSD 5m",
      "days": 3.5,
-     "signals": 3,
-     "closed": 3,
-     "wins": 2,
-     "total_r": -0.6
+     "signals": 2,
+     "closed": 2,
+     "wins": 1,
+     "total_r": -0.8
     },
     {
      "market": "BTCUSD 15m",
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 58 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 6 удаа"
+     "text": "Сүүлд 2 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 6 удаа"
     },
     {
      "ok": false,
