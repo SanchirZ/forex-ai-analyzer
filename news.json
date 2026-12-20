@@ -1,41 +1,23 @@
 {
- "updated": 1797732954,
+ "updated": 1797755127,
  "source": "Forex Factory (High, USD)",
  "events": [
   {
-   "title": "Core PPI m/m",
+   "title": "Core PCE Price Index m/m",
    "country": "USD",
-   "time": 1797341400,
+   "time": 1798032600,
    "impact": "High",
    "forecast": "0.2%",
    "previous": "0.3%",
    "actual": ""
   },
   {
-   "title": "PPI m/m",
+   "title": "Final GDP q/q",
    "country": "USD",
-   "time": 1797341400,
+   "time": 1798032600,
    "impact": "High",
-   "forecast": "-0.1%",
-   "previous": "0.3%",
-   "actual": ""
-  },
-  {
-   "title": "Core Retail Sales m/m",
-   "country": "USD",
-   "time": 1797427800,
-   "impact": "High",
-   "forecast": "-0.1%",
-   "previous": "0.6%",
-   "actual": ""
-  },
-  {
-   "title": "Retail Sales m/m",
-   "country": "USD",
-   "time": 1797427800,
-   "impact": "High",
-   "forecast": "0.0%",
-   "previous": "0.2%",
+   "forecast": "4.3%",
+   "previous": "4.3%",
    "actual": ""
   }
  ]
