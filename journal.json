@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1797837863,
+ "updated": 1797872638,
  "rules": 3,
  "rules_since": 1796685844,
  "signals": [
@@ -2678,6 +2678,80 @@
    "news": null,
    "closed_t": 1797829500,
    "tp1_hit": false
+  },
+  {
+   "id": "xau-15m-1797824700-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1797824700,
+   "close_t": 1797825600,
+   "entry": 3658.75,
+   "sl": 3675.2,
+   "tps": [
+    3634.09,
+    3634.09,
+    3634.09
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "fixed",
+   "v": 3,
+   "status": "TP2",
+   "r": 1.48,
+   "news": null,
+   "closed_t": 1797858000
+  },
+  {
+   "id": "xau-5m-1797846000-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1797846000,
+   "close_t": 1797846300,
+   "entry": 3647.35,
+   "sl": 3653.28,
+   "tps": [
+    3642.9,
+    3636.24,
+    3629.57
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "site",
+   "v": 3,
+   "status": "BE",
+   "r": 0.19,
+   "news": null,
+   "closed_t": 1797851400,
+   "tp1_hit": true
+  },
+  {
+   "id": "xau-5m-1797858600-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1797858600,
+   "close_t": 1797858900,
+   "entry": 3645.11,
+   "sl": 3652.51,
+   "tps": [
+    3639.56,
+    3631.24,
+    3622.91
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "site",
+   "v": 3,
+   "status": "TP2",
+   "r": 2.2,
+   "news": null,
+   "closed_t": 1797862500,
+   "tp1_hit": true
   }
  ]
 }
