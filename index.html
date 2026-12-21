@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#060606">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -926,6 +927,60 @@ body{background:radial-gradient(560px 520px at 0% -80px,rgba(233,185,73,.14),rgb
 @media(max-width:760px){body[data-view="home"] footer{display:none}}   /* one screen; the note is in the "Яагаад?" sheet */
 @media(max-height:700px) and (max-width:760px){.h-px{font-size:42px}.h-big{font-size:44px}.h-spark{height:48px}.h-spark svg{height:48px}}
 @media (prefers-reduced-motion:reduce){.home>*,.h-frame,.h-live i,.h-dot{animation:none!important}}
+
+/* ---------------------------------------------------------------- iPhone UX polish (layout only)
+   Native controls (selects, date pickers, scrollbars) in the dark theme; no text inflation on
+   rotation; the notch and the home indicator kept clear in landscape. On the phone: every field at
+   16px (Safari zooms the page into smaller ones), touch targets at least 44 x 44, labels no smaller
+   than 11px, dialogs that fit the visible screen while Safari's toolbars are shown. */
+:root{color-scheme:dark}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,summary,[role="button"],[role="switch"]{-webkit-tap-highlight-color:transparent}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.topbar{padding-top:env(safe-area-inset-top)}
+@media(min-width:1024px){                                   /* sidebar layout: its room, plus a notch if there is one */
+  body{padding-left:calc(var(--side-w) + env(safe-area-inset-left))}
+  .tabs{width:calc(var(--side-w) + env(safe-area-inset-left));padding-left:env(safe-area-inset-left)}
+  .topbar{margin-left:calc(-1 * var(--side-w) - env(safe-area-inset-left))}
+}
+.jr-wrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.chart-retry{display:none;margin-top:8px}
+.chart-retry.on{display:inline-flex}
+.h-retry{margin-top:10px;width:auto;align-self:flex-start}
+@media(max-width:760px){
+  .tabs{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+
+  /* 16px in every field: below that, Safari zooms the page when the field is focused */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea{font-size:16px!important}
+  .filters .field input,.filters .field select,.chips select{min-height:44px}
+
+  /* touch targets: at least 44 x 44 */
+  .sym button,.plan-btn,.seg button,.tog,.chip,.btn,.link-row,details.acc summary{min-height:44px}
+  .icon-btn{width:44px;height:44px}
+  .sym button{min-width:44px}
+  button.link{min-height:44px;display:inline-flex;align-items:center}   /* text links in the sign-in sheet */
+  .tag-btn{min-height:44px;display:inline-flex;align-items:center}
+  .switch::before{content:"";position:absolute;left:-4px;right:-4px;top:-7px;bottom:-7px}   /* iOS-sized 51 x 31 switch, 59 x 45 hit area */
+
+  /* small labels (KPI names, table heads, tags) readable on a phone */
+  .kicker,.tag,.checks-h,.matrix th,.lv th,.out-grid span,.jx-table td .k,.jr th,.wr-table th,.st,.wr-lv span,.sess small,.ind td small,
+  .tk-stats dt,.chart-card .tk-stats dt,.tf-st,.h-tfs em,.why-lv div,.wr-tl .who{font-size:11px}
+  .metrics span,.kpi span{font-size:11.5px;letter-spacing:.04em}
+  .tabs button{font-size:11px}
+
+  /* lesson diagrams: drawn 560 wide, so on a phone they shrank to ~57% and their labels to ~6px. Shown at
+     least 480 wide in their own horizontal scroll strip (the page itself never scrolls sideways), labels
+     ~15% larger: about 10px on the screen */
+  .lfig{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .lfig svg{min-width:480px}
+  .lfig figcaption{position:sticky;left:0;max-width:calc(100vw - 64px)}
+  .lfig svg text[font-size="10"]{font-size:11.5px}
+  .lfig svg text[font-size="11"]{font-size:12.5px}
+  .lfig svg text[font-size="12"]{font-size:13.5px}
+
+  /* dialogs fit the visible screen (dvh: Safari's toolbars excluded) */
+  .modal-box{max-height:92vh;max-height:92dvh}
+}
 </style>
 </head>
 <body>
@@ -1018,6 +1073,7 @@ body{background:radial-gradient(560px 520px at 0% -80px,rgba(233,185,73,.14),rgb
     <div class="chart-foot">
       <div class="sig-stats" id="sig-stats"></div>
       <div id="message" role="status"></div>
+      <button type="button" class="btn btn-ghost chart-retry" id="chart-retry" data-act="reload-data">Дахин ачаалах</button>
     </div>
   </section>
 
@@ -1441,7 +1497,7 @@ function homeSig(){
       `<div style="right:0;text-align:right;color:var(--green)">${p.fixed?"TP":"TP2"}<b>${f1(p.tp)}</b></div></div>`+
       `<p class="h-note">Нээлттэй сигнал: <b class="${p.side}">${p.side} ${esc(p.src)}</b>${p.tp1Hit?" · TP1 авсан, stop entry дээр":""}</p>`;
   }
-  const note=S.anState!=="ok"?`<p class="h-note bad">${esc(S.anMsg||"Анализ ачаалсангүй.")}</p>`:
+  const note=S.anState!=="ok"?`<p class="h-note bad">${esc(S.anMsg||"Анализ ачаалсангүй.")}</p><button class="btn btn-ghost h-retry" type="button" data-act="reload-data">Дахин ачаалах</button>`:
     ov==="DATA UNAVAILABLE"?`<p class="h-note bad">${esc((S.an&&S.an.reason)||"")}</p>`:
     p?"":`<p class="h-note">${S.planBlock?"Нээлттэй BUY/SELL сигнал алга. ":""}Entry, stop, TP зөвхөн графикийн BUY/SELL сигналаас гарна.</p>`;
   box.className="h-sig";
@@ -2515,13 +2571,14 @@ async function loadChart(attempt=0){
     remapSignals();loadSignals();
     if(Number.isFinite(S.lastShown))updateLastCandle(S.lastShown);
     $("message").textContent="";
+    $("chart-retry").classList.remove("on");
     draw();
   }catch(err){
     // a dropped connection (mobile data, a Render restart) must not leave the chart empty until the next refresh
     if(attempt<3&&tf===S.tf&&sym===S.symbol){
       setTimeout(()=>{if(tf===S.tf&&sym===S.symbol)loadChart(attempt+1);},[1200,3000,7000][attempt]);
       if(!S.candles.length)$("message").textContent="График ачаалж байна…";
-    }else $("message").textContent="График ачаалсангүй: "+err.message;
+    }else{$("message").textContent="График ачаалсангүй: "+err.message;$("chart-retry").classList.add("on");}
   }
 }
 
@@ -2573,6 +2630,7 @@ async function loadData(){
     if(!S.priceMeta){S.priceMeta={error:err.message};renderMarket();}
     setStatus("error","Алдаа");
     $("message").textContent="Алдаа: "+err.message+(err.message.includes("Backend")?"":" · Render сервер сэрэхэд 30–60 сек болж магадгүй");
+    $("chart-retry").classList.add("on");
   }
 }
 
@@ -3223,10 +3281,13 @@ window.addEventListener("hashchange",openAdminFromHash);
 const VIEW_IDS=["home","chart","analysis","planner","lab","history","news","learn","profile","settings","team","warroom"];
 const homeView=()=>PHONE.matches?"home":"chart";            // where the page opens: Нүүр on a phone
 const VIEW_ALIAS={dashboard:"chart",journal:"history",calendar:"news"};
+const VIEW_SCROLL={};                                        // each section's scroll position, kept while the page is open
 function showView(v,push=true){
   v=VIEW_ALIAS[v]||v;
   if(!VIEW_IDS.includes(v)||((v==="team"||v==="warroom")&&!isAdmin()))v="chart";
   if(v==="home"&&!PHONE.matches)v="chart";                  // Нүүр is the phone's screen; a desktop shows the dashboard
+  const prev=document.body.dataset.view;
+  if(prev&&prev!==v)VIEW_SCROLL[prev]=window.scrollY;
   if(v!=="home")closeWhy();
   if(v!=="warroom")wrStop();
   document.querySelectorAll(".view").forEach(el=>{el.hidden=el.dataset.view!==v;});
@@ -3247,7 +3308,10 @@ function showView(v,push=true){
   else if(v==="home")renderHome();
   else requestDraw();
   if(push){const want=v===homeView()?"":"#"+v;if(location.hash!==want&&location.hash!=="#admin")history.replaceState(null,"",location.pathname+location.search+want);}
-  window.scrollTo(0,0);
+  // back to a section: where it was left; the section already open (its tab tapped again): to the top
+  const y=prev===v?0:(VIEW_SCROLL[v]||0);
+  window.scrollTo(0,y);
+  if(y)requestAnimationFrame(()=>{if(document.body.dataset.view===v&&window.scrollY!==y)window.scrollTo(0,y);});   // after late layout
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(b)showView(b.dataset.view);});
 window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(VIEW_IDS.includes(v)||VIEW_ALIAS[v])showView(v,false);});
@@ -4369,7 +4433,7 @@ function statCard(title,st){
 let JR_ERR="";
 function renderLab(){
   const el=$("lab-out");if(!el)return;
-  if(!JR){el.innerHTML=JR_ERR?stateBox("Журнал ачаалсангүй",JR_ERR,"err"):'<div class="skel" style="height:220px"></div>';return;}
+  if(!JR){el.innerHTML=JR_ERR?stateBox("Журнал ачаалсангүй",JR_ERR,"err",'<button class="btn btn-primary" type="button" data-act="journal-retry">Дахин ачаалах</button>'):'<div class="skel" style="height:220px"></div>';return;}
   const cur=Math.trunc(Number(JR.rules))||1,all=JR.signals||[];
   const vOf=s=>Math.trunc(Number(s.v))||1,vers=[...new Set(all.map(vOf).concat([Math.trunc(Number(cur))||1]))].sort((a,b)=>b-a);
   const since=v=>{const xs=all.filter(s=>vOf(s)===v);const t=xs.length?Math.min(...xs.map(s=>s.close_t||s.t||0)):(v===cur?JR.rules_since:0);return t?new Date(t*1000).toLocaleDateString():"—";};
@@ -4392,7 +4456,7 @@ function jxRows(){
 const JX_RES={TP2:["pos","TP2 ✓"],TP:["pos","TP ✓"],BE:["pos","TP1 → BE"],SL:["neg","SL ✗"],EXPIRED:["","Хугацаа"],TIME:["","Цагаар хаасан"],open:["WAIT","Нээлттэй"]};
 function renderJx(){
   const el=$("jx-out");if(!el)return;
-  if(!JR){el.innerHTML=JR_ERR?stateBox("Журнал ачаалсангүй",JR_ERR,"err"):'<div class="skel" style="height:160px"></div>';return;}
+  if(!JR){el.innerHTML=JR_ERR?stateBox("Журнал ачаалсангүй",JR_ERR,"err",'<button class="btn btn-primary" type="button" data-act="journal-retry">Дахин ачаалах</button>'):'<div class="skel" style="height:160px"></div>';return;}
   const all=JR.signals||[];
   $("jx-tag").textContent=`${all.length} бүртгэл`;
   const kinds=[...new Set(all.map(s=>s.kind||"none"))];
@@ -4444,6 +4508,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("more-sheet").hi
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){showView(g.dataset.go);return;}
   if(e.target.closest('[data-act="reload-data"]'))loadData();
+  if(e.target.closest('[data-act="journal-retry"]')){JR_ERR="";renderLab();renderJx();loadJournal();}   // loading state, then the same loader
 });
 
 function applySymbolUI(){
