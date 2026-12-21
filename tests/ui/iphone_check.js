@@ -79,6 +79,7 @@ const MEASURE = () => {
   }
   for (const e of document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=switch],[role=tab]')) {
     if (!vis(e) || e.closest('p,li') && e.tagName === 'A') continue;        // inline text links are exempt (WCAG 2.5.8)
+    if (e.getAttribute('role') === 'switch' || e.classList.contains('switch')) e.scrollIntoView({ block: 'center' });   // elementFromPoint sees only the viewport
     const r = e.getBoundingClientRect();
     if (e.getAttribute('role') === 'switch' || e.classList.contains('switch')) {   // a 51 x 31 iOS switch: its hit area is checked
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, pts = [[cx, r.top - 6], [cx, r.bottom + 6], [r.left - 3, cy], [r.right + 3, cy]];
