@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1797981662,
+ "updated": 1797996487,
  "rules": 3,
  "rules_since": 1796685844,
  "signals": [
@@ -3098,6 +3098,30 @@
    "news": null,
    "tp1_hit": true,
    "closed_t": 1797954000
+  },
+  {
+   "id": "xau-15m-1797952500-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1797952500,
+   "close_t": 1797953400,
+   "entry": 3614.7,
+   "sl": 3635.47,
+   "tps": [
+    3583.54,
+    3583.54,
+    3583.54
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "fixed",
+   "v": 3,
+   "status": "EXPIRED",
+   "r": 0.35,
+   "news": null,
+   "closed_t": 1797984000
   }
  ]
 }
