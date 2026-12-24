@@ -1,5 +1,5 @@
 {
- "updated": 1798067620,
+ "updated": 1798082836,
  "employees": [
   {
    "id": "monitor",
@@ -95,7 +95,7 @@
     {
      "ok": true,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 91 хаагдсан, 55 ашигтай, нийт +10.27R"
+     "text": "Журнал (шинэ дүрэм): 93 хаагдсан, 57 ашигтай, нийт +11.40R"
     }
    ],
    "markets": [
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 5.8,
+     "days": 5.9,
      "signals": 2,
      "closed": 1,
      "wins": 1,
@@ -120,16 +120,16 @@
      "days": 62.9,
      "signals": 14,
      "closed": 13,
-     "wins": 11,
-     "total_r": 10.6
+     "wins": 10,
+     "total_r": 9.4
     },
     {
      "market": "XAUUSD 4h",
      "days": 91.0,
      "signals": 11,
      "closed": 9,
-     "wins": 7,
-     "total_r": 1.7
+     "wins": 6,
+     "total_r": 0.4
     },
     {
      "market": "BTCUSD 5m",
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 1 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 5 удаа"
+     "text": "Сүүлд 44 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 5 удаа"
     },
     {
      "ok": false,
