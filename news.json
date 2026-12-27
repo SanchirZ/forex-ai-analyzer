@@ -1,23 +1,14 @@
 {
- "updated": 1798336699,
+ "updated": 1798360673,
  "source": "Forex Factory (High, USD)",
  "events": [
   {
-   "title": "Core PCE Price Index m/m",
+   "title": "FOMC Meeting Minutes",
    "country": "USD",
-   "time": 1798032600,
+   "time": 1798657200,
    "impact": "High",
-   "forecast": "0.2%",
-   "previous": "0.3%",
-   "actual": ""
-  },
-  {
-   "title": "Final GDP q/q",
-   "country": "USD",
-   "time": 1798032600,
-   "impact": "High",
-   "forecast": "4.3%",
-   "previous": "4.3%",
+   "forecast": "",
+   "previous": "",
    "actual": ""
   }
  ]
