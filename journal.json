@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1798460196,
+ "updated": 1798497858,
  "rules": 3,
  "rules_since": 1796685844,
  "signals": [
@@ -3465,6 +3465,105 @@
    "news": null,
    "tp1_hit": false,
    "closed_t": 1798360200
+  },
+  {
+   "id": "btc-15m-1798422300-vlb",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1798422300,
+   "close_t": 1798423200,
+   "entry": 48763.13,
+   "sl": 49470.08,
+   "tps": [
+    48232.92,
+    47437.61,
+    46642.29
+   ],
+   "part": 0.3333,
+   "kind": "vlb",
+   "exit": "site",
+   "v": 3,
+   "status": "BE",
+   "r": 0.23,
+   "news": null,
+   "tp1_hit": true,
+   "closed_t": 1798465500
+  },
+  {
+   "id": "xau-15m-1798439400-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1798439400,
+   "close_t": 1798440300,
+   "entry": 3610.2,
+   "sl": 3625.3,
+   "tps": [
+    3587.55,
+    3587.55,
+    3587.55
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "fixed",
+   "v": 3,
+   "status": "TP2",
+   "r": 1.48,
+   "news": null,
+   "closed_t": 1798444800
+  },
+  {
+   "id": "xau-5m-1798445100-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1798445100,
+   "close_t": 1798445400,
+   "entry": 3599.76,
+   "sl": 3608.17,
+   "tps": [
+    3593.45,
+    3583.98,
+    3574.52
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "site",
+   "v": 3,
+   "status": "BE",
+   "r": 0.21,
+   "news": null,
+   "tp1_hit": true,
+   "closed_t": 1798462800
+  },
+  {
+   "id": "xau-5m-1798467000-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1798467000,
+   "close_t": 1798467300,
+   "entry": 3597.98,
+   "sl": 3608.28,
+   "tps": [
+    3590.26,
+    3578.67,
+    3567.08
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "site",
+   "v": 3,
+   "status": "BE",
+   "r": 0.21,
+   "news": null,
+   "closed_t": 1798473900,
+   "tp1_hit": true
   }
  ]
 }
