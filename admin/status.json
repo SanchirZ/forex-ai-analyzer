@@ -1,5 +1,5 @@
 {
- "updated": 1798458737,
+ "updated": 1798497723,
  "employees": [
   {
    "id": "monitor",
@@ -90,7 +90,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 45 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 43 сигнал харагдаж байна"
     },
     {
      "ok": true,
@@ -101,7 +101,7 @@
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 6.3,
+     "days": 6.7,
      "signals": 2,
      "closed": 1,
      "wins": 1,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 6.3,
+     "days": 6.7,
      "signals": 1,
      "closed": 0,
      "wins": 0,
@@ -118,18 +118,18 @@
     {
      "market": "XAUUSD 1h",
      "days": 66.4,
-     "signals": 14,
-     "closed": 13,
+     "signals": 13,
+     "closed": 12,
      "wins": 10,
-     "total_r": 9.4
+     "total_r": 10.4
     },
     {
      "market": "XAUUSD 4h",
      "days": 91.0,
      "signals": 8,
-     "closed": 7,
+     "closed": 6,
      "wins": 4,
-     "total_r": 0.0
+     "total_r": 1.0
     },
     {
      "market": "BTCUSD 5m",
@@ -142,10 +142,10 @@
     {
      "market": "BTCUSD 15m",
      "days": 10.5,
-     "signals": 2,
-     "closed": 2,
-     "wins": 2,
-     "total_r": 0.5
+     "signals": 1,
+     "closed": 1,
+     "wins": 1,
+     "total_r": 0.2
     },
     {
      "market": "BTCUSD 1h",
@@ -157,7 +157,7 @@
     },
     {
      "market": "BTCUSD 4h",
-     "days": 74.8,
+     "days": 75.0,
      "signals": 7,
      "closed": 7,
      "wins": 5,
@@ -170,17 +170,12 @@
    "name": "Telegram мэдэгдэгч",
    "role": "Шинэ сигнал гармагц Telegram-д мэдэгдэнэ",
    "every": "5 минут тутам (таймертай бол)",
-   "status": "warn",
+   "status": "ok",
    "items": [
     {
-     "ok": false,
-     "level": "warn",
-     "text": "Сүүлд 8 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 4 удаа"
-    },
-    {
-     "ok": false,
-     "level": "warn",
-     "text": "5 минут тутмын таймер (cron-job.org) тохируулаагүй тул Telegram мэдэгдэл хоцорно"
+     "ok": true,
+     "level": "ok",
+     "text": "Сүүлд 0 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 4 удаа"
     }
    ]
   }
