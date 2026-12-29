@@ -1,5 +1,5 @@
 {
- "updated": 1798519352,
+ "updated": 1798551735,
  "employees": [
   {
    "id": "monitor",
@@ -90,42 +90,42 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 43 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 46 сигнал харагдаж байна"
     },
     {
      "ok": true,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 102 хаагдсан, 61 ашигтай, нийт +8.99R"
+     "text": "Журнал (шинэ дүрэм): 104 хаагдсан, 62 ашигтай, нийт +9.41R"
     }
    ],
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 7.0,
-     "signals": 2,
+     "days": 6.4,
+     "signals": 3,
      "closed": 1,
      "wins": 1,
      "total_r": 0.2
     },
     {
      "market": "XAUUSD 15m",
-     "days": 7.0,
-     "signals": 1,
+     "days": 6.4,
+     "signals": 2,
      "closed": 0,
      "wins": 0,
      "total_r": 0.0
     },
     {
      "market": "XAUUSD 1h",
-     "days": 66.5,
-     "signals": 13,
+     "days": 64.4,
+     "signals": 14,
      "closed": 12,
      "wins": 10,
      "total_r": 10.4
     },
     {
      "market": "XAUUSD 4h",
-     "days": 91.2,
+     "days": 91.0,
      "signals": 8,
      "closed": 6,
      "wins": 4,
@@ -170,12 +170,17 @@
    "name": "Telegram мэдэгдэгч",
    "role": "Шинэ сигнал гармагц Telegram-д мэдэгдэнэ",
    "every": "5 минут тутам (таймертай бол)",
-   "status": "ok",
+   "status": "warn",
    "items": [
     {
-     "ok": true,
-     "level": "ok",
-     "text": "Сүүлд 16 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 3 удаа"
+     "ok": false,
+     "level": "warn",
+     "text": "Сүүлд 45 мин-ийн өмнө ажилласан (success); сүүлийн 24 цагт 3 удаа"
+    },
+    {
+     "ok": false,
+     "level": "warn",
+     "text": "5 минут тутмын таймер (cron-job.org) тохируулаагүй тул Telegram мэдэгдэл хоцорно"
     }
    ]
   }
