@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1798652768,
+ "updated": 1798669752,
  "rules": 3,
  "rules_since": 1796685844,
  "signals": [
@@ -4030,6 +4030,105 @@
    "r": 1.48,
    "news": null,
    "closed_t": 1798647300
+  },
+  {
+   "id": "xau-5m-1798653900-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1798653900,
+   "close_t": 1798654200,
+   "entry": 3514.67,
+   "sl": 3519.61,
+   "tps": [
+    3510.97,
+    3505.41,
+    3499.85
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "site",
+   "v": 3,
+   "status": "SL",
+   "r": -1.07,
+   "news": null,
+   "closed_t": 1798656300,
+   "tp1_hit": false
+  },
+  {
+   "id": "xau-15m-1798654500-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1798654500,
+   "close_t": 1798655400,
+   "entry": 3517.47,
+   "sl": 3529.85,
+   "tps": [
+    3498.91,
+    3498.91,
+    3498.91
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "fixed",
+   "v": 3,
+   "status": "SL",
+   "r": -1.03,
+   "news": "FOMC Meeting Minutes",
+   "closed_t": 1798658100
+  },
+  {
+   "id": "xau-5m-1798657200-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1798657200,
+   "close_t": 1798657500,
+   "entry": 3524.05,
+   "sl": 3528.44,
+   "tps": [
+    3520.77,
+    3515.84,
+    3510.91
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "site",
+   "v": 3,
+   "status": "SL",
+   "r": -1.08,
+   "news": "FOMC Meeting Minutes",
+   "closed_t": 1798658100,
+   "tp1_hit": false
+  },
+  {
+   "id": "xau-5m-1798667100-pb",
+   "sym": "xau",
+   "name": "XAUUSD",
+   "tf": "5m",
+   "side": "SELL",
+   "t": 1798667100,
+   "close_t": 1798667400,
+   "entry": 3521.79,
+   "sl": 3526.04,
+   "tps": [
+    3518.59,
+    3513.8,
+    3509.01
+   ],
+   "part": 0.3333,
+   "kind": "pb",
+   "exit": "site",
+   "v": 3,
+   "status": "SL",
+   "r": -1.08,
+   "news": null,
+   "closed_t": 1798668900,
+   "tp1_hit": false
   }
  ]
 }
