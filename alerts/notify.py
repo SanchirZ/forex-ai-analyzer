@@ -97,7 +97,11 @@ def load_news():
         if isinstance(candidate, dict) and isinstance(candidate.get("events"), list):
             cached = candidate
         updated = float(cached.get("updated") or 0)
-        if 0 < updated <= now and now - updated < 3600 and cached.get("stale") is not True and cached.get("status", "ok") == "ok":
+        if not (0 < updated <= now):
+            cached = {}
+        else:
+            cached["updated"] = int(updated)
+        if cached and now - updated < 3600 and cached.get("stale") is not True and cached.get("status", "ok") == "ok":
             return cached["events"], "ok"
     except (OSError, ValueError, TypeError):
         cached = {}
