@@ -45,7 +45,7 @@ async function open(b, dev, o = {}) {
     if (u.pathname === '/analyze') return auth && !o.anon ? j(200, o.analyze || ANALYZE) : j(401, { detail: 'no plan' });
     if (u.pathname === '/price') return o.price === 'down' ? j(502, {}) : j(200, { symbol: 'XAUUSD', price: 4001, price_as_of: new Date((now - 5) * 1000).toISOString(), age_sec: 5, stale: false, market_open: true, source: 'COMEX→spot' });
     if (u.pathname === '/candles') return j(200, { symbol: 'XAUUSD', points: pts(u.searchParams.get('interval'), 300) });
-    if (u.pathname === '/news') return o.news === 'down' ? j(503, {}) : j(200, { events: [], status: 'unavailable' });
+    if (u.pathname === '/news') return o.news === 'down' ? j(503, {}) : j(200, o.apiNews || { events: [], status: 'unavailable' });
     if (u.pathname === '/signals') return j(200, { symbol: 'XAUUSD', interval: '5m', events: [], points: [], stats: {}, history: {} });
     if (u.pathname === '/history') return j(200, { from: now - 86400 * 7, signals: [] });
     return j(200, {});
@@ -322,6 +322,14 @@ const CHECKS = {
     const t = await text(s.page, '#news-page');
     if (!t.includes('Календарь ачаалагдсангүй') || t.includes('Таамаг')) f.push('down not shown: ' + t.slice(0, 80));
     if ((await text(s.page, '#cal-bar .pill')) !== 'Ачаалагдаагүй') f.push('down not flagged in the bar: ' + await text(s.page, '#cal-bar .pill'));
+    all.push(...s.errs); await s.ctx.close();
+    s = await open(b, 'iphone', { news: {updated: now - 10 * 3600, events: EV}, apiNews: NEWS([]) });
+    await go(s.page, 'news');
+    if (!(await text(s.page, '#news-page')).includes('Энэ долоо хоногт томоохон USD мэдээ алга') || (await text(s.page, '#cal-bar .pill')) !== 'Шинэ') f.push('fresh empty API ignored');
+    all.push(...s.errs); await s.ctx.close();
+    s = await open(b, 'iphone', { news: {events: []} });
+    await go(s.page, 'news');
+    if ((await text(s.page, '#cal-bar .pill')) === 'Шинэ') f.push('missing timestamp treated as fresh');
     all.push(...s.errs); await s.ctx.close();
     return [f, all];
   },
