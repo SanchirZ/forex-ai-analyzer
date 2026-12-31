@@ -2260,7 +2260,8 @@ def _start_gold_feed():
 @app.on_event("startup")
 def _start_push():
     _start_gold_feed()
-    _start_decision_log()
+    if os.getenv("XAU_DECISION_LOG_ENABLED", "").strip() == "1":
+        _start_decision_log()
     push.start(signals_for_push)
     warroom.configure(market_signals=market_signals, get_price=get_price, get_news=get_news,
                       push_send=lambda payload: push.broadcast(payload, 1.0))
