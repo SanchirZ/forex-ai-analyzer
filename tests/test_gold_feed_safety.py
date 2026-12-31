@@ -415,3 +415,20 @@ def test_admin_reads_the_shadow_comparisons(api, monkeypatch):
     assert s["tf"]["1h"]["same_signal"] == 0 and s["tf"]["5m"]["same_signal"] == 1
     assert s["tf"]["5m"]["closed_close_gap_mean_abs"] == 0.2
 
+
+
+@pytest.mark.parametrize("setting,enabled", [(None, False), ("0", False), ("1", True)])
+def test_decision_log_startup_requires_explicit_opt_in(monkeypatch, setting, enabled):
+    if setting is None:
+        monkeypatch.delenv("XAU_DECISION_LOG_ENABLED", raising=False)
+    else:
+        monkeypatch.setenv("XAU_DECISION_LOG_ENABLED", setting)
+    started = []
+    monkeypatch.setattr(main, "_start_gold_feed", lambda: None)
+    monkeypatch.setattr(main, "_start_decision_log", lambda: started.append("decision"))
+    monkeypatch.setattr(main.push, "start", lambda *args: None)
+    monkeypatch.setattr(main.warroom, "configure", lambda **kwargs: None)
+    monkeypatch.setattr(main.warroom, "start", lambda: None)
+    monkeypatch.setattr(main, "_keep_awake", lambda: None)
+    main._start_push()
+    assert started == (["decision"] if enabled else [])
