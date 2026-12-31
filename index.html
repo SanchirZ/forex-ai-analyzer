@@ -1758,6 +1758,7 @@ function renderPlan(){
     (rNow!=null?` · одоогийн үнэ entry-ээс <b class="${rNow>=0?"pos":"neg"}">${rNow>=0?"+":""}${fmt(rNow,2)}R</b>`:"")+`</div>`;
   if(!p.tp1Hit&&rNow!=null&&rNow>0.3)html+=`<div class="warn">Үнэ entry-ээс ${fmt(rNow,2)}R холдсон. Одоо орвол stop илүү хол, ашиг бага болно: буцаж ойртохыг хүлээх нь дээр.</div>`;
   const nn=newsNear(Date.now()/1000);
+  if(!S.newsMeta||!["ok","empty"].includes(S.newsMeta.status))html+=`<div class="warn">Мэдээний календарь баталгаажаагүй: үйл явдал байхгүй гэж үзэхгүй.</div>`;
   if(nn)html+=`<div class="warn">⚠️ ${esc(nn.title)} мэдээ ${new Date(nn.time*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}: мэдээний ±30 минутад шинээр арилжаа нээхгүй.</div>`;
   out.innerHTML=html;
 }
@@ -2777,29 +2778,35 @@ const NEWS_OLD_SEC=6*3600;
 async function loadNews(){
   // the alert job saves the calendar next to the journal; the backend is the fallback
   let got=null;
+  const now=Date.now()/1000;
   for(const [src,url] of [["GitHub data",`https://raw.githubusercontent.com/SanchirZ/forex-ai-analyzer/data/news.json?t=${Math.floor(Date.now()/600000)}`],["API",`${API}/news`]]){
     try{
       const r=await fetch(url);if(!r.ok)continue;
-      const d=await r.json(),ev=Array.isArray(d.events)?d.events.filter(e=>e&&Number.isFinite(Number(e.time))&&e.title):[];
-      const m={via:src,source:d.source||"",updated:Number(d.updated)||null,stale:d.stale===true,n:ev.length};
-      if(ev.length){got={...m,ev};break;}
-      if(!got)got={...m,ev:[]};
+      const d=await r.json();
+      if(!d||!Array.isArray(d.events)||d.status==="unavailable")continue;
+      const ev=d.events.filter(e=>e&&Number.isFinite(Number(e.time))&&Number(e.time)>0&&e.title);
+      const updated=Number(d.updated);
+      const valid=Number.isFinite(updated)&&updated>0&&updated<=now+60;
+      const fresh=valid&&now-updated<=NEWS_OLD_SEC&&d.stale!==true&&d.status!=="stale"&&ev.length===d.events.length;
+      const m={via:src,source:d.source||"",updated:valid?updated:null,stale:!fresh,n:ev.length,ev,status:fresh?(ev.length?"ok":"empty"):"stale"};
+      if(fresh){got=m;break;}
+      if(ev.length&&(!got||!got.ev.length||(m.updated||0)>(got.updated||0)))got=m;
+      else if(!got&&valid)got=m;
     }catch(_){/* try the next source */}
   }
-  const now=Date.now()/1000;
-  if(got&&got.ev.length){
+  if(got){
     S.news=got.ev.map(e=>({...e,time:Number(e.time)})).sort((a,b)=>a.time-b.time);
-    S.newsMeta={...got,status:got.stale||(got.updated&&now-got.updated>NEWS_OLD_SEC)?"stale":"ok"};
-  }else if(got)S.newsMeta={...got,status:S.news.length?"stale":"empty"};
-  else S.newsMeta={status:S.news.length?"stale":"unavailable",updated:S.newsMeta&&S.newsMeta.updated,via:S.newsMeta&&S.newsMeta.via};
+    S.newsMeta=got;
+  }else S.newsMeta={status:S.news.length?"stale":"unavailable",updated:S.newsMeta&&S.newsMeta.updated,via:S.newsMeta&&S.newsMeta.via};
   renderNews();refreshPlan();
   if(document.body.dataset.view==="news")renderNewsPage();
 }
 function renderNews(){
   const el=$("news-out"),now=Date.now()/1000;
   const up=S.news.filter(e=>e.time>now-3600).slice(0,6);
-  if(!up.length){el.innerHTML=`<p class="note">Энэ долоо хоногт үлдсэн томоохон USD мэдээ алга${S.news.length?"":" (эсвэл эх сурвалж ачаалагдсангүй)"}.</p>`;return;}
-  el.innerHTML=up.map(e=>{
+  const fresh=S.newsMeta&&["ok","empty"].includes(S.newsMeta.status);
+  if(!up.length){el.innerHTML=`<p class="note">${fresh?"Энэ долоо хоногт үлдсэн томоохон USD мэдээ алга.":"Мэдээний өгөгдөл хуучирсан эсвэл ачаалагдаагүй."}</p>`;return;}
+  el.innerHTML=(fresh?"":'<p class="note">Мэдээний хуучирсан хуулбар.</p>')+up.map(e=>{
     const d=new Date(e.time*1000),mins=Math.round((e.time-now)/60);
     const when=mins<0?`${-mins} мин өмнө`:mins<60?`${mins} мин дараа`:mins<1440?`${Math.round(mins/60)} цаг дараа`:`${d.getMonth()+1}/${d.getDate()}`;
     const soon=Math.abs(mins)<=30;

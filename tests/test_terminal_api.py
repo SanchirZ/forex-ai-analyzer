@@ -112,3 +112,17 @@ def test_news_status_failure_after_success():
         assert main.news_status(now)["status"] == "ok"            # the failure was before the last success
         m.setattr(main, "_news_cache", {"t": now - 600, "fail_t": now - 60, "items": []})
         assert main.news_status(now)["status"] == "stale"
+
+
+@pytest.mark.parametrize("payload", [{}, {"events": []}, [None]])
+def test_malformed_calendar_payload_not_fresh(api, news_cache, monkeypatch, payload):
+    monkeypatch.setattr(main.requests, "get", lambda *a, **k: _Resp(payload))
+    d = api.client.get("/news").json()
+    assert d["status"] == "unavailable" and d["stale"] is True
+
+
+def test_calendar_does_not_guess_timezone(api, news_cache, monkeypatch):
+    feed = [{"title": "CPI", "country": "USD", "impact": "High", "date": "2026-12-10T08:30:00"},
+            {"title": "NFP", "country": "USD", "impact": "High", "date": "2026-12-10T08:30:00-05:00"}]
+    monkeypatch.setattr(main.requests, "get", lambda *a, **k: _Resp(feed))
+    assert [e["title"] for e in api.client.get("/news").json()["events"]] == ["NFP"]

@@ -88,23 +88,42 @@ NEWS_FILE = os.path.join(os.path.dirname(JOURNAL) or ".", "news.json")
 
 
 def load_news():
-    """High-impact USD events, refreshed at most once an hour into data/news.json."""
+    """Return (events, status). Never renew a stale copy's source timestamp."""
+    now = time.time()
+    cached = {}
     try:
         with open(NEWS_FILE, encoding="utf-8") as f:
-            cached = json.load(f)
-        if time.time() - cached.get("updated", 0) < 3600 and cached.get("events"):
-            return cached["events"]
-    except (OSError, ValueError):
-        cached = {"events": []}
-    events = main.get_news()
-    if events:
-        os.makedirs(os.path.dirname(NEWS_FILE) or ".", exist_ok=True)
-        with open(NEWS_FILE, "w", encoding="utf-8") as f:
-            json.dump({"updated": int(time.time()), "source": "Forex Factory (High, USD)",
-                       "events": events}, f, ensure_ascii=False, indent=1)
-        return events
-    return cached.get("events", [])
-
+            candidate = json.load(f)
+        if isinstance(candidate, dict) and isinstance(candidate.get("events"), list):
+            cached = candidate
+        updated = float(cached.get("updated") or 0)
+        if not (0 < updated <= now):
+            cached = {}
+        else:
+            cached["updated"] = int(updated)
+        if cached and now - updated < 3600 and cached.get("stale") is not True and cached.get("status", "ok") == "ok":
+            return cached["events"], "ok"
+    except (OSError, ValueError, TypeError):
+        cached = {}
+    try:
+        events = main.get_news()
+        meta = main.news_status()
+    except Exception as exc:
+        print("news failed:", type(exc).__name__)
+        events, meta = [], {"status": "unavailable", "updated": None}
+    if meta["status"] == "ok" and meta.get("updated"):
+        doc = {"events": events, "updated": meta["updated"], "status": "ok", "stale": False}
+    else:
+        if cached.get("updated") and (not meta.get("updated") or cached["updated"] > meta["updated"]):
+            events, updated = cached["events"], cached["updated"]
+        else:
+            updated = meta.get("updated")
+        doc = {"events": events, "updated": updated, "status": "stale" if updated else "unavailable", "stale": True}
+    doc["source"] = "Forex Factory (High, USD)"
+    os.makedirs(os.path.dirname(NEWS_FILE) or ".", exist_ok=True)
+    with open(NEWS_FILE, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=1)
+    return doc["events"], doc["status"]
 
 def news_near(events, ts, window_min=30):
     for ev in events:
@@ -226,7 +245,7 @@ def part_text(part):
     return {0.5: "хагасыг", 0.3333: "1/3-ийг", 0.25: "1/4-ийг"}.get(round(part, 4), f"{part:.0%}-ийг")
 
 
-def message(symbol, tf, s, news):
+def message(symbol, tf, s, news, news_status="ok"):
     name = main.SYMBOLS[symbol]["name"]
     icon = "🟢" if s["side"] == "BUY" else "🔴"
     lines = [
@@ -242,6 +261,8 @@ def message(symbol, tf, s, news):
     ]) + [
         f"Өдрийн чиглэл: {'өсөх ↑' if s['side'] == 'BUY' else 'буурах ↓'} · RSI {s['rsi']:.0f}",
     ]
+    if news_status != "ok":
+        lines.append("\n⚠️ Мэдээний календарь баталгаажаагүй: үйл явдал байхгүй гэж үзэхгүй.")
     if news:
         when = time.strftime("%H:%M UTC", time.gmtime(news["time"]))
         lines.append(f"\n⚠️ <b>Мэдээ ойрхон:</b> {news['title']} ({when}). Энэ сигналыг алгасахыг зөвлөж байна.")
@@ -388,11 +409,11 @@ def run():
         journal["rules_since"] = int(time.time())
     known = {s["id"]: s for s in journal["signals"]}
     try:
-        events = load_news()
+        events, calendar_status = load_news()
     except Exception as exc:
-        print("news failed:", exc)
-        events = []
-    print(f"news: {len(events)} high-impact USD events")
+        print("news failed:", type(exc).__name__)
+        events, calendar_status = [], "unavailable"
+    print(f"news: {calendar_status}, {len(events)} cached high-impact USD events")
     htf = {}
     added = alerted = 0
     now = time.time()
@@ -449,7 +470,7 @@ def run():
             }
             follow(entry, points, sec, cost)
             if now - s["close_t"] <= alert_max_age(tf) and entry["status"] == "open":
-                entry["alerted"] = send(message(symbol, tf, s, news))
+                entry["alerted"] = send(message(symbol, tf, s, news, calendar_status))
                 alerted += entry["alerted"]
             journal["signals"].append(entry)
             known[sid] = entry
