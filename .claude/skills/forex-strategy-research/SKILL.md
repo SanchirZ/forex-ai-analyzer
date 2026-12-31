@@ -118,7 +118,7 @@ Starting points, all to be confirmed with the owner:
 | **EMA9/EMA21 + EMA200** | Not implemented | Long: EMA9 crosses above EMA21 on a closed bar while the close is above EMA200 (short: mirror). Stop beyond the last swing (same swing rule as `trend`). Exits as section 3. |
 | **VWAP Pullback** | Not implemented | Session VWAP anchored at 00:00 UTC (state the anchor). Trend from VWAP slope or price side. Entry on a pullback that touches VWAP and closes back in the trend direction. **Needs volume:** say whether it is PAXG/COMEX or XM tick volume, and mark the strategy N/A on data whose volume fails the zero-volume or scale-break checks. |
 | **London Breakout** | `engine.london_signals` (disabled: "no lasting edge") | As in code: Asian range 00–07 UTC, breakout between 07 and 12 UTC. Test the code's rule. A variant (for example DST-adjusted London hours) is a separate, labelled test. |
-| **Breakout + Retest** | Not implemented (lesson text only) | Level = prior day high/low, or a confirmed swing high/low. Closed-bar break beyond the level, then a retest of the level within N bars and a rejection close back in the break direction. Entry next open, stop beyond the retest extreme. State N. |
+| **Breakout + Retest** | Not implemented (lesson text only) | Level = prior day high/low, or a confirmed swing high/low. Closed-bar break beyond the level, then a retest of the level within a maximum of **10 candles after the break candle** (owner-approved research rule) and a rejection close back in the break direction. Entry next open, stop beyond the retest extreme. A retest at candle 11 or later is invalid. |
 
 ## 5. Metrics (compute only from trades; otherwise N/A)
 
