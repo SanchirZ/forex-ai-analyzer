@@ -107,6 +107,29 @@ Render environment:
   `WARROOM_AI_MAX_CALLS` (default 30 a day), `WARROOM_MAX_COMMANDS` (default 20 a day),
   `GEMINI_MODEL` (default `gemini-flash-latest`).
 
+Premium cost-filter research: the per-entry spread correction is available only through the
+explicit `research_per_entry_cost=True` keyword on `engine.compute` and `engine.all_signals`.
+Default production callers retain the previous minimum-stop filter. The research variant intentionally
+changes signal eligibility and must not be enabled live without a separate approval and validation.
+
+Decision log and missed-move research worker: disabled by default. Only set
+`XAU_DECISION_LOG_ENABLED=1` after a resource/retention review; this starts a periodic
+background job and MongoDB writes, not a new signal rule.
+
+Gold feed switch (`XAU_SPOT_MODE`)
+----------------------------------
+Which gold data path serves `/price`, `/candles` and `/analyze`. Not set = `off`.
+- `off` (default): the production path as before PR #14: COMEX futures moved to spot by the measured
+  basis, the PAXG live tail (and PAXG ticks in the browser), the xaus.com spot price. Closed history can
+  move when the basis is measured again, so `/analyze` reports gold readings as `unconfirmed`.
+- `shadow`: production stays exactly `off`. The Swissquote spot recorder runs and every minute the new
+  path is computed beside it; old vs new price, closed-candle closes and signals go to MongoDB
+  `xau_feed_shadow` (30 days). Owner: `GET /admin/xau-shadow`. Nothing it computes is served or used for
+  a signal, alert or decision.
+- `on`: the new path: recorded Swissquote spot candles (no PAXG), quotes checked and aged by
+  Swissquote's own timestamp, closed candles frozen in MongoDB `xau_frozen` so they survive restarts
+  (without MongoDB they are marked `unconfirmed`), warm-up per timeframe shown as `warming_up`.
+
 Elite Trading Council (admin-only shadow mode)
 ----------------------------------------------
 Five independent, deterministic agents (inspired by the published methods of George Soros, Paul
