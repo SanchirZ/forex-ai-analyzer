@@ -46,6 +46,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - name: Claude Code
+        id: claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -65,3 +66,57 @@ jobs:
             Do not change live trading rules without separate owner approval.
             For the bridge smoke test, respond with the requested marker only;
             do not edit files or create commits."
+
+      - name: Report sanitized Claude failure metadata
+        if: failure() && steps.claude.outcome == 'failure'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          
+          # The action writes this file even when the model returns an error.
+          # Never print raw SDK output, exception text, prompts, or credentials.
+          path = Path(os.environ["RUNNER_TEMP"]) / "claude-execution-output.json"
+          codes = {400, 401, 403, 404, 408, 413, 429, 500, 502, 503, 504, 529}
+          reasons = {"authentication_failed", "permission_denied", "rate_limit",
+                     "rate_limit_error", "overloaded", "overloaded_error",
+                     "api_error", "billing_error", "invalid_request_error"}
+          
+          def classify(node, found):
+              if isinstance(node, list):
+                  for item in node:
+                      classify(item, found)
+              elif isinstance(node, dict):
+                  # Only trust explicit SDK result/retry metadata, not tool output.
+                  if node.get("type") in ("result", "system") and (
+                      node.get("is_error") is True or node.get("subtype") == "api_retry"
+                  ):
+                      for key in ("error_status", "api_error_status", "status_code"):
+                          value = node.get(key)
+                          if type(value) is int and value in codes:
+                              found.add("HTTP " + str(value))
+                      for key in ("error", "terminal_reason"):
+                          value = node.get(key)
+                          if isinstance(value, str) and value in reasons:
+                              found.add(value)
+          
+          found = set()
+          try:
+              if path.stat().st_size > 32 * 1024 * 1024:
+                  raise ValueError()
+              raw = path.read_text(encoding="utf-8")
+              try:
+                  classify(json.loads(raw), found)
+              except json.JSONDecodeError:
+                  for line in raw.splitlines():
+                      try:
+                          classify(json.loads(line), found)
+                      except json.JSONDecodeError:
+                          continue
+          except (OSError, ValueError, RecursionError):
+              pass
+          print("Claude diagnostic: " + (", ".join(sorted(found)) if found else
+                "No allowlisted error metadata available"))
+          PY
