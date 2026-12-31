@@ -105,6 +105,10 @@ def test_cost_filter_change_vs_the_previous_implementation(monkeypatch):
         newest = d["5m"][-1]["c"]
         default = engine.all_signals("xau", d)
         assert default == engine.all_signals("xau", d, research_per_entry_cost=False)
+        # Recreate the old constant-cost rule independently of the default dispatch.
+        with monkeypatch.context() as mp:
+            mp.setattr(engine, "cost_fn", lambda symbol: engine.cost_at(symbol, newest))
+            assert default == engine.all_signals("xau", d, research_per_entry_cost=True)
         return default, newest
 
     new = engine.all_signals("xau", full, research_per_entry_cost=True)
@@ -121,3 +125,16 @@ def test_cost_filter_change_vs_the_previous_implementation(monkeypatch):
 
     assert before(engine.all_signals("xau", at_t, research_per_entry_cost=True)) == before(new)      # new: the future changes nothing
     assert before(previous(at_t)[0]) != before(old)                    # old: the future changed the past
+
+
+@pytest.mark.parametrize("tf,strategy", [("5m", "trend"), ("15m", "trend"), ("1h", "lit")])
+def test_compute_default_matches_legacy_constant_cost(tf, strategy, monkeypatch):
+    p = walk(130 * 288, 11, vol=0.5, wave=0.8)
+    d = data_at(p, p[-1]["t"] + 300)
+    points = d[tf]
+    kwargs = dict(h1=d["1h"][:-1], h4=d["4h"][:-1], d1=d["1d"])
+    default = engine.compute(points, tf, "xau", strategy, **kwargs)
+    with monkeypatch.context() as mp:
+        mp.setattr(engine, "cost_fn", lambda symbol: engine.cost_at(symbol, points[-1]["c"]))
+        legacy = engine.compute(points, tf, "xau", strategy, research_per_entry_cost=True, **kwargs)
+    assert default == legacy
