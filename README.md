@@ -112,6 +112,10 @@ explicit `research_per_entry_cost=True` keyword on `engine.compute` and `engine.
 Default production callers retain the previous minimum-stop filter. The research variant intentionally
 changes signal eligibility and must not be enabled live without a separate approval and validation.
 
+Decision log and missed-move research worker: disabled by default. Only set
+`XAU_DECISION_LOG_ENABLED=1` after a resource/retention review; this starts a periodic
+background job and MongoDB writes, not a new signal rule.
+
 Gold feed switch (`XAU_SPOT_MODE`)
 ----------------------------------
 Which gold data path serves `/price`, `/candles` and `/analyze`. Not set = `off`.
