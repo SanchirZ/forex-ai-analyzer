@@ -1,4 +1,4 @@
-"""Truncation test for the Premium signal rules (engine.all_signals): what happens after time T must
+"""Truncation test for the opt-in research variant of the Premium signal rules (engine.all_signals): what happens after time T must
 not add, remove or change a signal that was already given at T.
 
 Definition used here. For a cut time T, A = all_signals on the candles that exist at T (the 5m, 15m,
@@ -67,8 +67,8 @@ def test_later_candles_never_change_earlier_signals(seed, monkeypatch):
     tail = walk(10 * 288, seed + 100, start=head[-1]["c"] * 1.3, drift=0.0004,
                 t0=head[-1]["t"] + 300)                        # a new level and trend after T
     full = head + tail
-    a = engine.all_signals("xau", data_at(head + [tail[0]], T))
-    b = engine.all_signals("xau", data_at(full, full[-1]["t"] + 300))
+    a = engine.all_signals("xau", data_at(head + [tail[0]], T), research_per_entry_cost=True)
+    b = engine.all_signals("xau", data_at(full, full[-1]["t"] + 300), research_per_entry_cost=True)
     settled = T - 300
     ka = {key(s) for s in a if s["t"] + SEC[s["tf"]] <= settled}
     kb = {key(s) for s in b if s["t"] + SEC[s["tf"]] <= settled}
@@ -86,8 +86,7 @@ def test_cost_filter_change_vs_the_previous_implementation(monkeypatch):
     that it is a deliberate look-ahead correction and NOT unchanged output.
 
     A quiet market (stops near the floor of MIN_RISK_COST spreads) around $2000-2160, then the price
-    level moves 30% up. Previous implementation (one spread, at the newest price): emulated by making
-    engine.cost_fn return that constant. Then:
+    level moves 30% up. Previous implementation (one spread, at the newest price): retained as the default. Then:
     - new rule: every signal's stop >= MIN_RISK_COST x spread at its own entry; old rule: at the newest
       price, for every signal;
     - so the outputs differ: signals from before the move with stops between the two floors exist
@@ -104,11 +103,11 @@ def test_cost_filter_change_vs_the_previous_implementation(monkeypatch):
 
     def previous(d):
         newest = d["5m"][-1]["c"]
-        with monkeypatch.context() as mp:
-            mp.setattr(engine, "cost_fn", lambda symbol: engine.cost_at(symbol, newest))
-            return engine.all_signals("xau", d), newest
+        default = engine.all_signals("xau", d)
+        assert default == engine.all_signals("xau", d, research_per_entry_cost=False)
+        return default, newest
 
-    new = engine.all_signals("xau", full)
+    new = engine.all_signals("xau", full, research_per_entry_cost=True)
     old, newest = previous(full)
     assert all(risk(s) >= m * engine.cost_at("xau", s["entry"]) - 1e-9 for s in new)
     assert all(risk(s) >= m * engine.cost_at("xau", newest) - 1e-9 for s in old)
@@ -120,5 +119,5 @@ def test_cost_filter_change_vs_the_previous_implementation(monkeypatch):
     between = [s for s in gained if m * engine.cost_at("xau", s["entry"]) <= risk(s) < m * engine.cost_at("xau", newest)]
     assert between                                             # ... by stops between the two floors
 
-    assert before(engine.all_signals("xau", at_t)) == before(new)      # new: the future changes nothing
+    assert before(engine.all_signals("xau", at_t, research_per_entry_cost=True)) == before(new)      # new: the future changes nothing
     assert before(previous(at_t)[0]) != before(old)                    # old: the future changed the past
