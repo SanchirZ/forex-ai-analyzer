@@ -76,7 +76,7 @@ def cost_fn(symbol):
     """The spread as a function of the price, for the signal rules: each signal's minimum stop
     (MIN_RISK_COST spreads) is measured with the spread at ITS OWN entry price.
 
-    INTENTIONAL BEHAVIOR CHANGE (PR #14), a look-ahead correction, not a refactor. Before, every rule
+    RESEARCH-ONLY OPT-IN (PR #14), a look-ahead correction, not a refactor. Before, every rule
     used one spread, the one at the NEWEST price (cost_at(symbol, newest close)), so the minimum stop
     of a signal given days ago depended on today's price: a later price could add or remove an older
     signal (a repaint on the live chart, a look-ahead in backtests). Premium signal eligibility
@@ -86,7 +86,8 @@ def cost_fn(symbol):
     that way can change the signals after it. It matters when the price level has moved since the
     signal and stops sit near the floor (a quiet market); on ordinary history it often changes
     nothing. The /analyze rule (EMA/MACD/RSI) does not use this filter and is unchanged.
-    Pinned by tests/test_engine_no_lookahead.py (truncation test + old-vs-new regression test)."""
+    Production compute/all_signals default to the legacy spread. Research callers may explicitly use
+    research_per_entry_cost=True. Pinned by tests/test_engine_no_lookahead.py."""
     return lambda price: cost_at(symbol, price)
 
 
@@ -965,14 +966,14 @@ def note_for(symbol, tf, strategy):
     return None
 
 
-def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
+def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None, *, research_per_entry_cost=False):
     """Signals for one chart, in real time; cheaper plans (`share` < 1) see only part
     of them. Candle indices are converted to candle times. h1/h4/d1: closed candles.
     1m-30m charts show the 1H signals (computed on h1, placed on the chart candle that
     closes with the 1H candle and followed on the chart's own candles); 5m/15m charts
     also have their own trend signals in a trending market (OWN_TFS)."""
     cost = cost_at(symbol, points[-1]["c"] if points else 0)      # for the stats
-    rule_cost = cost_fn(symbol)                                  # per signal, at its own price
+    rule_cost = cost_fn(symbol) if research_per_entry_cost else cost  # legacy default; research only opt-in
     sec = TF_SEC[tf]
     src = SOURCE_TF.get(tf)
     note = note_for(symbol, tf, strategy)
@@ -1112,7 +1113,7 @@ def history(symbol):
             if source_ok(symbol, tf, kind) and (symbol, tf, kind) in HISTORY}
 
 
-def all_signals(symbol, data):
+def all_signals(symbol, data, *, research_per_entry_cost=False):
     """Every signal of one market. data: {"5m", "15m", "1h", "4h": candles, the last one may still
     be forming; "1d": closed daily candles}. Times are those of each signal's own candles; a trade is
     followed on its own candles up to the newest (forming) one."""
@@ -1129,7 +1130,7 @@ def all_signals(symbol, data):
             continue
         if (tf in HTF_TFS and H1 is None) or (tf in H4_TFS and H4 is None):
             raise ValueError(f"not enough higher-timeframe candles for the {tf} filters")
-        cost = cost_fn(symbol)
+        cost = cost_fn(symbol) if research_per_entry_cost else cost_at(symbol, p[-1]["c"])
         marks = []
         if kind == "trend":
             ev = trend_signals(p, tf, H1, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1,
