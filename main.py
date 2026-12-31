@@ -701,11 +701,17 @@ def get_news():
     try:
         r = requests.get(NEWS_URL, headers=XAUS_HEADER_SETS[0], timeout=15)
         r.raise_for_status()
-        for ev in r.json():
+        payload = r.json()
+        if not isinstance(payload, list) or any(not isinstance(ev, dict) for ev in payload):
+            raise ValueError("invalid calendar payload")
+        for ev in payload:
             if ev.get("impact") != "High" or ev.get("country") != "USD":
                 continue
             try:
-                ts = int(datetime.fromisoformat(ev["date"]).timestamp())
+                dt = datetime.fromisoformat(ev["date"])
+                if dt.tzinfo is None:
+                    raise ValueError("calendar date missing timezone")
+                ts = int(dt.timestamp())
             except (KeyError, ValueError, TypeError):
                 continue
             items.append({
