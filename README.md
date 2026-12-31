@@ -107,6 +107,11 @@ Render environment:
   `WARROOM_AI_MAX_CALLS` (default 30 a day), `WARROOM_MAX_COMMANDS` (default 20 a day),
   `GEMINI_MODEL` (default `gemini-flash-latest`).
 
+Premium cost-filter research: the per-entry spread correction is available only through the
+explicit `research_per_entry_cost=True` keyword on `engine.compute` and `engine.all_signals`.
+Default production callers retain the previous minimum-stop filter. The research variant intentionally
+changes signal eligibility and must not be enabled live without a separate approval and validation.
+
 Gold feed switch (`XAU_SPOT_MODE`)
 ----------------------------------
 Which gold data path serves `/price`, `/candles` and `/analyze`. Not set = `off`.
