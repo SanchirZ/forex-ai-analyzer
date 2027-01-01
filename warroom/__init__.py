@@ -246,7 +246,7 @@ def _publish(mid, final):
     if db("wr_decisions").find_one({"signal_key": key, "decision": {"$in": ["BUY", "SELL"]}}):
         return False
     d = {"_id": mid, "meeting": mid, "created": int(time.time()), "signal_key": key, **final, "status": "open",
-         "result": "open", "r": None}
+         "result": "open", "r": None, "published": True, "kind_meeting": "scheduled"}
     db("wr_decisions").insert_one(d)
     send = _deps.get("push_send")
     if send:
@@ -394,8 +394,17 @@ def decisions(limit=60):
 
 
 def latest_public():
-    """The newest BUY/SELL for users (Premium)."""
-    d = db("wr_decisions").find_one({"decision": {"$in": ["BUY", "SELL"]}}, sort=[("created", -1)])
+    """Newest published BUY/SELL only; never expose private command decisions.
+
+    Historical published rows have a signal_key but predate the published flag.
+    Require publication evidence and explicitly exclude private/command rows.
+    """
+    d = db("wr_decisions").find_one({
+        "decision": {"$in": ["BUY", "SELL"]},
+        "signal_key": {"$type": "string", "$ne": ""},
+        "published": {"$ne": False},
+        "kind_meeting": {"$ne": "command"},
+    }, sort=[("created", -1)])
     if not d:
         return None
     return {k: d.get(k) for k in ("decision", "reason", "entry", "sl", "tp1", "tp2", "tf", "kind", "created", "status", "result", "r")}
