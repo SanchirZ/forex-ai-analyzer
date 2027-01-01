@@ -89,7 +89,7 @@ const CHECKS = {
     if (!(await visible(page, '#signal-card'))) f.push('compact direction summary missing from chart');
     await page.click('#nav-more'); await page.waitForTimeout(300);
     const more = await page.evaluate(() => [...document.querySelectorAll('#more-list button')].map(x => x.dataset.view));
-    if (JSON.stringify(more) !== JSON.stringify(['home', 'planner', 'lab', 'news', 'learn', 'profile', 'settings', 'team'])) f.push('more ' + more.join(','));
+    if (JSON.stringify(more) !== JSON.stringify(['home', 'planner', 'lab', 'news', 'learn', 'profile', 'settings', 'team', 'warroom'])) f.push('more ' + more.join(','));
     await page.click('#more-list button[data-view="lab"]'); await page.waitForTimeout(300);
     if (await page.evaluate(() => document.body.dataset.view) !== 'lab' || !(await page.evaluate(() => $('more-sheet').hidden))) f.push('more → lab');
     if (await page.evaluate(() => $('nav-more').getAttribute('aria-current')) !== 'page') f.push('more not marked current');
