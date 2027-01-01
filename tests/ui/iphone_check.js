@@ -204,6 +204,16 @@ const CHECKS = {
     r = await at();
     if (r[2] > r[3] || r[0] < r[1] - 2) f.push('chart after resize to 375: ' + r);
     if (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) > 1) f.push('overflow after resize');
+    const portrait = await page.evaluate(() => $('chart').getBoundingClientRect().height / innerHeight);
+    if (portrait < .40 || portrait > .55) f.push('portrait chart is not near half-screen: ' + portrait);
+    await page.setViewportSize({width:844,height:390}); await page.waitForTimeout(600);
+    const landscape = await page.evaluate(() => {
+      const c=$('chart').getBoundingClientRect(), ticker=document.querySelector('.ticker-card').getBoundingClientRect();
+      return {ratio:c.width/innerWidth,height:c.height,above:c.top<ticker.top,view:document.body.dataset.view,overflow:document.documentElement.scrollWidth-innerWidth};
+    });
+    if (landscape.ratio<.90 || landscape.height<240 || !landscape.above || landscape.view!=='chart' || landscape.overflow>1) f.push('landscape chart ' + JSON.stringify(landscape));
+    await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(600);
+    if (await page.evaluate(() => document.body.dataset.view) !== 'chart') f.push('rotation changed the chart view');
     await ctx.close(); return [f, errs];
   },
   async loading_state_then_content(b) {
@@ -232,6 +242,7 @@ const CHECKS = {
   },
   async retry_analysis_on_home(b) {
     const o = { analyze: 'down' }, { ctx, page, errs } = await open(b, '390x844', o), f = [];
+    await go(page, 'home');
     const btn = '#h-sig [data-act="reload-data"]';
     if (!(await page.$(btn))) f.push('no retry on Нүүр when the analysis fails: ' + (await text(page, '#h-sig')).slice(0, 80));
     else {
@@ -281,6 +292,22 @@ const CHECKS = {
     // the sidebar layout pads the body by the sidebar's width (224px): content must start right of it
     const main = await page.evaluate(() => Math.round(document.querySelector('.view:not([hidden])').getBoundingClientRect().left));
     if (r.filter !== '12px' || r.icon !== 36 || r.side !== 224 || r.pad !== '224px' || r.overflow > 1 || main < 224) f.push('desktop changed ' + JSON.stringify(r) + ' content at ' + main);
+    // Minimal Premium: neutral chrome, three compact data cards in one row above a full-width chart.
+    await go(page, 'chart'); await page.waitForTimeout(420);
+    const premium = await page.evaluate(() => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const metrics = ['.ticker-card','#signal-card','#trend-card'].map(box);
+      const chart = box('.chart-card'), layout = box('.layout'), canvas = box('#chart');
+      const css = getComputedStyle(document.querySelector('.chart-card'));
+      const color = getComputedStyle(document.documentElement);
+      return { row: metrics.every(x => Math.abs(x.top - metrics[0].top) < 2),
+        above: metrics.every(x => x.bottom < chart.top), chartWide: Math.abs(chart.width-layout.width)<2,
+        canvasFill: Math.abs(canvas.width-chart.width)<3,
+        chartMotion: css.animationName, chartTransform: css.transform,
+        neutral: color.getPropertyValue('--accent').trim() === '#eeeeef' && color.getPropertyValue('--wait').trim() === '#a3a7ae' };
+    });
+    if (!premium.row || !premium.above || !premium.chartWide || !premium.canvasFill || !premium.neutral ||
+        premium.chartMotion !== 'none' || premium.chartTransform !== 'none') f.push('minimal desktop layout ' + JSON.stringify(premium));
     await ctx.close(); return [f, errs];
   },
 };

@@ -1,16 +1,17 @@
 """
-AI War Room: seven specialist roles that meet on XAUUSD, store everything they did, and publish
-BUY / SELL / WAIT.
+AI War Room: admin research with seven specialist roles on XAUUSD. Decisions are private
+by default; scheduled publishing is a separate explicit opt-in.
 
   meeting = verified snapshot -> Chart, Liquidity, Strategy, Backtest (Python, in parallel)
             -> Risk Manager on the proposal -> Signal Auditor (its own checks) -> challenges
             -> Chief decision (Python rules) -> one AI call for commentary (may only turn a
-            BUY/SELL into WAIT) -> stored; a BUY/SELL goes to Premium users by push.
+            BUY/SELL into WAIT) -> stored; only opt-in scheduled BUY/SELL goes to Premium users by push.
 
 Persistence (MongoDB): wr_meetings, wr_decisions, wr_experiments, wr_meta (usage, schedule, locks).
 Execution: a queue in wr_meetings (status queued -> running -> done/error), taken atomically by one
-worker thread; meetings never run twice at once. Scheduled meetings twice a day (WARROOM_TIMES,
-Ulaanbaatar time, default 15:30 and 21:30, gold market open only); admin commands any time
+worker thread; meetings never run twice at once. Scheduled publishing is off unless
+WARROOM_AUTO_PUBLISH=1 (WARROOM_TIMES, Ulaanbaatar time, default 15:30 and 21:30,
+gold market open only); admin commands any time
 (WARROOM_MAX_COMMANDS a day, default 20).
 """
 import os
@@ -76,7 +77,14 @@ def max_commands():
         return 20
 
 
+def auto_publish_enabled():
+    """Research-only by default. Enable legacy scheduled publishing explicitly."""
+    return os.getenv("WARROOM_AUTO_PUBLISH", "").strip() == "1"
+
+
 def schedule_times():
+    if not auto_publish_enabled():
+        return []
     out = []
     for s in os.getenv("WARROOM_TIMES", "15:30,21:30").split(","):
         try:
@@ -221,9 +229,10 @@ def run_meeting(doc):
         final.update(tf=proposal["tf"], kind=proposal["kind"], entry=proposal["entry"], sl=proposal["sl"],
                      tp1=proposal["tps"][0], tp2=proposal["tps"][-1], signal_t=proposal["t"], dir=proposal["dir"])
     published = None
-    if decision in ("BUY", "SELL") and doc.get("kind") == "command":
+    can_publish = doc.get("kind") == "scheduled" and auto_publish_enabled()
+    if decision in ("BUY", "SELL") and not can_publish:
         timeline.append({"from": "chief", "to": "all", "type": "note",
-                         "text": "Админы командын хурал: шийдвэр хадгалагдсан ч хэрэглэгчдэд илгээгээгүй (зөвхөн хуваарьт хурал нийтэлнэ)."})
+                         "text": "Админы судалгаа: шийдвэр хадгалагдсан, хэрэглэгчдэд илгээгээгүй."})
     elif decision in ("BUY", "SELL"):
         published = _publish(mid, final)
         if published is False:
@@ -235,7 +244,7 @@ def run_meeting(doc):
     col.update_one({"_id": mid}, {"$set": {"status": "done", "finished": int(time.time()), "timeline": timeline,
                                           "comments": comments, "answer": answer, "ai": info, "decision": final,
                                           "published": bool(published)}})
-    if decision == "WAIT" or (decision in ("BUY", "SELL") and doc.get("kind") == "command"):
+    if decision == "WAIT" or (decision in ("BUY", "SELL") and not can_publish):
         db("wr_decisions").insert_one({"_id": mid, "created": int(time.time()), **final, "status": "closed",
                                        "meeting": mid, "published": False, "kind_meeting": doc.get("kind")})
 
@@ -246,7 +255,7 @@ def _publish(mid, final):
     if db("wr_decisions").find_one({"signal_key": key, "decision": {"$in": ["BUY", "SELL"]}}):
         return False
     d = {"_id": mid, "meeting": mid, "created": int(time.time()), "signal_key": key, **final, "status": "open",
-         "result": "open", "r": None}
+         "result": "open", "r": None, "published": True, "kind_meeting": "scheduled"}
     db("wr_decisions").insert_one(d)
     send = _deps.get("push_send")
     if send:
@@ -375,7 +384,7 @@ def state():
     return {"agents": agents, "running": _clean(cur), "queued": queued, "usage": u,
             "ai": {"provider": "Google Gemini (free tier)" if llm.configured() else None, "configured": llm.configured(),
                    "max_calls": llm.max_calls(), "cost_usd": 0.0},
-            "max_commands": max_commands(), "next_meeting": ns.isoformat() if ns else None,
+            "max_commands": max_commands(), "auto_publish": auto_publish_enabled(), "next_meeting": ns.isoformat() if ns else None,
             "schedule": [f"{h:02d}:{m:02d}" for h, m in schedule_times()], "last": _clean(last)}
 
 
@@ -394,8 +403,17 @@ def decisions(limit=60):
 
 
 def latest_public():
-    """The newest BUY/SELL for users (Premium)."""
-    d = db("wr_decisions").find_one({"decision": {"$in": ["BUY", "SELL"]}}, sort=[("created", -1)])
+    """Newest published BUY/SELL only; never expose private command decisions.
+
+    Historical published rows have a signal_key but predate the published flag.
+    Require publication evidence and explicitly exclude private/command rows.
+    """
+    d = db("wr_decisions").find_one({
+        "decision": {"$in": ["BUY", "SELL"]},
+        "signal_key": {"$type": "string", "$ne": ""},
+        "published": {"$ne": False},
+        "kind_meeting": {"$ne": "command"},
+    }, sort=[("created", -1)])
     if not d:
         return None
     return {k: d.get(k) for k in ("decision", "reason", "entry", "sl", "tp1", "tp2", "tf", "kind", "created", "status", "result", "r")}
