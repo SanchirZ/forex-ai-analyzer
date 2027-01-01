@@ -100,7 +100,9 @@ turn a BUY/SELL into WAIT. By default the War Room is admin-only manual research
 meetings or independent signal pushes. Historical decisions remain available to administrators.
 An explicit opt-in may restore legacy scheduled publication; command meetings never publish.
 Everything is stored in MongoDB (wr_meetings,
-wr_decisions, wr_experiments, wr_meta).
+wr_decisions, wr_experiments, wr_meta). The historical Premium /warroom/latest API remains
+backward-compatible, returning only explicitly published or legacy published decisions;
+the normal journal no longer loads the separate War Room decision card.
 
 Render environment:
 - `GEMINI_API_KEY` (optional, free): aistudio.google.com → Get API key. Without it the War Room
