@@ -982,6 +982,216 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   /* dialogs fit the visible screen (dvh: Safari's toolbars excluded) */
   .modal-box{max-height:92vh;max-height:92dvh}
 }
+/* ================================================================ Minimal Premium
+   Neutral chrome, subtle metallic edges, real market colours reserved for direction and risk.
+   Layout only; chart rendering and signal calculations remain unchanged. */
+:root{
+  --bg:#090a0b;--panel:#111214;--panel2:#17181a;--inner:#0c0d0f;--line:#292b2e;--line2:#3d4044;--hover:#202225;
+  --text:#f3f4f5;--text2:#b7b9bd;--muted:#91959b;
+  --accent:#eeeeef;--accent-h:#fff;--on-accent:#111214;
+  --gold-soft:rgba(231,233,237,.07);--gold-line:rgba(231,233,237,.28);--gold-text:#e9ebee;
+  --gold-grad:linear-gradient(145deg,#fafafa,#c9cbd0);
+  --wait:#a3a7ae;--r:14px;--r-sm:10px;
+  --shadow:inset 0 1px 0 rgba(255,255,255,.045),0 6px 24px rgba(0,0,0,.22);
+}
+body{background:var(--bg);letter-spacing:-.008em}
+::selection{background:#46494e;color:#fff}
+:focus-visible{outline:2px solid #c4c8ce;outline-offset:3px}
+.topbar,.tabs{background:rgba(11,12,14,.95)}
+.logo{background:linear-gradient(145deg,#f7f7f7,#b7b9bd);box-shadow:0 1px 1px #ffffff4d inset;border-radius:8px}
+.card{background:linear-gradient(155deg,#17181b 0%,#111214 47%,#101113 100%);border-color:var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card h2{color:var(--text2);letter-spacing:.055em}
+.view:not([hidden]),.view:not([hidden]) .card,#signal-card,.home>*,.home>.h-frame{animation:none}
+#signal-card{background:radial-gradient(ellipse at top right,#24272d 0%,transparent 52%),linear-gradient(145deg,#17181b,#101113 70%);border:1px solid var(--line2);background-size:auto}
+#signal-card::before{height:2px;left:18px;right:18px;opacity:.8}
+.btn-primary,.btn-primary:hover,.plan-btn,.h-go,.why-ok{background:var(--gold-grad);color:var(--on-accent)}
+.plan-btn.paid,.plan-btn.paid.premium{background:#1a1c1f;color:var(--text);border:1px solid var(--line2)}
+.plan.top{border-color:#5b5e64;box-shadow:none}
+.badge.WAIT,.pill.warn{background:#25272b;color:var(--wait);border-color:#494c52}
+.state.warn-s{border-color:#5b5e64}
+.link-row,.h-why{border-color:var(--line2);background:#161719;color:var(--text)}
+.link-row:hover{border-color:var(--accent)}
+.tabs button[aria-current="page"] svg{opacity:1}
+.nav-grp,.nav-foot{color:var(--muted)}
+.sheet-box{background:#141518;border-top:1px solid var(--line2)}
+.why-row.on{border-color:var(--gold-line)}
+.h-coin{color:#111214;background:linear-gradient(145deg,#f0f1f3,#a2a6ad);box-shadow:inset 0 1px 1px #fff8}
+.h-dot{background:#f5f5f5;box-shadow:0 0 0 4px #ffffff22;animation:none}
+.h-frame{background:linear-gradient(130deg,#767a81,#313338 24%,#24262a 75%,#51545a);padding:1px;border-radius:19px;animation:none}
+.h-sig{background:radial-gradient(ellipse at top right,#24272b,transparent 60%),linear-gradient(145deg,#1a1c1f,#111214 65%);border-radius:18px}
+.h-cd{color:var(--text)}
+.h-tfs button{border-color:var(--line2);background:#151618;border-radius:12px}
+.h-acts button{border-radius:14px}
+.h-price{padding:7px 2px 0}
+.h-px{font-weight:650;letter-spacing:-.045em}
+.h-big{font-weight:750;letter-spacing:-.025em}
+.ticker-card{padding:0;overflow:hidden}
+.ticker-card .ticker{border-bottom:0}
+.chart-card{padding:0;background:#101113}
+.chart-wrap{background:#0a0a0b}
+.premium-head{display:none}
+@media(min-width:1024px){
+  .tabs{background:linear-gradient(180deg,#101113,#0a0b0d)}
+  .tabs button[aria-current="page"]{background:#222428;color:#fff}
+  .wrap[data-view="chart"]{padding:24px 24px 30px}
+  .premium-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 20px}
+  .premium-head h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.045em;line-height:1.14}
+  .premium-head p{margin:5px 0 0;color:var(--muted);font-size:13px}
+  .premium-head .kicker{margin:0 0 7px;color:var(--muted)}
+  .layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+  .layout>.side{display:contents}
+  .layout>.ticker-card{order:0}
+  #signal-card{order:1}
+  #trend-card{order:2}
+  #market-card{order:3}
+  .layout>.chart-card{order:4;grid-column:1/-1}
+  #news-card{order:5;grid-column:1/-1}
+  .ticker-card{background:radial-gradient(ellipse at top right,#2d3036,transparent 65%),linear-gradient(145deg,#17181b,#111214 72%)}
+  .ticker-card .ticker{height:100%;min-height:156px;padding:18px;align-content:start;align-items:flex-start;gap:9px;flex-direction:column}
+  .ticker-card .tk-name{font-size:15px;letter-spacing:.04em;color:var(--text2)}
+  .ticker-card .tk-price{gap:5px;align-items:baseline}
+  .ticker-card .price{font-size:36px;letter-spacing:-.045em}
+  .ticker-card .tk-stats{margin:8px 0 0;gap:12px;flex-wrap:wrap}
+  .ticker-card .tk-stats dd{white-space:nowrap}
+  #trend-card{background:radial-gradient(ellipse at bottom right,#24262c,transparent 65%),linear-gradient(145deg,#17181b,#111214)}
+  #market-card{background:linear-gradient(145deg,#17181b,#101113)}
+  .layout>.card,.layout>.side>.card{min-width:0}
+  .layout .chart-card .toolbar{padding:10px 14px}
+}
+@media(min-width:1280px){
+  .layout{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .layout .side>.card{padding:15px}
+  .layout #signal-card .card-head,.layout #trend-card .card-head,.layout #market-card .card-head{gap:5px;flex-wrap:wrap}
+  .layout #signal-card .big-signal{font-size:32px}
+  .layout #signal-card .tf{min-height:52px;padding:5px 3px;border-radius:9px}
+  .layout #signal-card .bars{margin:8px 0}
+  .layout #signal-card .link-row{min-height:40px;font-size:12px;padding:6px}
+  .layout #market-card .sess{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .layout #market-card .mkt-row{padding:5px 0}
+}
+@media(min-width:761px) and (max-width:1023px){
+  .layout>.ticker-card{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .card{border-radius:16px}
+  .ticker-card .ticker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:12px 14px}
+  .ticker-card .tk-price{grid-column:2;grid-row:1;flex-direction:column;align-items:flex-end;gap:4px}
+  .ticker-card .price{font-size:26px}
+  .ticker-card .tk-stats{grid-column:1/-1;gap:14px;margin:4px 0 0}
+  .ticker-card .tk-stats dt{font-size:11px}.ticker-card .tk-stats dd{font-size:12px}
+  .tabs-in{background:rgba(20,21,24,.94);border-color:#414348;box-shadow:0 8px 28px #0008}
+  .tabs button[aria-current="page"],.tabs .nav-more[aria-current="page"]{background:var(--gold-grad);color:var(--on-accent)!important;box-shadow:0 3px 12px #0005}
+  .home{padding-inline:16px}
+}
+/* Entering sections lift gently once, never shifting the chart or forcing scroll. */
+@keyframes premiumReveal{from{opacity:.86;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+.view:not([hidden]) .premium-reveal:not(.chart-card):not(.ticker-card){animation:premiumReveal .36s var(--ease) both}
+@media(prefers-reduced-motion:reduce){
+  .view:not([hidden]) .premium-reveal{animation:none!important}
+}
+
+/* Minimal Premium refinement: flatter surfaces, a compact metric strip, and the chart as focus. */
+:root{
+  --bg:#0b0c0e;--panel:#111214;--panel2:#141517;--inner:#0d0e10;--line:#242629;--line2:#383b40;
+  --muted:#96999f;--shadow:none;--r:11px;--r-sm:8px;
+}
+.card{background:var(--panel);box-shadow:none}
+#signal-card,.ticker-card,#trend-card,#market-card{background:var(--panel);border-color:var(--line)}
+#signal-card::before{display:none}
+#signal-card .card-head,.ticker-card .tk-name,#trend-card .card-head{letter-spacing:0}
+#signal-card .tf{border:0;background:transparent;border-radius:0;min-height:0;padding:4px 2px}
+#signal-card .tf+.tf{border-left:1px solid var(--line)}
+#signal-card .bars{display:none}
+#signal-card .link-row{justify-content:flex-start;background:transparent;border:0;box-shadow:none;font-size:12px;color:var(--text2);padding:0;min-height:35px;margin-top:6px}
+#signal-card .note,#trend-card .note{line-height:1.45}
+#trend-card .mtf{gap:4px}
+#trend-card .mtf b{font-weight:600;border:0;background:#191b1e;min-width:48px;padding:7px 3px}
+#trend-card .mtf b.up{background:rgba(46,189,133,.07)}
+#trend-card .mtf b.dn{background:rgba(246,70,93,.07)}
+.seg{border-radius:8px;background:transparent}
+.seg button[aria-pressed="true"],.tog[aria-pressed="true"],.chip[aria-pressed="true"]{box-shadow:none;background:#282a2e;color:var(--text)}
+.status{background:transparent;border-color:var(--line)}
+.sym{border-color:var(--line);background:transparent}
+.tabs button[aria-current="page"]{background:#222428;color:#f5f5f5}
+@media(min-width:1024px){
+  .wrap[data-view="chart"]{padding:20px 26px 28px}
+  .premium-head{margin-bottom:15px}
+  .premium-head h1{font-size:27px;letter-spacing:-.038em}
+  .premium-head .kicker{font-size:10px;letter-spacing:.14em}
+  .premium-head>span.tag{border:0;color:var(--muted);padding:0}
+  .layout{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+  .layout>.ticker-card{grid-column:span 3}
+  #signal-card{grid-column:span 3}
+  #trend-card{grid-column:1/-1}
+  .layout>.chart-card{grid-column:1/-1;order:4}
+  #market-card{grid-column:span 3;order:5}
+  #news-card{grid-column:span 3;order:6}
+  .ticker-card .ticker{padding:16px;min-height:0;gap:8px;justify-content:flex-start}
+  .ticker-card .tk-name{font-size:15px;font-weight:600}
+  .ticker-card .price{font-size:37px}
+  .ticker-card .tk-stats{margin-top:6px;gap:20px}
+  .layout .side>.card{padding:15px 16px}
+  #signal-card .card-head{margin:0 0 9px}
+  #signal-card .big-signal{font-size:30px;line-height:1.1}
+  #signal-card .big-signal.UNAVAILABLE{font-size:20px}
+  #signal-card .tf-grid{margin:7px 0 0}
+  #signal-card .tf span{font-size:11px;font-weight:500}
+  #signal-card .tf strong{font-size:12px}
+  #signal-card .tf-st{font-size:10px}
+  #signal-card .tf-detail,#signal-card .reason{margin-top:5px}
+  #trend-card .card-head{margin-bottom:11px}
+  #trend-card .note{margin-top:12px!important}
+  #market-card .sess{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .layout .chart-card .toolbar{padding:7px 12px}
+  .chart-wrap{min-height:clamp(360px,calc(100vh - 390px),560px)}
+}
+@media(min-width:1280px){
+  .layout>.ticker-card,#signal-card,#trend-card{grid-column:span 2}
+  #trend-card .mtf b{min-width:44px}
+  #signal-card .tf{min-height:0}
+  #signal-card .link-row{min-height:35px}
+}
+@media(max-width:760px){
+  .home{display:flex;min-height:0;padding:15px 16px 12px}
+  .home[hidden]{display:none}
+  .h-price{padding:0}
+  .h-px{font-size:46px;font-weight:650;margin-top:10px}
+  .h-spark{height:88px;margin-top:15px}
+  .h-spark svg{height:88px}
+  .h-fill{display:none}
+  .h-frame{margin-top:14px;background:none;border:1px solid var(--line);padding:0;border-radius:15px}
+  .h-sig{background:#151618;border-radius:14px;padding:14px 15px;min-height:0}
+  .h-big{font-size:42px;line-height:1.05;margin-top:8px}
+  .h-word{font-size:13px}
+  .h-cd{font-size:20px}
+  .h-tfs{border:1px solid var(--line);border-radius:12px;gap:0;overflow:hidden;background:#131416;margin-top:14px}
+  .h-tfs button{border:0;border-radius:0;background:transparent;height:57px}
+  .h-tfs button+button{border-left:1px solid var(--line)}
+  .h-acts{margin:10px 0 0;gap:10px}
+  .h-acts button{height:50px;border-radius:11px;font-size:14px}
+  .h-why{border-color:var(--line);background:transparent}
+  .h-go,.btn-primary,.why-ok{background:#eceef0}
+  .tabs-in{padding:4px;gap:2px;border-color:#2b2d30;background:#141517;border-radius:23px}
+  .tabs button{min-height:54px;border-radius:16px}
+  .tabs button[aria-current="page"],.tabs .nav-more[aria-current="page"]{background:#e8eaed;box-shadow:none}
+  .ticker-card{border-radius:12px}
+  .chart-card{border-radius:12px}
+}
+
+/* Quiet navigation: text labels and a slim selection cue instead of raised pills. */
+.sym{border:0;padding:0;gap:5px}
+.sym button[aria-pressed="true"]{border-color:transparent;border-bottom:1px solid var(--text2);border-radius:0;background:transparent}
+.icon-btn{border-color:transparent}
+.plan-btn.paid,.plan-btn.paid.premium{border-color:transparent;background:transparent}
+@media(max-width:760px){
+  .sym button[aria-pressed="true"]{background:transparent;border-color:transparent;border-bottom:1px solid var(--text2);border-radius:0}
+  .tabs-in{border-radius:14px;box-shadow:none}
+  .tabs button{border-radius:9px}
+  .tabs button[aria-current="page"],.tabs .nav-more[aria-current="page"]{background:#282a2e;color:#fff!important;box-shadow:none}
+  .tabs button[aria-current="page"]::before{display:block;top:3px;left:38%;right:38%;height:1px;background:#e8eaed}
+  .h-spark,.h-spark svg{height:106px}
+}
+
 </style>
 </head>
 <body>
@@ -989,7 +1199,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   <div class="topbar-in">
     <div class="brand">
       <div class="logo">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17120A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#131416" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
       </div>
       <span class="name">Forex <em>AI</em> Analyzer</span>
     </div>
@@ -1035,8 +1245,9 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 </div></div>
 
 <div class="wrap view" data-view="chart">
+<div class="premium-head"><div><div class="kicker">MARKET OVERVIEW</div><h1>Зах зээлийн самбар</h1><p>Үнэ, чиглэл, зах зээлийн өгөгдөл</p></div><span class="tag">FOREX AI ANALYZER</span></div>
 <main class="layout">
-  <section class="card chart-card" aria-label="График">
+  <section class="card ticker-card" aria-label="Зах зээлийн үнэ">
     <div class="ticker">
       <div>
         <div class="tk-name" id="tk-name">XAUUSD</div>
@@ -1052,6 +1263,8 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
         <div><dt>Цаг</dt><dd id="price-time">—</dd></div>
       </dl>
     </div>
+  </section>
+  <section class="card chart-card" aria-label="График">
     <div class="toolbar">
       <div class="seg" role="group" aria-label="Timeframe" id="tf-pills">
         <button type="button" data-tf="1m" aria-pressed="false">1m</button>
@@ -1462,8 +1675,8 @@ function homeSpark(){
   const line=pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" "),[ex,ey]=pts[pts.length-1];
   const hrs=Math.round(src.length*5/60);
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Сүүлийн ${hrs} цагийн 5m хаалтын муруй"><defs>`+
-    `<linearGradient id="hsA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9B949" stop-opacity=".34"/><stop offset="1" stop-color="#E9B949" stop-opacity="0"/></linearGradient>`+
-    `<linearGradient id="hsL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8862B"/><stop offset=".6" stop-color="#E9B949"/><stop offset="1" stop-color="#F8DE9A"/></linearGradient></defs>`+
+    `<linearGradient id="hsA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4d6da" stop-opacity=".34"/><stop offset="1" stop-color="#d4d6da" stop-opacity="0"/></linearGradient>`+
+    `<linearGradient id="hsL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#92969d"/><stop offset=".6" stop-color="#d4d6da"/><stop offset="1" stop-color="#fafafa"/></linearGradient></defs>`+
     `<polygon points="2,${H} ${line} ${ex.toFixed(1)},${H}" fill="url(#hsA)"/><polyline points="${line}" fill="none" stroke="url(#hsL)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`+
     `<span class="h-dot" style="left:${(ex/W*100).toFixed(2)}%;top:${(ey/H*100).toFixed(2)}%"></span>`;
 }
@@ -4668,6 +4881,29 @@ setInterval(()=>loadChart(),60000);
 setInterval(()=>{if(S.plan)refreshPlan();},TICK_MS*2);
 setInterval(renderMarket,5000);                   // session clocks and data age
 window.FXA={labStats,calcPosition,lotFor,sessionsNow,tfChecks};   // pure helpers, for the browser tests
+</script>
+<script>
+(() => {
+  if(!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const seen = new WeakSet();
+  const observer = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (!e.isIntersecting || e.target.closest('[hidden]')) continue;
+      e.target.classList.add('premium-reveal');
+      observer.unobserve(e.target);
+    }
+  }, {threshold:.06});
+  const scan = root => {
+    if (!(root instanceof Element || root instanceof Document)) return;
+    const sel = '.view .card:not(.chart-card):not(.ticker-card), .home .h-frame, .home .h-tfs';
+    const targets = root instanceof Element && root.matches(sel) ? [root, ...root.querySelectorAll(sel)] : root.querySelectorAll(sel);
+    for (const node of targets) if (!seen.has(node)) {seen.add(node);observer.observe(node);}
+  };
+  scan(document);
+  new MutationObserver(records => {
+    for(const record of records) for(const node of record.addedNodes) scan(node);
+  }).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>

@@ -281,6 +281,22 @@ const CHECKS = {
     // the sidebar layout pads the body by the sidebar's width (224px): content must start right of it
     const main = await page.evaluate(() => Math.round(document.querySelector('.view:not([hidden])').getBoundingClientRect().left));
     if (r.filter !== '12px' || r.icon !== 36 || r.side !== 224 || r.pad !== '224px' || r.overflow > 1 || main < 224) f.push('desktop changed ' + JSON.stringify(r) + ' content at ' + main);
+    // Minimal Premium: neutral chrome, three compact data cards in one row above a full-width chart.
+    await go(page, 'chart'); await page.waitForTimeout(420);
+    const premium = await page.evaluate(() => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      const metrics = ['.ticker-card','#signal-card','#trend-card'].map(box);
+      const chart = box('.chart-card'), layout = box('.layout'), canvas = box('#chart');
+      const css = getComputedStyle(document.querySelector('.chart-card'));
+      const color = getComputedStyle(document.documentElement);
+      return { row: metrics.every(x => Math.abs(x.top - metrics[0].top) < 2),
+        above: metrics.every(x => x.bottom < chart.top), chartWide: Math.abs(chart.width-layout.width)<2,
+        canvasFill: Math.abs(canvas.width-chart.width)<3,
+        chartMotion: css.animationName, chartTransform: css.transform,
+        neutral: color.getPropertyValue('--accent').trim() === '#eeeeef' && color.getPropertyValue('--wait').trim() === '#a3a7ae' };
+    });
+    if (!premium.row || !premium.above || !premium.chartWide || !premium.canvasFill || !premium.neutral ||
+        premium.chartMotion !== 'none' || premium.chartTransform !== 'none') f.push('minimal desktop layout ' + JSON.stringify(premium));
     await ctx.close(); return [f, errs];
   },
 };
