@@ -1,5 +1,5 @@
 {
- "updated": 1798802747,
+ "updated": 1798833740,
  "employees": [
   {
    "id": "monitor",
@@ -16,47 +16,47 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 781 лаа, 4.1 с"
+     "text": "XAUUSD 1m: 751 лаа, 2.5 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 1000 лаа, 4.3 с"
+     "text": "XAUUSD 5m: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 15m: 910 лаа, 3.2 с"
+     "text": "XAUUSD 15m: 945 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1h: 857 лаа, 0.3 с"
+     "text": "XAUUSD 1h: 856 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 4h: 338 лаа, 0.3 с"
+     "text": "XAUUSD 4h: 341 лаа, 1.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1d: 432 лаа, 2.0 с"
+     "text": "XAUUSD 1d: 432 лаа, 2.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 1.8 с"
+     "text": "BTCUSD 1m: 1000 лаа, 1.7 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 5m: 1000 лаа, 2.2 с"
+     "text": "BTCUSD 5m: 1000 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 1.9 с"
+     "text": "BTCUSD 15m: 1000 лаа, 2.5 с"
     },
     {
      "ok": true,
@@ -66,12 +66,12 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 4h: 450 лаа, 0.3 с"
+     "text": "BTCUSD 4h: 451 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 2.5 с"
+     "text": "BTCUSD 1d: 1000 лаа, 1.8 с"
     },
     {
      "ok": true,
@@ -90,7 +90,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 36 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 37 сигнал харагдаж байна"
     },
     {
      "ok": true,
@@ -101,7 +101,7 @@
    "markets": [
     {
      "market": "XAUUSD 5m",
-     "days": 3.6,
+     "days": 3.5,
      "signals": 2,
      "closed": 2,
      "wins": 1,
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 11.5,
+     "days": 11.9,
      "signals": 3,
      "closed": 3,
      "wins": 3,
@@ -125,7 +125,7 @@
     },
     {
      "market": "XAUUSD 4h",
-     "days": 74.5,
+     "days": 75.0,
      "signals": 5,
      "closed": 5,
      "wins": 3,
@@ -150,14 +150,14 @@
     {
      "market": "BTCUSD 1h",
      "days": 41.7,
-     "signals": 7,
-     "closed": 7,
-     "wins": 7,
-     "total_r": 7.7
+     "signals": 8,
+     "closed": 8,
+     "wins": 8,
+     "total_r": 7.9
     },
     {
      "market": "BTCUSD 4h",
-     "days": 74.8,
+     "days": 75.0,
      "signals": 7,
      "closed": 7,
      "wins": 5,
