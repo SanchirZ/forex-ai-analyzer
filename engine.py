@@ -70,6 +70,28 @@ def cost_at(symbol, price):
     if symbol in COST_PCT and price:
         return COST_PCT[symbol] * price
     return COST.get(symbol, 0)
+
+
+def cost_fn(symbol):
+    """The spread as a function of the price, for the signal rules: each signal's minimum stop
+    (MIN_RISK_COST spreads) is measured with the spread at ITS OWN entry price.
+
+    INTENTIONAL BEHAVIOR CHANGE (PR #14), a look-ahead correction, not a refactor. Before, every rule
+    used one spread, the one at the NEWEST price (cost_at(symbol, newest close)), so the minimum stop
+    of a signal given days ago depended on today's price: a later price could add or remove an older
+    signal (a repaint on the live chart, a look-ahead in backtests). Premium signal eligibility
+    therefore DIFFERS from the previous implementation for every signal whose stop lies between
+    MIN_RISK_COST x the spread at its own price and MIN_RISK_COST x the spread at the newest price
+    (gold and BTC: the spread is a share of the price, COST_PCT), and a signal let in or kept out
+    that way can change the signals after it. It matters when the price level has moved since the
+    signal and stops sit near the floor (a quiet market); on ordinary history it often changes
+    nothing. The /analyze rule (EMA/MACD/RSI) does not use this filter and is unchanged.
+    Pinned by tests/test_engine_no_lookahead.py (truncation test + old-vs-new regression test)."""
+    return lambda price: cost_at(symbol, price)
+
+
+def _cost(cost, price):
+    return cost(price) if callable(cost) else cost
 STRONG_ADX = 25                           # "+" signals: trend strength ADX(14) at the signal candle
 TP1_R = 0.75             # first target, in R: close PART of the trade there and move the stop to entry
 TP2_R = 3.0              # final target, in R
@@ -300,7 +322,7 @@ def trend_signals(p, tf, H=None, active=True, H4=None, chase=None, cost=0.0, D1=
         entry = p[i]["c"]
         sl = structure_stop(p, i, d, at[i])
         risk = abs(entry - sl)
-        if MIN_RISK_COST and risk < MIN_RISK_COST * cost:
+        if MIN_RISK_COST and risk < MIN_RISK_COST * _cost(cost, entry):
             continue                                # the spread would eat too much of this small stop
         last = side
         tps = targets(entry, d, risk)
@@ -383,7 +405,7 @@ def _pullbacks(p, tf, H, H4, D1, cost, closed, lo, d1_mode, target_r):
         entry = cl[i]
         sl = entry - d * PB_STOP_ATR * at[i]
         risk = abs(entry - sl)
-        if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * cost):
+        if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * _cost(cost, entry)):
             continue
         if target_r:
             tgt = entry + d * target_r * risk
@@ -481,7 +503,7 @@ def vlb_signals(p, tf, D1, cost=0.0, closed=False):
         entry = p[i]["c"]
         sl = structure_stop(p, i, d, at[i])
         risk = abs(entry - sl)
-        if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * cost):
+        if not risk or (MIN_RISK_COST and risk < MIN_RISK_COST * _cost(cost, entry)):
             continue
         tps = targets(entry, d, risk)
         mt = manage_trade(p, i, d, entry, sl, tps)
@@ -562,7 +584,7 @@ def vp_signals(p, tf, H4=None, D1=None, cost=0.0, closed=False):
             entry = c["c"]
             sl = structure_stop(p, i, d, at[i])
             risk = abs(entry - sl)
-            if MIN_RISK_COST and risk < MIN_RISK_COST * cost:
+            if MIN_RISK_COST and risk < MIN_RISK_COST * _cost(cost, entry):
                 continue
             tps = targets(entry, d, risk)
             mt = manage_trade(p, i, d, entry, sl, tps)
@@ -701,7 +723,7 @@ def lit_signals(p, tf, H=None, active=True, K=3, H4=None, chase=None, cost=0.0, 
                     dist = (entry - (s["ext"] - d * 0.1 * a)) * d
                     dist = min(max(dist, 0.5 * a), 3.5 * a)
                     sl = entry - d * dist
-                    if MIN_RISK_COST and dist < MIN_RISK_COST * cost:
+                    if MIN_RISK_COST and dist < MIN_RISK_COST * _cost(cost, entry):
                         continue                    # the spread would eat too much of this small stop
                     tps = targets(entry, d, dist)
                     mt = manage_trade(p, i, d, entry, sl, tps)
@@ -949,7 +971,8 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
     1m-30m charts show the 1H signals (computed on h1, placed on the chart candle that
     closes with the 1H candle and followed on the chart's own candles); 5m/15m charts
     also have their own trend signals in a trending market (OWN_TFS)."""
-    cost = cost_at(symbol, points[-1]["c"] if points else 0)
+    cost = cost_at(symbol, points[-1]["c"] if points else 0)      # for the stats
+    rule_cost = cost_fn(symbol)                                  # per signal, at its own price
     sec = TF_SEC[tf]
     src = SOURCE_TF.get(tf)
     note = note_for(symbol, tf, strategy)
@@ -975,16 +998,16 @@ def compute(points, tf, symbol, strategy, h1=None, share=1.0, h4=None, d1=None):
     if own:                                            # 5m/15m: their own signals in a trending market
         if not h1 or H4 is None or len(points) < 60:
             raise ValueError("not enough higher-timeframe candles for the signal filters")
-        ev = trend_signals(points, tf, build_htf(h1), True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1,
+        ev = trend_signals(points, tf, build_htf(h1), True, H4=H4, chase=CHASE_ATR, cost=rule_cost, D1=D1,
                            min_adx=own_adx(symbol, tf))
         groups.append((points, tf, ev, [], strategy))
     if strategy == "trend" and (symbol, tf) in VP_MARKETS:   # volume-profile breakouts
-        groups.append((points, tf, vp_signals(points, tf, H4=H4, D1=D1, cost=cost), [], "vp"))
+        groups.append((points, tf, vp_signals(points, tf, H4=H4, D1=D1, cost=rule_cost), [], "vp"))
     done = base is not points                          # h1 holds closed candles only: use the last one too
     if strategy == "lit":                              # the H1 filter is only for 1m-30m signals
-        ev, marks = lit_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1, closed=done)
+        ev, marks = lit_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=rule_cost, D1=D1, closed=done)
     else:
-        ev, marks = trend_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1, closed=done), []
+        ev, marks = trend_signals(base, src, None, True, H4=H4, chase=CHASE_ATR, cost=rule_cost, D1=D1, closed=done), []
     groups.append((base, src, ev, marks, strategy))
     for base_c, gtf, ev, marks, kind in groups:
         span = TF_SEC[gtf]
@@ -1106,7 +1129,7 @@ def all_signals(symbol, data):
             continue
         if (tf in HTF_TFS and H1 is None) or (tf in H4_TFS and H4 is None):
             raise ValueError(f"not enough higher-timeframe candles for the {tf} filters")
-        cost = cost_at(symbol, p[-1]["c"])
+        cost = cost_fn(symbol)
         marks = []
         if kind == "trend":
             ev = trend_signals(p, tf, H1, True, H4=H4, chase=CHASE_ATR, cost=cost, D1=D1,
