@@ -96,13 +96,17 @@ and signal engine as the website (5M primary, 10M/15M confirmation, 1H/4H contex
 BUY/SELL/WAIT is a rule (a fresh validated engine signal, every auditor check passed). One
 language-model call a meeting (warroom/llm.py) writes the commentary and the answer to admin
 commands; it may not add numbers (text with a number not in the reports is dropped) and can only
-turn a BUY/SELL into WAIT. Scheduled meetings publish BUY/SELL to Premium users by push and in
-Түүх; command meetings never publish. Everything is stored in MongoDB (wr_meetings,
+turn a BUY/SELL into WAIT. By default the War Room is admin-only manual research; no scheduled
+meetings or independent signal pushes. Historical decisions remain available to administrators.
+An explicit opt-in may restore legacy scheduled publication; command meetings never publish.
+Everything is stored in MongoDB (wr_meetings,
 wr_decisions, wr_experiments, wr_meta).
 
 Render environment:
 - `GEMINI_API_KEY` (optional, free): aistudio.google.com → Get API key. Without it the War Room
   runs without AI commentary.
+- `WARROOM_AUTO_PUBLISH` (default off): set exactly `1` only to restore scheduled meetings
+  and their separate Premium signal pushes. Keep off for research-only use.
 - `WARROOM_TIMES` (default `15:30,21:30`, Ulaanbaatar time, weekdays the gold market is open),
   `WARROOM_AI_MAX_CALLS` (default 30 a day), `WARROOM_MAX_COMMANDS` (default 20 a day),
   `GEMINI_MODEL` (default `gemini-flash-latest`).

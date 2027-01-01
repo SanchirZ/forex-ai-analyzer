@@ -89,10 +89,20 @@ const CHECKS = {
     if (!(await visible(page, '#signal-card'))) f.push('compact direction summary missing from chart');
     await page.click('#nav-more'); await page.waitForTimeout(300);
     const more = await page.evaluate(() => [...document.querySelectorAll('#more-list button')].map(x => x.dataset.view));
-    if (JSON.stringify(more) !== JSON.stringify(['home', 'planner', 'lab', 'news', 'learn', 'profile', 'settings', 'team', 'warroom'])) f.push('more ' + more.join(','));
-    await page.click('#more-list button[data-view="lab"]'); await page.waitForTimeout(300);
-    if (await page.evaluate(() => document.body.dataset.view) !== 'lab' || !(await page.evaluate(() => $('more-sheet').hidden))) f.push('more → lab');
+    if (JSON.stringify(more) !== JSON.stringify(['home', 'planner', 'news', 'profile', 'settings', 'team', 'warroom'])) f.push('more ' + more.join(','));
+    await page.click('#more-list button[data-view="settings"]'); await page.waitForTimeout(300);
+    if (await page.evaluate(() => document.body.dataset.view) !== 'settings' || !(await page.evaluate(() => $('more-sheet').hidden))) f.push('more → settings');
     if (await page.evaluate(() => $('nav-more').getAttribute('aria-current')) !== 'page') f.push('more not marked current');
+    if (await page.locator('#st-fast').count()) f.push('disabled fast toggle visible');
+    await page.click('#settings-out [data-go="learn"]');
+    if (await page.evaluate(() => document.body.dataset.view) !== 'learn') f.push('lessons not accessible from settings');
+    await page.click('#tabs button[data-view="history"]');
+    if (await page.locator('#wr-public').count()) f.push('duplicated War Room decision visible');
+    await page.click('.view[data-view="history"] [data-go="lab"]');
+    if (await page.evaluate(() => document.body.dataset.view) !== 'lab') f.push('journal → strategy results');
+    if (await page.locator('#tabs button[data-view="history"]').getAttribute('aria-current') !== 'page') f.push('performance navigation not current');
+    await page.click('.view[data-view="lab"] [data-go="history"]');
+    if (await page.evaluate(() => document.body.dataset.view) !== 'history') f.push('strategy results → journal');
     for (const v of ['home', 'chart', 'analysis', 'planner', 'lab', 'history', 'news', 'learn', 'profile', 'settings', 'team']) {
       await go(page, v);
       const shown = await page.evaluate(v => document.body.dataset.view === v && !document.querySelector(`.view[data-view="${v}"]`).hidden, v);
