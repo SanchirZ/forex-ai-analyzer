@@ -1,82 +1,82 @@
 {
- "updated": 1798754232,
+ "updated": 1798771921,
  "employees": [
   {
    "id": "monitor",
    "name": "Хяналтын ажилтан",
    "role": "Сайт, график, үнэ зөв ажиллаж байгааг шалгана",
    "every": "цаг тутам",
-   "status": "error",
+   "status": "warn",
    "items": [
     {
      "ok": false,
-     "level": "error",
-     "text": "Backend хариу өгөхгүй байна"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "XAUUSD 1m: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "XAUUSD 5m: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "XAUUSD 15m: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "XAUUSD 1h: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "XAUUSD 4h: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "XAUUSD 1d: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "BTCUSD 1m: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "BTCUSD 5m: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "BTCUSD 15m: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "BTCUSD 1h: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "BTCUSD 4h: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
-     "level": "error",
-     "text": "BTCUSD 1d: лаа ирсэнгүй (HTTP 503)"
-    },
-    {
-     "ok": false,
      "level": "warn",
-     "text": "Алтны spot үнэтэй харьцуулж чадсангүй (JSONDecodeError)"
+     "text": "Backend унтсан байсан: сэрэхэд 32 с зарцуулсан (2026.12.08-warroom). Хэрэглэгч сайтаа нээхэд график удаан ачаална. /health-ийг 10 минут тутам дууддаг таймер хэрэгтэй."
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 1m: 789 лаа, 5.9 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 5m: 1000 лаа, 3.4 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 15m: 876 лаа, 3.6 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 1h: 857 лаа, 2.9 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 4h: 336 лаа, 3.7 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "XAUUSD 1d: 432 лаа, 1.9 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "BTCUSD 1m: 1000 лаа, 2.4 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "BTCUSD 5m: 1000 лаа, 2.3 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "BTCUSD 15m: 1000 лаа, 2.0 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "BTCUSD 1h: 1000 лаа, 2.3 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "BTCUSD 4h: 451 лаа, 3.1 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "BTCUSD 1d: 1000 лаа, 4.9 с"
+    },
+    {
+     "ok": true,
+     "level": "ok",
+     "text": "Алтны үнэ 3,577.63, spot (Swissquote) 3,575.71: зөрүү +0.05%"
     }
    ]
   },
@@ -90,12 +90,12 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 39 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 38 сигнал харагдаж байна"
     },
     {
      "ok": true,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 135 хаагдсан, 76 ашигтай, нийт +9.79R"
+     "text": "Журнал (шинэ дүрэм): 137 хаагдсан, 77 ашигтай, нийт +10.21R"
     }
    ],
    "markets": [
@@ -109,7 +109,7 @@
     },
     {
      "market": "XAUUSD 15m",
-     "days": 11.0,
+     "days": 11.2,
      "signals": 3,
      "closed": 3,
      "wins": 3,
@@ -118,14 +118,14 @@
     {
      "market": "XAUUSD 1h",
      "days": 50.0,
-     "signals": 14,
-     "closed": 14,
-     "wins": 11,
-     "total_r": 9.6
+     "signals": 13,
+     "closed": 13,
+     "wins": 10,
+     "total_r": 9.4
     },
     {
      "market": "XAUUSD 4h",
-     "days": 74.0,
+     "days": 74.2,
      "signals": 5,
      "closed": 5,
      "wins": 3,
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 4 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 4 удаа"
+     "text": "Сүүлд 3 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 4 удаа"
     },
     {
      "ok": false,
