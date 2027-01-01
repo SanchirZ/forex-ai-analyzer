@@ -63,9 +63,14 @@ const CHECKS = {
   async iphone_navigation(b) {
     const { ctx, page, errs } = await open(b, 'iphone'), f = [];
     const bar = await page.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(x => x.innerText.trim()));
-    if (JSON.stringify(bar) !== JSON.stringify(['Нүүр', 'График', 'AI анализ', 'Журнал', 'Цааш'])) f.push('bottom bar ' + bar.join(','));
-    // design 6: the phone opens on Нүүр, one screen with the price, the direction card and its buttons
-    if (await page.evaluate(() => document.body.dataset.view) !== 'home' || !(await visible(page, '#h-sig'))) f.push('phone does not open on Нүүр');
+    if (JSON.stringify(bar) !== JSON.stringify(['График', 'AI анализ', 'Журнал', 'Цааш'])) f.push('bottom bar ' + bar.join(','));
+    // Chart-first phone: price, direction and chart are reachable without switching tabs. Overview is still available in More.
+    if (await page.evaluate(() => document.body.dataset.view) !== 'chart' || !(await visible(page, '#signal-card')) || !(await visible(page, '.chart-card'))) f.push('phone does not open on chart with direction');
+    const order = await page.evaluate(() => {const b=s=>document.querySelector(s).getBoundingClientRect();return b('.ticker-card').bottom <= b('#signal-card').top && b('#signal-card').bottom <= b('.chart-card').top;});
+    if (!order) f.push('phone chart summary order');
+    await page.click('#nav-more'); await page.waitForTimeout(300);
+    await page.click('#more-list button[data-view="home"]'); await page.waitForTimeout(300);
+    if (await page.evaluate(() => document.body.dataset.view) !== 'home' || !(await visible(page, '#h-sig'))) f.push('overview missing from More');
     const home = await page.evaluate(() => ({ px: $('h-price').textContent, tfs: [...document.querySelectorAll('#h-tfs button')].map(x => x.innerText.replace(/\s+/g, ' ').trim()),
       big: (document.querySelector('#h-sig .h-big') || {}).textContent, why: $('h-why').textContent, sym: getComputedStyle($('sym-switch')).visibility }));
     if (home.px !== '4,001.00' || home.big !== 'DATA UNAVAILABLE' && home.big !== 'ӨГӨГДӨЛ ДУТУУ' || home.why !== 'Яагаад өгөгдөлгүй?' || home.sym !== 'visible') f.push('home ' + JSON.stringify(home));
@@ -81,10 +86,10 @@ const CHECKS = {
     if (!(await visible(page, '.chart-card')) || (await page.evaluate(() => document.querySelector('.chart-card').getBoundingClientRect().width)) < 300) f.push('chart not full width');
     const fill = await page.evaluate(() => [$('chart').getBoundingClientRect().height, document.querySelector('.chart-wrap').getBoundingClientRect().height].map(Math.round));
     if (fill[0] < 380 || Math.abs(fill[0] - fill[1]) > 1) f.push('chart does not fill its box ' + fill);   // was 180px of chart in a 400px box
-    if (await visible(page, '#signal-card')) f.push('direction card repeated under the chart');
+    if (!(await visible(page, '#signal-card'))) f.push('compact direction summary missing from chart');
     await page.click('#nav-more'); await page.waitForTimeout(300);
     const more = await page.evaluate(() => [...document.querySelectorAll('#more-list button')].map(x => x.dataset.view));
-    if (JSON.stringify(more) !== JSON.stringify(['planner', 'lab', 'news', 'learn', 'profile', 'settings', 'team'])) f.push('more ' + more.join(','));
+    if (JSON.stringify(more) !== JSON.stringify(['home', 'planner', 'lab', 'news', 'learn', 'profile', 'settings', 'team'])) f.push('more ' + more.join(','));
     await page.click('#more-list button[data-view="lab"]'); await page.waitForTimeout(300);
     if (await page.evaluate(() => document.body.dataset.view) !== 'lab' || !(await page.evaluate(() => $('more-sheet').hidden))) f.push('more → lab');
     if (await page.evaluate(() => $('nav-more').getAttribute('aria-current')) !== 'page') f.push('more not marked current');

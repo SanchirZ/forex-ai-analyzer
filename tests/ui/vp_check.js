@@ -1,4 +1,4 @@
-// Volume Profile on the chart, in a real browser (1440px desktop and iPhone 13: Нүүр, then the График tab)
+// Volume Profile on the chart, in a real browser (1440px desktop and iPhone 13: direct chart tab)
 // against a fake backend.
 //  VP  histogram of the VISIBLE candles' volume (candle-volume estimate, never Level 2)
 //  PD  the server's previous-day POC / VAH / VAL, shown only when that previous session is complete
@@ -53,13 +53,10 @@ async function open(b, dev, o = {}) {
   if (dev === 'iphone') await toChart(page);
   return { ctx, page, errs };
 }
-// the phone opens on Нүүр (design 6); the chart and its toolbar (VP, BUY/SELL) are on the График tab:
-// get there the way a person does, by tapping the tab, and fail if the page did not open on Нүүр
-// After a reload the URL keeps #chart, so the page correctly reopens on the chart (reload = true).
+// The phone opens directly on the chart. After reload it must stay on the chart.
 async function toChart(page, reload = false) {
   const [v, hash] = await page.evaluate(() => [document.body.dataset.view, location.hash]);
-  if (reload && v === 'chart' && hash === '#chart') return;
-  if (v !== 'home') throw new Error('phone did not open on Нүүр: ' + v + ' ' + hash);
+  if (v !== 'chart' || !['', '#chart'].includes(hash)) throw new Error('phone did not open on chart: ' + v + ' ' + hash);
   await page.click('#tabs button[data-view="chart"]'); await page.waitForTimeout(400);
   const now = await page.evaluate(() => document.body.dataset.view);
   if (now !== 'chart') throw new Error('График tab did not open the chart: ' + now);
