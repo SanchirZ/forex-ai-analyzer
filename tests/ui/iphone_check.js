@@ -204,6 +204,16 @@ const CHECKS = {
     r = await at();
     if (r[2] > r[3] || r[0] < r[1] - 2) f.push('chart after resize to 375: ' + r);
     if (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) > 1) f.push('overflow after resize');
+    const portrait = await page.evaluate(() => $('chart').getBoundingClientRect().height / innerHeight);
+    if (portrait < .40 || portrait > .55) f.push('portrait chart is not near half-screen: ' + portrait);
+    await page.setViewportSize({width:844,height:390}); await page.waitForTimeout(600);
+    const landscape = await page.evaluate(() => {
+      const c=$('chart').getBoundingClientRect(), ticker=document.querySelector('.ticker-card').getBoundingClientRect();
+      return {ratio:c.width/innerWidth,height:c.height,above:c.top<ticker.top,view:document.body.dataset.view,overflow:document.documentElement.scrollWidth-innerWidth};
+    });
+    if (landscape.ratio<.90 || landscape.height<240 || !landscape.above || landscape.view!=='chart' || landscape.overflow>1) f.push('landscape chart ' + JSON.stringify(landscape));
+    await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(600);
+    if (await page.evaluate(() => document.body.dataset.view) !== 'chart') f.push('rotation changed the chart view');
     await ctx.close(); return [f, errs];
   },
   async loading_state_then_content(b) {
@@ -232,6 +242,7 @@ const CHECKS = {
   },
   async retry_analysis_on_home(b) {
     const o = { analyze: 'down' }, { ctx, page, errs } = await open(b, '390x844', o), f = [];
+    await go(page, 'home');
     const btn = '#h-sig [data-act="reload-data"]';
     if (!(await page.$(btn))) f.push('no retry on Нүүр when the analysis fails: ' + (await text(page, '#h-sig')).slice(0, 80));
     else {
