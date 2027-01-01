@@ -1276,6 +1276,92 @@ body{background:var(--bg);letter-spacing:-.008em}
 }
 
 @media(max-width:760px){.sig-stats .btn-inline{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}}
+/* War Room Command Center. Scoped to admin presentation, no engine/data changes. */
+.wr-entry{background:linear-gradient(115deg,#191b1e,#111214);border-color:var(--line2);border-radius:12px}
+.wr-entry-ic{background:#222428;border-color:var(--line2);color:var(--text);border-radius:10px}
+.wr-entry b{color:var(--text);letter-spacing:.06em}
+.wr{max-width:1440px;padding:24px 26px 30px}
+.wr-head{margin:0 0 16px;align-items:flex-start}.wr-head h1{font:700 36px/1.1 var(--sans);letter-spacing:-.045em;text-transform:none}
+.wr-head .wr-kicker{letter-spacing:.13em;color:var(--muted);margin-bottom:8px}.wr-head p{margin:7px 0 0;color:var(--muted);font-size:13px}
+.wr-head-r{align-items:center;padding-top:6px}.wr-cmd-btn{min-height:42px;border-radius:9px;white-space:nowrap}
+.wr-live{font-size:11px;letter-spacing:0;background:#151719;min-height:38px;white-space:normal}
+.wr-live.on{border-color:#2b5548;color:#90d7b9}
+.wr-subnav{gap:4px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.wr-subnav button{min-height:44px;border:0;border-radius:8px;padding:0 15px;font-size:13px;color:var(--muted)}
+.wr-subnav button[aria-selected=true]{background:#26282c;color:var(--text);border:0}.wr-subnav button:hover{background:var(--hover);color:var(--text)}
+.wr-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.wr-metric{min-width:0;padding:13px 16px;background:#141517;border:1px solid var(--line);border-radius:11px}
+.wr-metric span{display:block;font-size:12px;color:var(--muted);font-weight:600}.wr-metric strong{display:block;font:700 27px/1.2 var(--mono);letter-spacing:-.04em;margin:4px 0;color:var(--text)}.wr-metric small{display:block;font-size:11px;color:var(--muted)}
+.wr-grid{grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:12px}
+.wr-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.wr-stage,.wr-dec,.wr-panel{background:#141517;border:1px solid var(--line);border-radius:12px;min-width:0;padding:16px}.wr-stage{overflow:visible}
+.wr-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.wr-section-head h2{font:650 16px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+.wr-section-head p{margin:3px 0 0;font-size:12px;color:var(--muted)}.wr-section-head .tag{white-space:nowrap}
+.wr-chief-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wr-agent{min-width:0;border:1px solid #2c2e32;border-radius:10px;background:#191b1e;padding:11px;color:var(--text);text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:7px;font:inherit;overflow-wrap:anywhere}
+button.wr-agent{cursor:pointer;width:100%}button.wr-agent:hover{border-color:#737780;background:#212327}
+.wr-agent.chief{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;background:linear-gradient(110deg,#282b30,#17191c);border-color:#45484f;padding:13px}
+.wr-agent.working{border-color:#7b8b86}.wr-agent.error{border-color:#69343d}
+.wr-agent-top{display:flex;align-items:center;gap:8px;width:100%;justify-content:space-between}.wr-agent.chief .wr-agent-top{width:auto}
+.wr-icon{width:32px;height:32px;border-radius:9px;border:1px solid #42454b;background:#222428;color:#dfe2e7;display:grid;place-items:center;font-size:18px;font-weight:700;flex:none}
+.wr-agent.chief .wr-icon{width:43px;height:43px;border-radius:11px;color:#fff;font-size:24px}
+.wr-agent-label{font:700 12px/1.25 var(--sans);letter-spacing:.01em;min-width:0}.wr-agent-note{font-size:11px;color:var(--muted);line-height:1.35}
+.wr-agent.chief .wr-agent-label{font-size:16px}.wr-agent.chief .wr-agent-note{margin-top:3px}.wr-agent.chief .wr-stamp{margin-left:auto;text-align:right}
+.wr-stamp{font:600 11px/1.3 var(--sans);color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.wr-stamp::before{content:"";width:6px;height:6px;border-radius:50%;background:#81858f;flex:none}
+.wr-stamp.working{color:var(--text)}.wr-stamp.working::before{background:var(--green)}.wr-stamp.error{color:#ff9aa2}.wr-stamp.error::before{background:var(--red)}
+.wr-agent-link{font-size:11px;color:#d2d5da}
+.wr-dec{padding:17px;background:radial-gradient(120% 100% at 100% 0%,#292c31 0%,#151719 50%,#141517 100%)}
+.wr-dec.BUY{border-color:#33594a}.wr-dec.SELL{border-color:#6c333e}.wr-dec.WAIT .big{color:#c5c8cf}
+.wr-dec .big{font:750 44px/1.05 var(--sans);letter-spacing:-.035em;margin:7px 0 3px;overflow-wrap:anywhere}
+.wr-session-task{padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#101113;margin-top:12px;font-size:13px;overflow-wrap:anywhere}
+.wr-session-task span{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
+.wr-meta{font:500 12px/1.6 var(--sans);color:var(--muted);margin-top:11px;overflow-wrap:anywhere}
+.wr-lv{gap:5px}.wr-lv div{padding:8px;min-width:0}.wr-lv b{font-size:13px;overflow-wrap:anywhere}
+.wr-tl{max-height:348px;padding-right:6px;overscroll-behavior:contain}
+.wr-tl .it{grid-template-columns:84px minmax(0,1fr);gap:10px;padding:11px 0 11px 14px;position:relative;border-bottom:1px solid var(--line)}
+.wr-tl .it::before{content:"";position:absolute;left:2px;top:18px;width:5px;height:5px;border-radius:50%;background:#90959f}
+.wr-tl .it.flag::before,.wr-tl .it.challenge::before{background:var(--red)}.wr-tl .it.decision::before{background:var(--green)}
+.wr-tl .who{font:700 11px var(--mono);letter-spacing:0;color:#c0c4cc;overflow-wrap:anywhere}.wr-tl .txt{overflow-wrap:anywhere;color:var(--text2);font-size:13px;line-height:1.5}.wr-tl .it.decision{background:#1c2022}
+.wr-answer{background:#101113;border:1px solid var(--line);border-radius:9px;padding:12px;overflow-wrap:anywhere}
+.wr-rep{background:#17191b;border-color:var(--line);border-radius:9px;margin-bottom:6px}
+.wr-rep summary{min-height:44px;gap:8px;padding:10px 12px}.wr-rep summary b{font:700 12px var(--sans);letter-spacing:0;overflow-wrap:anywhere}
+.wr-rep summary em{font-size:11px;white-space:nowrap}.wr-rep summary::after{content:"+";font-size:19px;color:var(--muted);margin-left:4px}.wr-rep[open] summary::after{content:"−"}.wr-rep[open]{border-color:var(--line2)}
+.wr-rep ul,.wr-rep .ai{overflow-wrap:anywhere}
+.wr-status-note{padding:12px 14px;margin-bottom:12px;background:#1f191a;border:1px solid #6a4244;border-radius:10px;color:#f0b4b7;font-size:13px;line-height:1.5}
+.wr-full-agents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wr-agent-detail{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px;min-width:0;overflow-wrap:anywhere}.wr-agent-detail.chief{grid-column:1/-1;background:#202226;border-color:#45484f}
+.wr-agent-detail .wr-agent-label{font-size:15px}.wr-agent-detail .wr-agent-note{font-size:12px;margin:8px 0}.wr-agent-detail dl{margin:10px 0 0}
+.wr-agent-detail dt{color:var(--muted);font-size:11px;margin:8px 0 3px}.wr-agent-detail dd{margin:0;font-size:13px;color:var(--text2)}
+.wr-records{display:grid;gap:8px}.wr-record{width:100%;text-align:left;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;background:#151719;color:var(--text);border:1px solid var(--line);border-radius:10px;cursor:pointer;font:inherit}
+.wr-record:hover{border-color:var(--line2);background:#1b1d20}.wr-record h3{margin:0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.wr-record small{color:var(--muted);font-size:11px}.wr-record .wr-record-r{text-align:right;align-self:center}
+.wr-kpis{gap:10px}.wr-kpis .kpi{border-color:var(--line);background:#141517;border-radius:10px}.wr-kpis .kpi b{font-size:23px;letter-spacing:-.04em}
+.wr-cmd textarea{min-height:140px;background:#101113;border-radius:10px}.wr-ex .chip{height:auto;min-height:44px;text-align:left;white-space:normal;line-height:1.45;border-radius:9px;padding:9px 12px}.wr-cmd .btn-primary{min-height:44px}
+.wr-empty{padding:18px;background:#141517;border:1px solid var(--line);border-radius:11px}.wr-empty b{font-size:15px}.wr-empty p{margin:6px 0;color:var(--muted);font-size:13px}
+@media(max-width:900px){.wr-grid{grid-template-columns:minmax(0,1fr)}.wr{padding:18px 14px 24px}.wr-head h1{font-size:29px}.wr-tl .it{grid-template-columns:1fr;gap:4px}}
+@media(max-width:760px){
+ .wr{padding:12px 12px 22px}.wr-head{display:block}.wr-head h1{font-size:29px}.wr-head-r{justify-content:space-between;gap:6px;margin-top:10px}.wr-head-r .wr-live{flex:1;font-size:11px;min-height:44px}.wr-cmd-btn{min-height:44px;font-size:12px;padding:0 10px}
+ .wr-subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-bottom:7px;overflow:visible}
+ .wr-subnav button{min-height:44px;padding:0 4px;font-size:12px;white-space:normal;border:1px solid var(--line)}.wr-subnav button[aria-selected=true]{border:1px solid #50545b}
+ .wr-overview{gap:6px;margin-bottom:10px}.wr-metric{padding:9px 8px}.wr-metric span{font-size:11px}.wr-metric strong{font-size:22px}.wr-metric small{font-size:11px;overflow-wrap:anywhere}
+ .wr-stage,.wr-dec,.wr-panel{padding:12px}.wr-grid,.wr-col{gap:10px}.wr-chief-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.wr-agent{padding:10px;min-height:104px}.wr-agent.chief{min-height:62px;padding:10px}
+ .wr-agent-label,.wr-agent-note,.wr-stamp{font-size:11px}.wr-agent .wr-icon{width:30px;height:30px}.wr-lv{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-dec .big{font-size:36px}
+ .wr-full-agents{grid-template-columns:minmax(0,1fr)}.wr-kpis .kpi{padding:12px 9px;min-width:0}.wr-kpis .kpi b{font-size:19px;overflow-wrap:anywhere}.wr-record{padding:12px;gap:8px}.wr-record h3{font-size:14px}.wr-record .wr-record-r{min-width:64px}
+}
+
+@media(max-width:760px){
+ .wr-head{margin-bottom:10px}.wr-head h1{font-size:26px}.wr-head p{font-size:12px;margin-top:4px}
+ .wr-head .wr-kicker{font-size:11px;margin-bottom:5px}.wr-head-r{margin-top:6px;padding-top:3px}
+ .wr-subnav{margin-bottom:10px}.wr-subnav button{border-color:transparent;background:transparent}.wr-subnav button[aria-selected=true]{border-color:#383b40;background:#25272b}
+ .wr-overview{gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#141517}
+ .wr-metric{border:0;border-radius:0;background:transparent;padding:9px 9px}
+ .wr-metric+.wr-metric{border-left:1px solid var(--line)}
+ .wr-metric strong{font-size:20px;margin:3px 0}.wr-metric small{font-size:11px;line-height:1.3}
+ .wr-dec .big{font-size:34px}
+}
+
 </style>
 </head>
 <body>
@@ -1301,7 +1387,7 @@ body{background:var(--bg);letter-spacing:-.008em}
     </div>
   </div>
 </header>
-<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><div class="nav-grp" aria-hidden="true">Терминал</div><button type="button" data-view="home" class="tab-home" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><span>Тойм</span></button><button type="button" data-view="chart" data-main aria-current="page"><svg class="lbl-d" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><svg class="lbl-m" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M17 6v12"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="9" width="4" height="5" rx="1"/></svg><span class="lbl-d">Самбар</span><span class="lbl-m">График</span></button><button type="button" data-view="analysis" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>AI анализ</span></button><button type="button" data-view="planner" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Төлөвлөгч</span></button><div class="nav-grp" aria-hidden="true">Гүйцэтгэл</div><button type="button" data-view="lab" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span>Strategy Lab</span></button><button type="button" data-view="history" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg><span>Журнал</span></button><div class="nav-grp" aria-hidden="true">Зах зээл</div><button type="button" data-view="news" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg><span>Календарь</span></button><button type="button" data-view="learn" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><div class="nav-grp" aria-hidden="true">Бүртгэл</div><button type="button" data-view="profile" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Тохиргоо</span></button><button type="button" data-view="team" aria-current="false" id="tab-team" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg><span>Админ</span></button><button type="button" class="nav-more" id="nav-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span>Цааш</span></button><div class="nav-foot" aria-hidden="true"><span>Бодит өгөгдөл · сигнал нь санхүүгийн зөвлөгөө биш</span></div></div></nav>
+<nav class="tabs" id="tabs" aria-label="Хэсгүүд"><div class="tabs-in"><div class="nav-grp" aria-hidden="true">Терминал</div><button type="button" data-view="home" class="tab-home" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><span>Тойм</span></button><button type="button" data-view="chart" data-main aria-current="page"><svg class="lbl-d" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><svg class="lbl-m" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M17 6v12"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="9" width="4" height="5" rx="1"/></svg><span class="lbl-d">Самбар</span><span class="lbl-m">График</span></button><button type="button" data-view="analysis" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>AI анализ</span></button><button type="button" data-view="planner" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Төлөвлөгч</span></button><div class="nav-grp" aria-hidden="true">Гүйцэтгэл</div><button type="button" data-view="lab" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg><span>Strategy Lab</span></button><button type="button" data-view="history" data-main aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg><span>Журнал</span></button><div class="nav-grp" aria-hidden="true">Зах зээл</div><button type="button" data-view="news" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg><span>Календарь</span></button><button type="button" data-view="learn" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/></svg><span>Хичээл</span></button><div class="nav-grp" aria-hidden="true">Бүртгэл</div><button type="button" data-view="profile" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Профайл</span></button><button type="button" data-view="settings" aria-current="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Тохиргоо</span></button><button type="button" data-view="team" aria-current="false" id="tab-team" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg><span>Админ</span></button><button type="button" data-view="warroom" aria-current="false" id="tab-warroom" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="20.5" cy="12" r="1.5"/><circle cx="12" cy="20.5" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><path d="M12 5v4M15 12h4M12 15v4M5 12h4"/></svg><span>War Room</span></button><button type="button" class="nav-more" id="nav-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="more-sheet"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><span>Цааш</span></button><div class="nav-foot" aria-hidden="true"><span>Бодит өгөгдөл · сигнал нь санхүүгийн зөвлөгөө биш</span></div></div></nav>
 <div class="sheet" id="more-sheet" hidden><div class="sheet-box" role="dialog" aria-modal="true" aria-label="Бусад хэсэг"><div class="sheet-grip" aria-hidden="true"></div><div class="sheet-list" id="more-list"></div></div></div>
 
 <!-- ===== Нүүр (утас): 6-р дизайн, нэг дэлгэц. Бүх тоо бодит өгөгдлөөс (/price, /analyze, 5m лаа, сигнал) ===== -->
@@ -1548,19 +1634,19 @@ body{background:var(--bg);letter-spacing:-.008em}
 <!-- ===== Админ: AI War Room ===== -->
 <div class="wrap view wr" data-view="warroom" hidden>
   <div class="wr-head">
-    <div><div class="wr-kicker">ADMIN · XAUUSD</div><h1>AI WAR ROOM</h1></div>
+    <div><div class="wr-kicker">ADMIN · XAUUSD · COMMAND CENTER</div><h1>AI War Room</h1><p>Агентууд · нотолгоо · хурал · шийдвэр</p></div>
     <div class="wr-head-r"><div class="wr-live" id="wr-live"><i></i><span>—</span></div>
       <button type="button" class="btn btn-primary wr-cmd-btn" data-wr-go="command">+ Команд өгөх</button></div>
   </div>
   <div class="wr-subnav" id="wr-subnav" role="tablist">
-    <button type="button" data-wr="room" aria-selected="true">Хурлын өрөө</button>
-    <button type="button" data-wr="agents" aria-selected="false">Агентууд</button>
-    <button type="button" data-wr="reports" aria-selected="false">Тайлан</button>
-    <button type="button" data-wr="lab" aria-selected="false">Strategy Lab</button>
-    <button type="button" data-wr="decisions" aria-selected="false">Шийдвэрүүд</button>
-    <button type="button" data-wr="command" aria-selected="false">Команд</button>
+    <button type="button" data-wr="room" role="tab" aria-controls="wr-out" aria-selected="true">Хурлын өрөө</button>
+    <button type="button" data-wr="agents" role="tab" aria-controls="wr-out" aria-selected="false">Агентууд</button>
+    <button type="button" data-wr="reports" role="tab" aria-controls="wr-out" aria-selected="false">Тайлан</button>
+    <button type="button" data-wr="lab" role="tab" aria-controls="wr-out" aria-selected="false">Strategy Lab</button>
+    <button type="button" data-wr="decisions" role="tab" aria-controls="wr-out" aria-selected="false">Шийдвэрүүд</button>
+    <button type="button" data-wr="command" role="tab" aria-controls="wr-out" aria-selected="false">Команд</button>
   </div>
-  <div id="wr-out"></div>
+  <div id="wr-out" role="tabpanel" aria-label="AI War Room"></div>
 </div>
 
 <div class="modal" id="modal" hidden>
@@ -4086,7 +4172,7 @@ $("learn-out").addEventListener("click",e=>{
 /* Admin: the AI staff report (admin/status.json, written every hour by .github/workflows/monitor.yml) */
 const STATUS_URL="https://raw.githubusercontent.com/SanchirZ/forex-ai-analyzer/data/admin/status.json";
 function isAdmin(){return !!(ACCESS.user&&ACCESS.user.admin);}
-function syncAdminTab(){const t=$("tab-team");if(t)t.hidden=!isAdmin();
+function syncAdminTab(){for(const id of ["tab-team","tab-warroom"]){const t=$(id);if(t)t.hidden=!isAdmin();}
   const v=document.body.dataset.view,want=location.hash.slice(1);
   if(!isAdmin()&&(v==="team"||v==="warroom"))showView("chart");
   else if(isAdmin()&&(want==="team"||want==="warroom")&&v!==want)showView(want,false);}
@@ -4124,13 +4210,14 @@ const wrNum=v=>v==null?'<span class="wr-na">DATA UNAVAILABLE</span>':Number(v).t
 function wrStop(){clearTimeout(WR.timer);WR.timer=null;}
 async function wrOpen(){wrStop();await wrPoll();}
 async function wrPoll(){
-  if(document.body.dataset.view!=="warroom")return;
+  if(document.body.dataset.view!=="warroom"||!isAdmin())return;
   try{
     WR.state=await wrGet("/warroom/state");WR.err="";
     const live=WR.state.running;
     const id=WR.sel||(live&&live.id)||(WR.state.last&&WR.state.last.id);
-    if(id&&(WR.tab==="room")){WR.meeting=await wrGet("/warroom/meeting?id="+encodeURIComponent(id));}
+    if(WR.tab==="room"){WR.meeting=id?await wrGet("/warroom/meeting?id="+encodeURIComponent(id)):null;}
   }catch(e){WR.err=e.message==="Failed to fetch"?NET_ERR:e.message;}
+  if(document.body.dataset.view!=="warroom"||!isAdmin())return;
   wrRender();
   const busy=WR.state&&(WR.state.running||WR.state.queued);
   WR.timer=setTimeout(wrPoll,busy?3000:20000);
@@ -4142,28 +4229,35 @@ function wrLive(){
   if(s&&s.queued){el.className="wr-live";el.lastElementChild.textContent=`ДАРААЛАЛД ${s.queued}`;return;}
   el.className="wr-live";el.lastElementChild.textContent=s&&s.next_meeting?"ДАРААГИЙН ХУРАЛ "+new Date(s.next_meeting).toLocaleString([], {weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}):"ХҮЛЭЭЛГЭНД";
 }
+const WR_ICON={chief:"◎",chart:"↗",liquidity:"≋",strategy:"◇",backtest:"▥",risk:"△",auditor:"✓"};
+const WR_ROLE={chief:"Багийн ахлагч",chart:"Зах зээлийн бүтэц",liquidity:"Хөрвөх чадвар",strategy:"Стратегийн судалгаа",backtest:"Үр дүн ба статистик",risk:"Эрсдэлийн хяналт",auditor:"Бие даасан шалгалт"};
+function wrAgentStatus(a){
+  const k=["working","ready","error"].includes(a.status)?a.status:"unknown";
+  return {k,text:({working:"Ажиллаж байна",ready:"Бэлэн",error:"Алдаа",unknown:"Тодорхойгүй"})[k]};
+}
+function wrAgentCards(){
+  const s=WR.state,m=WR.meeting,agents=Array.isArray(s&&s.agents)?s.agents:[];
+  const ordered=[...agents].sort((a,b)=>(a.id==="chief"?-1:b.id==="chief"?1:0));
+  return ordered.map(a=>{
+    const st=wrAgentStatus(a),chief=a.id==="chief",canOpen=!!(m&&m.reports&&m.reports[a.id]);
+    const icon=WR_ICON[a.id]||"·",name=WR_AG[a.id]||a.name||a.id||"—",role=WR_ROLE[a.id]||a.role||"";
+    const stamp='<span class="wr-stamp '+st.k+'">'+esc(st.text)+'</span>';
+    const body=chief?'<div class="wr-icon" aria-hidden="true">'+icon+'</div><div><div class="wr-agent-label">'+esc(name)+'</div><div class="wr-agent-note">'+esc(role)+'</div></div>'+stamp:
+      '<div class="wr-agent-top"><div class="wr-icon" aria-hidden="true">'+icon+'</div>'+stamp+'</div><div class="wr-agent-label">'+esc(name)+'</div><div class="wr-agent-note">'+esc(role)+'</div>'+(canOpen?'<span class="wr-agent-link">Тайлан →</span>':a.ms!=null?'<span class="wr-agent-note">'+esc(String(a.ms))+' ms</span>':'');
+    const cls="wr-agent "+(chief?"chief ":"")+st.k;
+    return canOpen?'<button type="button" class="'+cls+'" data-wr-agent="'+esc(a.id)+'" aria-label="'+esc(name+" тайлан")+'">'+body+'</button>':'<article class="'+cls+'">'+body+'</article>';
+  }).join("");
+}
 function wrTable(){
-  const s=WR.state;if(!s)return"";
-  const live=s.running&&s.running.status==="running";
-  const ag=s.agents,W=640,H=420,cx=W/2,cy=H/2+6,rx=230,ry=150;
-  const pos=ag.map((a,i)=>{const ang=-Math.PI/2+i*2*Math.PI/ag.length;return {a,x:cx+rx*Math.cos(ang),y:cy+ry*Math.sin(ang)};});
-  const links=pos.map(p=>`<line class="wr-link${live&&p.a.status==="working"?" on":""}" x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}"/>`).join("");
-  const nodes=pos.map(p=>{const a=p.a,st=a.status;
-    const col=st==="working"?"#E8C770":st==="error"?"#F23645":a.last_done?"#089981":"#7E786C";
-    const sub=st==="working"?"АЖИЛЛАЖ БАЙНА":st==="error"?"АЛДАА":a.ms!=null?`${a.ms} ms`:"БЭЛЭН";
-    return `<g class="wr-ag ${st}" data-wr-agent="${a.id}" tabindex="0" role="button" aria-label="${esc(a.name)}">
-      <circle class="ring" cx="${p.x}" cy="${p.y}" r="34"/>
-      <text x="${p.x}" y="${p.y+5}" text-anchor="middle" fill="#E7E3DA" font-size="12" font-weight="800">${esc(WR_AG[a.id]||a.id).slice(0,9)}</text>
-      <circle cx="${p.x+24}" cy="${p.y-24}" r="5" fill="${col}"/>
-      <text x="${p.x}" y="${p.y+52}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700" letter-spacing="1">${sub}</text></g>`;}).join("");
-  const m=WR.meeting,dec=m&&m.decision&&m.decision.decision;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="AI War Room хурлын ширээ">
-    <defs><radialGradient id="wrt" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2a2414"/><stop offset="1" stop-color="#141417"/></radialGradient></defs>
-    ${links}<ellipse cx="${cx}" cy="${cy}" rx="150" ry="78" fill="url(#wrt)" stroke="rgba(212,165,55,.45)"/>
-    <text x="${cx}" y="${cy-14}" text-anchor="middle" fill="#7E786C" font-size="10" font-weight="700" letter-spacing="2">${live?"ХУРАЛ":"СҮҮЛИЙН ШИЙДВЭР"}</text>
-    <text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="28" font-weight="800" letter-spacing="3" fill="${dec==="BUY"?"#089981":dec==="SELL"?"#F23645":"#E8C770"}">${live?"…":esc(dec||"—")}</text>
-    <text x="${cx}" y="${cy+38}" text-anchor="middle" fill="#B9B3A6" font-size="10">${m?wrT(m.finished||m.created):""}</text>
-    ${nodes}</svg>`;
+  const ag=Array.isArray(WR.state&&WR.state.agents)?WR.state.agents:null;
+  return '<div class="wr-section-head"><div><h2>Хурлын баг</h2><p>Агентын тайлан дээр дарж нотолгоог харна</p></div><span class="tag">'+(ag?ag.length:"—")+' агент</span></div><div class="wr-chief-grid">'+(wrAgentCards()||'<p class="note">Агентын өгөгдөл ирээгүй.</p>')+'</div>';
+}
+function wrMetrics(){
+  const s=WR.state||{},ag=Array.isArray(s.agents)?s.agents:null,working=ag?ag.filter(a=>a.status==="working").length:null;
+  const errors=ag?ag.filter(a=>a.status==="error").length:null;
+  const num=v=>Number.isFinite(v)?String(v):"—";
+  const metric=(label,value,sub)=>'<div class="wr-metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong><small>'+esc(sub)+'</small></div>';
+  return '<div class="wr-overview">'+metric("Агентууд",num(ag&&ag.length),errors===null?"Төлөв ирээгүй":errors+" алдаатай")+metric("Ажиллаж буй",num(working),"Хурлын төлөв")+metric("Дараалал",num(s.queued),s.next_meeting?"Хуваарьтай":"Хүлээлгэнэ")+'</div>';
 }
 function wrDecision(m){
   if(!m)return `<div class="wr-dec"><p class="note" style="margin:0 0 12px">Хурал хараахан болоогүй. Багт даалгавар өгч эхний хурлаа эхлүүлнэ үү.</p><button type="button" class="btn btn-primary" style="width:auto" data-wr-go="command">+ Команд өгөх</button></div>`;
@@ -4194,39 +4288,36 @@ function wrReports(m){
       ${c.comment?`<div class="ai"><b style="color:var(--gold-text)">AI:</b> ${esc(c.comment)}</div>`:""}</details>`;}).join("");
 }
 function wrRoom(){
-  const m=WR.meeting,s=WR.state;
-  const past=(s&&s.last)?"":"";
-  return `<div class="wr-grid"><div><div class="wr-stage">${wrTable()}</div><div style="margin-top:16px">${wrDecision(m)}</div></div>
-    <div>${wrTimeline(m)}<div style="margin-top:16px">${wrReports(m)}</div></div></div>`;
+  const m=WR.meeting,reports=wrReports(m);
+  const task=m&&m.task?'<div class="wr-session-task"><span>ХУРЛЫН ДААЛГАВАР</span>'+esc(m.task)+'</div>':"";
+  const selected=WR.sel?'<button type="button" class="btn btn-ghost" style="align-self:flex-start" data-wr-act="latest">Сүүлийн хурал руу →</button>':"";
+  return wrMetrics()+'<div class="wr-grid"><div class="wr-col">'+selected+wrDecision(m)+task+'<section class="wr-stage">'+wrTable()+'</section></div><div class="wr-col">'+(wrTimeline(m)||'<div class="wr-empty"><b>Хэлэлцүүлэг байхгүй</b><p>Хурал эхлэхэд агентын бодит тайлан энд гарна.</p></div>')+'<section class="wr-panel"><div class="wr-section-head"><div><h2>Агентын нотолгоо</h2><p>Задлаад дэлгэрэнгүй тайланг уншина</p></div></div>'+(reports||'<p class="note">Тайлан хараахан ирээгүй.</p>')+'</section></div></div>';
 }
 function wrAgents(){
-  const s=WR.state;if(!s)return"";const u=s.usage||{},ai=s.ai||{};
-  return `<div class="wr-kpis">
-    <div class="kpi"><span>AI дуудлага өнөөдөр</span><b>${u.calls||0} / ${ai.max_calls}</b><em>${ai.configured?esc(ai.provider):"AI унтраалттай (GEMINI_API_KEY алга)"}</em></div>
-    <div class="kpi"><span>Token өнөөдөр</span><b>${((u.in_tokens||0)+(u.out_tokens||0)).toLocaleString()}</b><em>оролт ${u.in_tokens||0} · гаралт ${u.out_tokens||0}</em></div>
-    <div class="kpi"><span>Тооцоолсон зардал</span><b>$${Number(ai.cost_usd||0).toFixed(2)}</b><em>үнэгүй tier</em></div>
-    <div class="kpi"><span>Хурал / команд</span><b>${u.meetings||0} · ${u.commands||0}/${s.max_commands}</b><em>хуваарь ${esc((s.schedule||[]).join(", "))} (UB)</em></div></div>
-    <div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>АГЕНТ</th><th>ТӨЛӨВ</th><th>ОДООГИЙН ДААЛГАВАР</th><th>СҮҮЛД ДУУСГАСАН</th><th>ХУГАЦАА</th><th>АЛДАА</th></tr>
-    ${s.agents.map(a=>`<tr><td><b>${esc(a.name)}</b><br><span class="note" style="margin:0;font-size:12px">${esc(a.role)}</span></td>
-      <td><span class="st ${esc(a.status)}">${a.status==="working"?"АЖИЛЛАЖ БАЙНА":a.status==="error"?"АЛДАА":"ОНЛАЙН · БЭЛЭН"}</span></td>
-      <td>${a.current?esc(a.current):"—"}</td><td>${a.last_done?`${wrT(a.last_done.at)}<br><span class="note" style="margin:0;font-size:12px">${esc(a.last_done.task.slice(0,80))}</span>`:"—"}</td>
-      <td class="num">${a.ms!=null?a.ms+" ms":"—"}</td><td>${a.error?`<span class="wr-na">${esc(a.error)}</span>`:"—"}</td></tr>`).join("")}</table></div>
-    <p class="note" style="font-size:12px">"Онлайн" = сервер ажиллаж, агент даалгавар хүлээн авахад бэлэн. "Ажиллаж байна" нь зөвхөн бодит хурал явагдаж байх үед.</p></div>`;
+  const s=WR.state;if(!s)return "";const u=s.usage||{},ai=s.ai||{};
+  const kpi=(title,value,detail)=>'<div class="kpi"><span>'+esc(title)+'</span><b>'+esc(value)+'</b><em>'+esc(detail)+'</em></div>';
+  const count=v=>Number.isFinite(v)?String(v):"—";
+  const stats='<div class="wr-kpis">'+kpi("AI дуудлага өнөөдөр",count(u.calls)+" / "+count(ai.max_calls),ai.configured?(ai.provider||"—"):"AI тохируулагдаагүй")+kpi("Token өнөөдөр",Number.isFinite(u.in_tokens)&&Number.isFinite(u.out_tokens)?String(u.in_tokens+u.out_tokens):"—","оролт "+count(u.in_tokens)+" · гаралт "+count(u.out_tokens))+kpi("Тооцоолсон зардал",Number.isFinite(ai.cost_usd)?"$"+ai.cost_usd.toFixed(2):"—",ai.provider||"—")+kpi("Хурал / команд",count(u.meetings)+" · "+count(u.commands)+"/"+count(s.max_commands),"хуваарь "+(s.schedule||[]).join(", ")+" (UB)")+'</div>';
+  const cards=(s.agents||[]).map(a=>{
+    const st=wrAgentStatus(a),last=a.last_done?esc(wrT(a.last_done.at))+" · "+esc(a.last_done.task||""):"—";
+    return '<article class="wr-agent-detail '+(a.id==="chief"?"chief":"")+'"><div class="wr-agent-top"><span class="wr-icon" aria-hidden="true">'+(WR_ICON[a.id]||"·")+'</span><span class="wr-stamp '+st.k+'">'+esc(st.text)+'</span></div><div class="wr-agent-label" style="margin-top:9px">'+esc(a.name||a.id)+'</div><p class="wr-agent-note">'+esc(a.role||"")+'</p><dl><dt>ОДООГИЙН ДААЛГАВАР</dt><dd>'+(a.current?esc(a.current):"—")+'</dd><dt>СҮҮЛД ДУУСГАСАН</dt><dd>'+last+'</dd><dt>ХУГАЦАА</dt><dd>'+(a.ms!=null?esc(String(a.ms))+" ms":"—")+'</dd>'+(a.error?'<dt>АЛДАА</dt><dd class="wr-na">'+esc(a.error)+'</dd>':"")+'</dl></article>';
+  }).join("");
+  return stats+'<div class="wr-full-agents">'+(cards||'<p class="note">Агентын мэдээлэл ирээгүй.</p>')+'</div><p class="note" style="margin-top:12px">Бэлэн = серверийн төлөв. Ажиллаж байна = бодит хурал явагдаж байна.</p>';
 }
 async function wrLoadList(kind){
   try{
     if(kind==="reports")WR.reports=(await wrGet("/warroom/meetings")).meetings;
     if(kind==="decisions")WR.decisions=(await wrGet("/warroom/decisions")).decisions;
     if(kind==="lab")WR.lab=await wrGet("/warroom/lab");
+    WR.msg="";
   }catch(e){WR.msg=e.message;}
   wrRender();
 }
 function wrReportsTab(){
-  if(!WR.reports)return '<p class="note">Ачаалж байна…</p>';
+  if(!WR.reports)return '<div class="wr-empty"><b>Тайлан ачаалж байна…</b></div>';
   const lab={scheduled:"Өдрийн зах зээлийн тайлан",command:"Судалгаа (команд)"};
-  return `<div class="card"><div style="overflow-x:auto"><table class="wr-table"><tr><th>ОГНОО</th><th>ТӨРӨЛ</th><th>ДААЛГАВАР</th><th>ШИЙДВЭР</th><th>ТӨЛӨВ</th></tr>
-    ${WR.reports.map(m=>`<tr class="click" data-wr-open="${esc(m.id)}"><td class="num">${wrT(m.created)}</td><td>${esc(lab[m.kind]||m.kind)}</td><td>${esc((m.task||"").slice(0,110))}</td>
-      <td><b>${esc((m.decision||{}).decision||"—")}</b></td><td><span class="st ${esc(m.status)}">${esc(m.status)}</span></td></tr>`).join("")||'<tr><td colspan="5" class="note">Тайлан алга.</td></tr>'}</table></div></div>`;
+  const cards=WR.reports.map(m=>'<button type="button" class="wr-record" data-wr-open="'+esc(m.id)+'"><div><small>'+esc(wrT(m.created))+' · '+esc(lab[m.kind]||m.kind)+'</small><h3>'+esc((m.task||"Тайлан").slice(0,150))+'</h3></div><div class="wr-record-r"><b>'+esc((m.decision||{}).decision||"—")+'</b><br><span class="st '+esc(m.status)+'">'+esc(m.status)+'</span></div></button>').join("");
+  return '<div class="wr-section-head"><div><h2>Хурлын архив</h2><p>Өмнөх тайланг сонгож дэлгэрэнгүй уншина</p></div><span class="tag">'+WR.reports.length+' хурал</span></div><div class="wr-records">'+(cards||'<div class="wr-empty"><b>Тайлан алга.</b></div>')+'</div>';
 }
 function wrDecisionsTab(){
   if(!WR.decisions)return '<p class="note">Ачаалж байна…</p>';
@@ -4256,7 +4347,7 @@ function wrLabTab(){
 }
 function wrCommandTab(){
   const s=WR.state||{},u=s.usage||{};
-  const ex=["Research XAUUSD 5M market structure today.","Find weaknesses in our current scalping strategy.","Backtest liquidity sweep strategy.","Explain why today's signals were rejected."];
+  const ex=["Өнөөдрийн XAUUSD 5M зах зээлийн бүтцийг судал.","Одоогийн scalping стратегийн сул талыг ол.","Volume болон эх сурвалжийн найдвартай байдлыг шалга.","Өнөөдрийн сигнал яагаад татгалзагдсаныг тайлбарла."];
   return `<div class="card wr-cmd"><div class="card-head"><h2>Админы команд</h2><span class="note" style="margin:0">өнөөдөр ${u.commands||0}/${s.max_commands||"—"}</span></div>
     <textarea id="wr-task" placeholder="Жишээ: XAUUSD 5M бүтцийг өнөөдөр судал."></textarea>
     <div class="wr-ex">${ex.map(t=>`<button type="button" class="chip" data-wr-ex="${esc(t)}">${esc(t)}</button>`).join("")}</div>
@@ -4267,12 +4358,22 @@ function wrCommandTab(){
 function wrRender(){
   const el=$("wr-out");if(!el)return;wrLive();
   [...$("wr-subnav").children].forEach(b=>b.setAttribute("aria-selected",String(b.dataset.wr===WR.tab)));
-  if(WR.err&&!WR.state){el.innerHTML=`<div class="card"><p class="wr-na">${esc(WR.err)}</p></div>`;return;}
-  if(!WR.state){el.innerHTML='<div class="card"><p class="note">War Room-тэй холбогдож байна…</p></div>';return;}
-  const open=[...el.querySelectorAll("details.wr-rep[open]")].map(d=>d.id),ta=$("wr-task"),taVal=ta?ta.value:null;
-  el.innerHTML=WR.tab==="room"?wrRoom():WR.tab==="agents"?wrAgents():WR.tab==="reports"?wrReportsTab():WR.tab==="lab"?wrLabTab():WR.tab==="decisions"?wrDecisionsTab():wrCommandTab();
+  if(!isAdmin()){el.innerHTML="";return;}
+  if(WR.err&&!WR.state){el.innerHTML='<div class="wr-status-note">War Room-тэй холбогдсонгүй: '+esc(WR.err)+'</div>';return;}
+  if(!WR.state){el.innerHTML='<div class="wr-empty"><b>War Room-тэй холбогдож байна…</b><p>Төлөв ирэх хүртэл мэдээлэл зохиохгүй.</p></div>';return;}
+  const open=[...el.querySelectorAll("details.wr-rep[open]")].map(d=>d.id);
+  const timeline=el.querySelector(".wr-tl"),scroll=timeline?timeline.scrollTop:null;
+  const ta=$("wr-task"),name=$("wr-lab-name"),taVal=ta?ta.value:null,nameVal=name?name.value:null;
+  const focused=ta&&document.activeElement===ta,selection=focused?[ta.selectionStart,ta.selectionEnd]:null;
+  const src=[...el.querySelectorAll("[data-wr-src]")].map(x=>[x.dataset.wrSrc,x.getAttribute("aria-pressed")]);
+  const banner=WR.err?'<div class="wr-status-note">⚠ Сүүлийн хадгалагдсан төлөв · Шинэ мэдээлэл ирээгүй: '+esc(WR.err)+'</div>':"";
+  const listError=WR.msg&&["reports","decisions","lab"].includes(WR.tab)?'<div class="wr-status-note">Тайлан ачаалсангүй: '+esc(WR.msg)+'</div>':"";
+  el.innerHTML=banner+listError+(WR.tab==="room"?wrRoom():WR.tab==="agents"?wrAgents():WR.tab==="reports"?wrReportsTab():WR.tab==="lab"?wrLabTab():WR.tab==="decisions"?wrDecisionsTab():wrCommandTab());
   open.forEach(id=>{const d=$(id);if(d)d.open=true;});
-  if(taVal!=null&&$("wr-task"))$("wr-task").value=taVal;
+  const nt=el.querySelector(".wr-tl");if(nt&&scroll!=null)nt.scrollTop=scroll;
+  if(taVal!=null&&$("wr-task")){const t=$("wr-task");t.value=taVal;if(focused){t.focus({preventScroll:true});if(selection)t.setSelectionRange(...selection);}}
+  if(nameVal!=null&&$("wr-lab-name"))$("wr-lab-name").value=nameVal;
+  for(const x of el.querySelectorAll("[data-wr-src]")){const old=src.find(r=>r[0]===x.dataset.wrSrc);if(old)x.setAttribute("aria-pressed",old[1]);}
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wr-go]");if(!b)return;
   WR.tab=b.dataset.wrGo;WR.msg="";wrRender();const t=$("wr-task");if(t){t.focus();t.scrollIntoView({behavior:"smooth",block:"center"});}});
@@ -4288,6 +4389,7 @@ $("wr-out").addEventListener("click",async e=>{
   const pr=e.target.closest("[data-wr-promote]");
   if(pr){const [id,source]=pr.dataset.wrPromote.split("|");try{await wrPost("/warroom/lab/promote",{id,source});}catch(err){alert(err.message);}wrLoadList("lab");return;}
   const act=e.target.closest("[data-wr-act]");if(!act)return;
+  if(act.dataset.wrAct==="latest"){WR.sel=null;WR.tab="room";wrStop();wrPoll();return;}
   if(act.dataset.wrAct==="send"){
     const task=$("wr-task").value.trim();if(!task){WR.msg="Даалгавраа бичнэ үү.";wrRender();return;}
     WR.busy=true;WR.msg="Илгээж байна…";wrRender();
