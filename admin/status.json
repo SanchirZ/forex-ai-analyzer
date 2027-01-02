@@ -1,5 +1,5 @@
 {
- "updated": 1798852693,
+ "updated": 1798876264,
  "employees": [
   {
    "id": "monitor",
@@ -11,37 +11,37 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Backend ажиллаж байна (2026.12.08-warroom, 0.2 с)"
+     "text": "Backend ажиллаж байна (2026.12.08-warroom, 0.3 с)"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 644 лаа, 2.9 с"
+     "text": "XAUUSD 1m: 416 лаа, 3.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 1000 лаа, 3.5 с"
+     "text": "XAUUSD 5m: 1000 лаа, 3.2 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 15m: 952 лаа, 3.5 с"
+     "text": "XAUUSD 15m: 952 лаа, 0.2 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1h: 853 лаа, 0.3 с"
+     "text": "XAUUSD 1h: 847 лаа, 3.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 4h: 340 лаа, 0.9 с"
+     "text": "XAUUSD 4h: 338 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1d: 432 лаа, 2.4 с"
+     "text": "XAUUSD 1d: 432 лаа, 3.1 с"
     },
     {
      "ok": true,
@@ -51,27 +51,27 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 5m: 1000 лаа, 2.4 с"
+     "text": "BTCUSD 5m: 1000 лаа, 2.0 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 1.9 с"
+     "text": "BTCUSD 15m: 1000 лаа, 2.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1h: 1000 лаа, 0.3 с"
+     "text": "BTCUSD 1h: 1000 лаа, 2.0 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 4h: 451 лаа, 0.3 с"
+     "text": "BTCUSD 4h: 450 лаа, 0.9 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 2.6 с"
+     "text": "BTCUSD 1d: 1000 лаа, 2.0 с"
     },
     {
      "ok": true,
@@ -90,12 +90,12 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Premium графикууд дээр одоо 37 сигнал харагдаж байна"
+     "text": "Premium графикууд дээр одоо 38 сигнал харагдаж байна"
     },
     {
      "ok": true,
      "level": "info",
-     "text": "Журнал (шинэ дүрэм): 137 хаагдсан, 77 ашигтай, нийт +10.21R"
+     "text": "Журнал (шинэ дүрэм): 138 хаагдсан, 78 ашигтай, нийт +12.43R"
     }
    ],
    "markets": [
@@ -117,7 +117,7 @@
     },
     {
      "market": "XAUUSD 1h",
-     "days": 49.8,
+     "days": 49.5,
      "signals": 12,
      "closed": 12,
      "wins": 9,
@@ -125,7 +125,7 @@
     },
     {
      "market": "XAUUSD 4h",
-     "days": 74.8,
+     "days": 74.5,
      "signals": 5,
      "closed": 5,
      "wins": 3,
@@ -150,14 +150,14 @@
     {
      "market": "BTCUSD 1h",
      "days": 41.7,
-     "signals": 7,
-     "closed": 7,
-     "wins": 7,
-     "total_r": 7.7
+     "signals": 8,
+     "closed": 8,
+     "wins": 8,
+     "total_r": 7.9
     },
     {
      "market": "BTCUSD 4h",
-     "days": 75.0,
+     "days": 74.8,
      "signals": 7,
      "closed": 7,
      "wins": 5,
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 5 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 3 удаа"
+     "text": "Сүүлд 6 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 3 удаа"
     },
     {
      "ok": false,
