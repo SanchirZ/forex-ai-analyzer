@@ -1,6 +1,6 @@
 {
  "started": 1795291635,
- "updated": 1798835375,
+ "updated": 1798853579,
  "rules": 3,
  "rules_since": 1796685844,
  "signals": [
@@ -4474,6 +4474,31 @@
    "news": null,
    "closed_t": 1798742100,
    "tp1_hit": false
+  },
+  {
+   "id": "btc-15m-1798837200-vlb",
+   "sym": "btc",
+   "name": "BTCUSD",
+   "tf": "15m",
+   "side": "SELL",
+   "t": 1798837200,
+   "close_t": 1798838100,
+   "entry": 48370.17,
+   "sl": 48912.32,
+   "tps": [
+    47963.56,
+    47353.63,
+    46743.71
+   ],
+   "part": 0.3333,
+   "kind": "vlb",
+   "exit": "site",
+   "v": 3,
+   "status": "TP2",
+   "r": 2.22,
+   "news": null,
+   "closed_t": 1798848900,
+   "tp1_hit": true
   }
  ]
 }
