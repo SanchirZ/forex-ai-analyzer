@@ -1,5 +1,5 @@
 {
- "updated": 1798833740,
+ "updated": 1798852693,
  "employees": [
   {
    "id": "monitor",
@@ -11,52 +11,52 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "Backend ажиллаж байна (2026.12.08-warroom, 0.3 с)"
+     "text": "Backend ажиллаж байна (2026.12.08-warroom, 0.2 с)"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1m: 751 лаа, 2.5 с"
+     "text": "XAUUSD 1m: 644 лаа, 2.9 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 5m: 1000 лаа, 0.3 с"
+     "text": "XAUUSD 5m: 1000 лаа, 3.5 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 15m: 945 лаа, 0.3 с"
+     "text": "XAUUSD 15m: 952 лаа, 3.5 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1h: 856 лаа, 0.3 с"
+     "text": "XAUUSD 1h: 853 лаа, 0.3 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 4h: 341 лаа, 1.3 с"
+     "text": "XAUUSD 4h: 340 лаа, 0.9 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "XAUUSD 1d: 432 лаа, 2.3 с"
+     "text": "XAUUSD 1d: 432 лаа, 2.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1m: 1000 лаа, 1.7 с"
+     "text": "BTCUSD 1m: 1000 лаа, 2.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 5m: 1000 лаа, 0.3 с"
+     "text": "BTCUSD 5m: 1000 лаа, 2.4 с"
     },
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 15m: 1000 лаа, 2.5 с"
+     "text": "BTCUSD 15m: 1000 лаа, 1.9 с"
     },
     {
      "ok": true,
@@ -71,7 +71,7 @@
     {
      "ok": true,
      "level": "ok",
-     "text": "BTCUSD 1d: 1000 лаа, 1.8 с"
+     "text": "BTCUSD 1d: 1000 лаа, 2.6 с"
     },
     {
      "ok": true,
@@ -102,10 +102,10 @@
     {
      "market": "XAUUSD 5m",
      "days": 3.5,
-     "signals": 2,
-     "closed": 2,
-     "wins": 1,
-     "total_r": -0.8
+     "signals": 3,
+     "closed": 3,
+     "wins": 2,
+     "total_r": 1.4
     },
     {
      "market": "XAUUSD 15m",
@@ -117,7 +117,7 @@
     },
     {
      "market": "XAUUSD 1h",
-     "days": 50.0,
+     "days": 49.8,
      "signals": 12,
      "closed": 12,
      "wins": 9,
@@ -125,7 +125,7 @@
     },
     {
      "market": "XAUUSD 4h",
-     "days": 75.0,
+     "days": 74.8,
      "signals": 5,
      "closed": 5,
      "wins": 3,
@@ -150,10 +150,10 @@
     {
      "market": "BTCUSD 1h",
      "days": 41.7,
-     "signals": 8,
-     "closed": 8,
-     "wins": 8,
-     "total_r": 7.9
+     "signals": 7,
+     "closed": 7,
+     "wins": 7,
+     "total_r": 7.7
     },
     {
      "market": "BTCUSD 4h",
@@ -175,7 +175,7 @@
     {
      "ok": false,
      "level": "warn",
-     "text": "Сүүлд 7 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 3 удаа"
+     "text": "Сүүлд 5 цаг-ийн өмнө ажилласан (success); сүүлийн 24 цагт 3 удаа"
     },
     {
      "ok": false,
